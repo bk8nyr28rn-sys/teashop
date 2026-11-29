@@ -3,9 +3,10 @@ import Link from "next/link";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { circle, circleMember } from "@/db/schema";
-import { getDictionary, getLocale } from "@/i18n/dictionaries";
+import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { listCommunities } from "@/lib/communities";
+import { latestProposal } from "@/lib/community-admin";
 import { circleJoinOutcome } from "@/lib/permissions";
 import { Icon } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -41,6 +42,7 @@ async function Overview() {
       .orderBy(circle.createdAt),
     listCommunities(db, userId),
   ]);
+  const proposal = await latestProposal(db, userId);
   const mine = communities.filter((c) => c.role);
   const identityOthers = communities.filter((c) => !c.role && c.kind === "identity");
   const interestOthers = communities.filter((c) => !c.role && c.kind === "interest");
@@ -147,15 +149,32 @@ async function Overview() {
         </section>
       )}
 
-      {interestOthers.length > 0 && (
-        <section className="space-y-3">
-          <div>
-            <h2 className={ui.h2}>✨ {t.interestTitle}</h2>
-            <p className="text-sm text-muted">{t.interestBody}</p>
-          </div>
+      <section className="space-y-3" data-testid="interest-section">
+        <div>
+          <h2 className={ui.h2}>✨ {t.interestTitle}</h2>
+          <p className="text-sm text-muted">{t.interestBody}</p>
+        </div>
+        {interestOthers.length > 0 && (
           <ul className="grid gap-3 sm:grid-cols-2">{interestOthers.map(communityCard)}</ul>
-        </section>
-      )}
+        )}
+        {proposal && (
+          <p className={proposal.status === "rejected" ? ui.notice : ui.panel} data-testid="proposal-status">
+            {format(
+              proposal.status === "pending"
+                ? t.proposalPending
+                : proposal.status === "approved"
+                  ? t.proposalApproved
+                  : t.proposalRejected,
+              { name: proposal.name },
+            )}
+          </p>
+        )}
+        {proposal?.status !== "pending" && (
+          <Link href={`/${locale}/communities/new`} className={`${ui.buttonGhost} inline-flex`}>
+            {t.proposeCta}
+          </Link>
+        )}
+      </section>
     </div>
   );
 }

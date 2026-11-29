@@ -1,12 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, getTableColumns, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { announcement, auditLog, type Announcement, type AnnouncementText } from "@/db/schema";
+import {
+  announcement,
+  auditLog,
+  community,
+  communityMember,
+  type Announcement,
+  type AnnouncementText,
+} from "@/db/schema";
 import { canEnterMemberArea, type Viewer } from "./permissions";
 
 /**
- * The announcement board: admins write, every approved member reads (Home and
- * /announcements). Text can be in one or both languages.
+ * The announcement board: admins write, members read (Home and
+ * /announcements). Text can be in one or both languages. An announcement can
+ * go to every member or only to the members of one community.
  */
 
 export type Actor = { userId: string; profile: Viewer };
@@ -18,8 +26,8 @@ type Fail = { ok: false; error: AnnouncementError };
 const fail = (error: AnnouncementError): Fail => ({ ok: false, error });
 const isAdmin = (a: Actor) => canEnterMemberArea(a.profile) && a.profile.role === "admin";
 
-/** Live announcements, pinned first, newest first. */
-export async function listBoard(db: Db, limit = 50, now = new Date()) {
+/** Live announcements this member may see (everyone's, plus their communities'), pinned first, newest first. */
+export async function listBoard(db: Db, userId: string, limit = 50, now = new Date()) {
   return db
     .select({
       ...getTableColumns(announcement),
@@ -27,7 +35,17 @@ export async function listBoard(db: Db, limit = 50, now = new Date()) {
       isNew: sql<boolean>`${announcement.createdAt} > now() - interval '3 days'`,
     })
     .from(announcement)
-    .where(and(isNull(announcement.archivedAt), or(isNull(announcement.endsAt), gt(announcement.endsAt, now))))
+    .where(
+      and(
+        isNull(announcement.archivedAt),
+        or(isNull(announcement.endsAt), gt(announcement.endsAt, now)),
+        or(
+          isNull(announcement.communityId),
+          sql`exists (select 1 from ${communityMember} m join ${community} c on c.id = m.community_id
+            where m.community_id = ${announcement.communityId} and m.user_id = ${userId} and c.archived_at is null)`,
+        ),
+      ),
+    )
     .orderBy(desc(announcement.pinned), desc(announcement.createdAt))
     .limit(limit);
 }
@@ -38,8 +56,10 @@ export async function listAllAnnouncements(db: Db, limit = 100) {
     .select({
       ...getTableColumns(announcement),
       expired: sql<boolean>`(${announcement.endsAt} is not null and ${announcement.endsAt} <= now())`,
+      audienceName: community.name,
     })
     .from(announcement)
+    .leftJoin(community, eq(community.id, announcement.communityId))
     .orderBy(desc(announcement.createdAt))
     .limit(limit);
 }
@@ -62,6 +82,8 @@ export type AnnouncementInput = {
   body: AnnouncementText;
   pinned: boolean;
   endsAt?: Date | null;
+  /** Only this community's members see it; null or missing = every member. */
+  communityId?: string | null;
 };
 
 function clean(input: AnnouncementInput): { title: AnnouncementText; body: AnnouncementText } | Fail {
@@ -90,7 +112,17 @@ export async function saveAnnouncement(
   const text = clean(input);
   if ("ok" in text) return text;
   if (input.endsAt && input.endsAt.getTime() <= Date.now()) return fail("bad-date");
-  const values = { ...text, pinned: input.pinned, endsAt: input.endsAt ?? null, updatedAt: new Date() };
+  if (input.communityId) {
+    const [c] = await db.select({ id: community.id }).from(community).where(eq(community.id, input.communityId));
+    if (!c) return fail("not-found");
+  }
+  const values = {
+    ...text,
+    pinned: input.pinned,
+    endsAt: input.endsAt ?? null,
+    communityId: input.communityId || null,
+    updatedAt: new Date(),
+  };
 
   let id = input.id;
   if (id) {

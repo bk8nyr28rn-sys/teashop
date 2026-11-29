@@ -5,7 +5,10 @@
     "signOut": "Sign out",
     "loading": "Loading…",
     "language": "Language",
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "It may have been closed or removed, or you don't have access to it.",
+    "backHome": "Back to Home"
   },
   "nav": {
     "home": "Home",
@@ -464,10 +467,11 @@
       "responders": "Responders",
       "reviews": "Reviews",
       "finance": "Finance",
-      "community": "Community",
+      "community": "Members & reports",
       "settings": "Settings",
       "audit": "Audit log",
-      "announcements": "Announcements"
+      "announcements": "Announcements",
+      "communities": "Communities"
     },
     "strip": "Admin console · every action here is logged",
     "overviewTitle": "Paid Q&A · last {n} days",
@@ -611,7 +615,7 @@
       "system": "system"
     },
     "community": {
-      "title": "Community",
+      "title": "Members & reports",
       "communitiesTitle": "Communities",
       "communityAppsTitle": "Community applications",
       "communityAppsEmpty": "No applications waiting.",
@@ -635,7 +639,7 @@
     },
     "announcements": {
       "title": "Announcements",
-      "intro": "Shown to every member on Home and on the announcements page. Write in one or both languages — members see theirs, or the other one if that's all there is.",
+      "intro": "Shown on Home and the announcements page — to every member by default, or only to one community. Write in one or both languages — members see theirs, or the other one if that's all there is.",
       "newTitle": "New announcement",
       "editTitle": "Edit announcement",
       "zhLegend": "中文",
@@ -664,6 +668,46 @@
         "incomplete": "Each language needs both a title and text.",
         "too-long": "Titles can be up to 120 characters, text up to 4000.",
         "bad-date": "The end date must be in the future."
+      },
+      "audienceLabel": "Who sees it",
+      "audienceAll": "Every member",
+      "audienceOnly": "Only {name}",
+      "everyoneBadge": "Everyone"
+    },
+    "communities": {
+      "title": "Communities",
+      "intro": "Review proposals for new interest communities, create and edit communities, appoint moderators. The five LGBTQ communities can be renamed but not closed.",
+      "proposalsTitle": "Proposals for new interest communities",
+      "proposalsEmpty": "No proposals waiting.",
+      "reasonLabel": "Why",
+      "proposalNote": "Adjust the name and description (add the other language if you like). Approving creates the community; the proposer becomes its moderator.",
+      "approve": "Approve and create",
+      "decline": "Decline",
+      "nameZh": "名称（中文）",
+      "nameEn": "Name (English)",
+      "descZh": "简介（中文）",
+      "descEn": "Description (English)",
+      "createTitle": "New interest community",
+      "create": "Create",
+      "allTitle": "All communities",
+      "lgbtqBadge": "LGBTQ",
+      "interestBadge": "Interest",
+      "closedBadge": "Closed",
+      "edit": "Edit name and description",
+      "save": "Save",
+      "close": "Close community",
+      "reopen": "Reopen",
+      "closeNote": "Closing hides an interest community and its posts; nothing is deleted.",
+      "saved": "Saved.",
+      "errors": {
+        "forbidden": "You can't do that.",
+        "not-found": "Not found.",
+        "already-pending": "You already have a proposal waiting for review.",
+        "name-taken": "A community with that name already exists.",
+        "invalid-name": "Names are 2–40 characters.",
+        "invalid-description": "Descriptions are 4–200 characters.",
+        "invalid-reason": "Please explain in 10–1000 characters.",
+        "not-interest": "LGBTQ communities can't be closed."
       }
     }
   },
@@ -732,7 +776,30 @@
     "interestBody": "Join and leave any time, as many as you like.",
     "join": "Join",
     "leave": "Leave",
-    "interestLocked": "Join to see what's inside."
+    "interestLocked": "Join to see what's inside.",
+    "proposeCta": "Want a new interest community? Propose one",
+    "proposeTitle": "Propose an interest community",
+    "proposeIntro": "An admin reviews it. If it's approved, it's created and you become its moderator.",
+    "proposeName": "Name",
+    "proposeDescription": "Short description",
+    "proposeReason": "Why should it exist?",
+    "proposeReasonHint": "Only admins see this, and it's deleted after the decision.",
+    "proposeSubmit": "Send proposal",
+    "proposeSent": "Proposal sent — an admin will review it.",
+    "proposalPending": "Your proposal “{name}” is being reviewed.",
+    "proposalRejected": "Your proposal “{name}” wasn't approved.",
+    "proposalApproved": "“{name}” is live — you're its moderator.",
+    "proposeLocked": "You can propose a community once you reach trust level 1.",
+    "proposeErrors": {
+      "forbidden": "You can't do that.",
+      "not-found": "Not found.",
+      "already-pending": "You already have a proposal waiting for review.",
+      "name-taken": "A community with that name already exists.",
+      "invalid-name": "Names are 2–40 characters.",
+      "invalid-description": "Descriptions are 4–200 characters.",
+      "invalid-reason": "Please explain in 10–1000 characters.",
+      "not-interest": "LGBTQ communities can't be closed."
+    }
   },
   "announcements": {
     "title": "Announcements",

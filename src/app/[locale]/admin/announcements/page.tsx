@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { getDb } from "@/db";
-import { getDictionary, getLocale } from "@/i18n/dictionaries";
+import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { getAnnouncement, listAllAnnouncements, localized } from "@/lib/announcements";
 import { ugc } from "@/lib/content-lang";
+import { listAllCommunities } from "@/lib/community-admin";
 import { ui } from "@/components/ui";
 import { archiveAnnouncementAction } from "../actions";
 import { AnnouncementForm } from "../forms";
@@ -33,7 +34,13 @@ async function Announcements({ searchParams }: Pick<Props, "searchParams">) {
   const t = dict.console.announcements;
   const db = getDb();
   const editId = typeof sp.edit === "string" ? sp.edit : null;
-  const [all, editing] = await Promise.all([listAllAnnouncements(db), editId ? getAnnouncement(db, editId) : null]);
+  const [all, editing, communities] = await Promise.all([
+    listAllAnnouncements(db),
+    editId ? getAnnouncement(db, editId) : null,
+    listAllCommunities(db),
+  ]);
+  const name = (n: { en: string; zh?: string }) => n[locale] ?? n.en;
+  const audiences = communities.filter((c) => !c.archivedAt).map((c) => ({ id: c.id, name: name(c.name) }));
   const dt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 
   return (
@@ -53,6 +60,7 @@ async function Announcements({ searchParams }: Pick<Props, "searchParams">) {
           locale={locale}
           t={t}
           id={editing?.id ?? null}
+          audiences={audiences}
           initial={
             editing
               ? {
@@ -62,6 +70,7 @@ async function Announcements({ searchParams }: Pick<Props, "searchParams">) {
                   body_en: editing.body.en ?? "",
                   pinned: editing.pinned,
                   endsAt: editing.endsAt?.toISOString() ?? null,
+                  communityId: editing.communityId,
                 }
               : undefined
           }
@@ -81,6 +90,9 @@ async function Announcements({ searchParams }: Pick<Props, "searchParams">) {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={a.archivedAt || expired ? ui.badge : ui.badgeSuccess}>{status}</span>
                   {a.pinned && <span className={ui.badgeAccent}>{t.pinnedBadge}</span>}
+                  <span className={ui.badge} data-testid="announcement-audience">
+                    {a.audienceName ? format(t.audienceOnly, { name: name(a.audienceName) }) : t.everyoneBadge}
+                  </span>
                   <span className="text-xs text-muted">{dt.format(a.createdAt)}</span>
                   {Object.keys(a.title).map((l) => (
                     <span key={l} className={ui.badge} translate="no">

@@ -8,6 +8,13 @@ import { requireArea } from "@/lib/dal";
 import { decideApplication, type Decision } from "@/lib/membership";
 import { setResponderRole, suspendUser, unsuspendUser } from "@/lib/accounts";
 import { setCommunityModerator } from "@/lib/communities";
+import {
+  createInterestCommunity,
+  decideProposal,
+  setCommunityClosed,
+  updateCommunityText,
+  type CommunityAdminError,
+} from "@/lib/community-admin";
 import { saveAnnouncement, setAnnouncementArchived, type AnnouncementError } from "@/lib/announcements";
 import { getPaymentProvider } from "@/lib/payments";
 import { resolveDispute, type QaError } from "@/lib/qa";
@@ -44,16 +51,19 @@ export async function saveAnnouncementAction(
   const viewer = await requireArea(locale, "admin");
   const v = (k: string) => String(fd.get(k) ?? "");
   const endsAt = v("endsAt") ? new Date(v("endsAt")) : null;
+  const communityId = v("communityId") || null;
   const res = await saveAnnouncement(getDb(), viewer, {
     id: id ?? undefined,
     title: { zh: v("title_zh"), en: v("title_en") },
     body: { zh: v("body_zh"), en: v("body_en") },
     pinned: fd.get("pinned") === "on",
     endsAt: endsAt && !Number.isNaN(endsAt.getTime()) ? endsAt : null,
+    communityId,
   });
   if (!res.ok) {
     const values: Record<string, string> = {};
-    for (const k of ["title_zh", "body_zh", "title_en", "body_en", "endsAtLocal", "endsAt"]) values[k] = v(k);
+    for (const k of ["title_zh", "body_zh", "title_en", "body_en", "endsAtLocal", "endsAt", "communityId"])
+      values[k] = v(k);
     values.pinned = fd.get("pinned") === "on" ? "on" : "";
     return { error: res.error, values };
   }
@@ -64,6 +74,77 @@ export async function archiveAnnouncementAction(locale: string, id: string, arch
   if (!hasLocale(locale)) throw new Error("Unsupported locale");
   const viewer = await requireArea(locale, "admin");
   await setAnnouncementArchived(getDb(), viewer, id, archived);
+  refresh();
+}
+
+export type CommunityTextState =
+  { error?: CommunityAdminError; done?: boolean; values?: Record<string, string> } | undefined;
+
+function communityText(fd: FormData) {
+  const v = (k: string) => String(fd.get(k) ?? "");
+  return {
+    values: { nameZh: v("nameZh"), nameEn: v("nameEn"), descZh: v("descZh"), descEn: v("descEn") },
+    name: { zh: v("nameZh"), en: v("nameEn") },
+    description: { zh: v("descZh"), en: v("descEn") },
+  };
+}
+
+/** Approve a member's proposal with the final (bilingual) name and description. */
+export async function approveProposalAction(
+  locale: string,
+  proposalId: string,
+  _prev: CommunityTextState,
+  fd: FormData,
+): Promise<CommunityTextState> {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  const { values, name, description } = communityText(fd);
+  const res = await decideProposal(getDb(), viewer, { proposalId, decision: "approved", name, description });
+  if (!res.ok) return { error: res.error, values };
+  refresh();
+  return { done: true };
+}
+
+export async function declineProposalAction(locale: string, proposalId: string) {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  await decideProposal(getDb(), viewer, { proposalId, decision: "rejected" });
+  refresh();
+}
+
+export async function createInterestCommunityAction(
+  locale: string,
+  _prev: CommunityTextState,
+  fd: FormData,
+): Promise<CommunityTextState> {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  const { values, name, description } = communityText(fd);
+  const res = await createInterestCommunity(getDb(), viewer, { name, description });
+  if (!res.ok) return { error: res.error, values };
+  refresh();
+  return { done: true };
+}
+
+export async function updateCommunityTextAction(
+  locale: string,
+  communityId: string,
+  _prev: CommunityTextState,
+  fd: FormData,
+): Promise<CommunityTextState> {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  const { values, name, description } = communityText(fd);
+  const res = await updateCommunityText(getDb(), viewer, { communityId, name, description });
+  if (!res.ok) return { error: res.error, values };
+  refresh();
+  return { done: true };
+}
+
+export async function setCommunityClosedAction(locale: string, communityId: string, closed: boolean) {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  await setCommunityClosed(getDb(), viewer, { communityId, closed });
   refresh();
 }
 

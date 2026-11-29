@@ -6,6 +6,7 @@ import {
   circle,
   circleMember,
   comment,
+  community,
   communityMember,
   post,
   profile,
@@ -90,10 +91,18 @@ export function accessFor(
 
 async function inCommunityOf(db: Db, c: Pick<Circle, "communityId">, userId: string): Promise<boolean> {
   if (!c.communityId) return true;
+  // Members of an open (not closed) community only.
   const [m] = await db
     .select({ userId: communityMember.userId })
     .from(communityMember)
-    .where(and(eq(communityMember.communityId, c.communityId), eq(communityMember.userId, userId)));
+    .innerJoin(community, eq(community.id, communityMember.communityId))
+    .where(
+      and(
+        eq(communityMember.communityId, c.communityId),
+        eq(communityMember.userId, userId),
+        isNull(community.archivedAt),
+      ),
+    );
   return !!m;
 }
 
@@ -525,7 +534,7 @@ export async function listFeed(db: Db, userId: string, limit = 30) {
     .where(
       and(
         isNull(post.removedAt),
-        sql`(${circle.communityId} is null or exists (select 1 from ${communityMember} m where m.community_id = ${circle.communityId} and m.user_id = ${userId}))`,
+        sql`(${circle.communityId} is null or exists (select 1 from ${communityMember} m join ${community} co on co.id = m.community_id where m.community_id = ${circle.communityId} and m.user_id = ${userId} and co.archived_at is null))`,
       ),
     )
     .orderBy(desc(post.createdAt))

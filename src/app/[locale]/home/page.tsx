@@ -30,7 +30,7 @@ async function Home() {
   const [feed, communities, board] = await Promise.all([
     listFeed(getDb(), userId),
     listCommunities(getDb(), userId),
-    listBoard(getDb(), 3),
+    listBoard(getDb(), userId, 3),
   ]);
   // Codes open a community the inviter is in; admins may invite to any.
   const invitable = communities

@@ -5,15 +5,15 @@ A privacy-first community for LGBTQ+ people, with paid emotional-support Q&A ans
 
 ## Stack
 
-| Layer | Choice |
-|---|---|
-| Framework | Next.js 16 (App Router, Cache Components) + TypeScript |
-| Database | PostgreSQL + Drizzle ORM (Neon recommended in production) |
-| Auth | Better Auth, passwordless email one-time codes; TOTP step-up for staff |
-| i18n | Built-in dictionaries + `next/root-params` (`/en`, `/zh`); choice remembered per device and per account |
-| Styling | Tailwind CSS 4, system fonts only |
-| Payments | Stripe Connect (Express), manual-capture destination charges; fake provider in dev |
-| Tests | Vitest (unit + real-Postgres integration + Stripe SDK against a mock server) |
+| Layer     | Choice                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| Framework | Next.js 16 (App Router, Cache Components) + TypeScript                                                  |
+| Database  | PostgreSQL + Drizzle ORM (Neon recommended in production)                                               |
+| Auth      | Better Auth, passwordless email one-time codes; TOTP step-up for staff                                  |
+| i18n      | Built-in dictionaries + `next/root-params` (`/en`, `/zh`); choice remembered per device and per account |
+| Styling   | Tailwind CSS 4, system fonts only                                                                       |
+| Payments  | Stripe Connect (Express), manual-capture destination charges; fake provider in dev                      |
+| Tests     | Vitest (unit + real-Postgres integration + Stripe SDK against a mock server)                            |
 
 > Next.js 16 differs from older versions: `middleware.ts` is now `src/proxy.ts`, and anything reading the session must render inside `<Suspense>`. Read `node_modules/next/dist/docs/` before changing routing or caching.
 
@@ -40,16 +40,16 @@ Without `RESEND_API_KEY`, sign-in codes are printed to the dev server log (`[dev
 
 ## Scripts
 
-| Command | What it does |
-|---|---|
-| `npm test` | Unit tests. Set `TEST_DATABASE_URL` to a **throwaway** database to also run the Postgres integration tests (it gets wiped). |
-| `npm run typecheck` | Generate route types and run `tsc` |
-| `npm run lint` | ESLint |
-| `npm run build` | Production build |
-| `npm run format` | Prettier |
-| `npm run admin:grant -- <email>` / `npm run mfa:reset -- <email>` | Bootstrap an admin / remove someone's 2FA enrolment |
-| `npm run db:generate` | Create a migration after editing `src/db/schema.ts` |
-| `npm run vercel-build` | What Vercel runs: migrations (production only) + build |
+| Command                                                           | What it does                                                                                                                |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                                                        | Unit tests. Set `TEST_DATABASE_URL` to a **throwaway** database to also run the Postgres integration tests (it gets wiped). |
+| `npm run typecheck`                                               | Generate route types and run `tsc`                                                                                          |
+| `npm run lint`                                                    | ESLint                                                                                                                      |
+| `npm run build`                                                   | Production build                                                                                                            |
+| `npm run format`                                                  | Prettier                                                                                                                    |
+| `npm run admin:grant -- <email>` / `npm run mfa:reset -- <email>` | Bootstrap an admin / remove someone's 2FA enrolment                                                                         |
+| `npm run db:generate`                                             | Create a migration after editing `src/db/schema.ts`                                                                         |
+| `npm run vercel-build`                                            | What Vercel runs: migrations (production only) + build                                                                      |
 
 ## How membership works
 
@@ -64,14 +64,17 @@ sign in (email code) → onboarding ─┬─ invite code ───────�
 - **Communities** (`lib/communities.ts`) are members-only spaces with their own topics (circles), moderators and feed. Two kinds:
   - **LGBTQ (identity):** lesbian, gay, bi+, trans & non-binary, queer & questioning — **one per person**, enforced by a unique index (`community_member_one_identity`). Joined by invite code or a reviewed application; asking for another one is a switch request that leaves the old community on approval.
   - **Interest:** books, sport, gaming, travel, music, film — join and leave with one click, as many as you like. No codes, no review.
+- **Managing communities** (`lib/community-admin.ts`, _Admin → Communities_):
+  - Members (trust 1+) can **propose a new interest community** (name, one-line description, reason; one open proposal at a time). Admins can adjust the name and description — adding the other language — before approving. Approval creates the community with a _Chat_ topic and makes the proposer its moderator. The reason is deleted after the decision.
+  - Admins can also create interest communities directly, rename or re-describe any community, and **close** an interest community: it disappears and its posts can't be opened, but nothing is deleted and it can be reopened. The five LGBTQ communities can be renamed but not created or closed.
 - Non-members see only a community's name and description; topic links lead to its gate and posts 404.
-- **Invite codes belong to an LGBTQ community.** Redeeming one at sign-up approves the member and puts them straight in; existing members can redeem codes from *Communities*. Members (trust 2+) can only create codes for their own community; codes stop working if the inviter leaves. Community-less codes are admin-only.
+- **Invite codes belong to an LGBTQ community.** Redeeming one at sign-up approves the member and puts them straight in; existing members can redeem codes from _Communities_. Members (trust 2+) can only create codes for their own community; codes stop working if the inviter leaves. Community-less codes are admin-only.
 - **Without a code:** the sign-up application picks exactly one LGBTQ community (reviewed by admins); later applications and switches are reviewed by that community's moderators or admins. Answers and the picked community are deleted after the decision.
 - **Who is in an LGBTQ community is sensitive:** only fellow members, that community's moderators and admins can see it. Moderators' names are shown to members only; admins see counts, not member lists. Community moderators also moderate its topics, so reports there reach them.
 
 ## Announcements
 
-Admins write announcements in *Admin → Announcements* (`lib/announcements.ts`): one or both languages, optional pin and end time, take down / put back. Every change is in the audit log. Members see live announcements (pinned first, "new" for three days) at the top of Home and on `/announcements`, in their language or the other one if that's all there is.
+Admins write announcements in _Admin → Announcements_ (`lib/announcements.ts`): one or both languages, optional pin and end time, take down / put back. Each announcement goes to **every member or to one community only** (members of a closed community stop seeing it). Every change is in the audit log. Members see live announcements (pinned first, "new" for three days) at the top of Home and on `/announcements`, in their language or the other one if that's all there is.
 
 ## Privacy decisions (do not regress)
 
@@ -94,6 +97,7 @@ src/
   lib/membership.ts    invite / application state transitions (integration-tested)
   lib/community.ts     circles, posts, comments, reports, trust refresh (integration-tested)
   lib/communities.ts   communities: membership, invite codes, applications and switches, moderators
+  lib/community-admin.ts  interest community proposals; admins create, edit, close
   lib/announcements.ts announcement board (admin writes, members read)
   lib/mfa.ts           staff TOTP enrolment / step-up
   lib/accounts.ts      suspension, sign-out-others, account deletion
@@ -107,7 +111,7 @@ src/
   proxy.ts             locale redirect + optimistic auth gate
 scripts/               grant-admin, reset-mfa, vercel-build
 tests/                 Vitest suites
-drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements)
+drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements, 0013 proposals + announcement audiences)
 docs/DEPLOY.md         production deployment guide
 ```
 

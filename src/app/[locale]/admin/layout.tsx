@@ -36,6 +36,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
     { href: `${base}/reviews`, label: n.reviews },
     { href: `${base}/finance`, label: n.finance },
     { href: `${base}/community`, label: n.community },
+    { href: `${base}/communities`, label: n.communities },
     { href: `${base}/announcements`, label: n.announcements },
     { href: `${base}/settings`, label: n.settings },
     { href: `${base}/audit`, label: n.audit },

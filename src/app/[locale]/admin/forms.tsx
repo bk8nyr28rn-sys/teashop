@@ -4,7 +4,15 @@ import { useActionState, useRef } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { QaSettings } from "@/db/schema";
 import { ui } from "@/components/ui";
-import { refundAction, saveAnnouncementAction, saveQaSettingsAction, setCommunityModeratorAction } from "./actions";
+import {
+  approveProposalAction,
+  createInterestCommunityAction,
+  refundAction,
+  saveAnnouncementAction,
+  saveQaSettingsAction,
+  setCommunityModeratorAction,
+  updateCommunityTextAction,
+} from "./actions";
 
 type C = Dictionary["console"];
 
@@ -158,6 +166,7 @@ export type AnnouncementDraft = {
   body_en: string;
   pinned: boolean;
   endsAt: string | null;
+  communityId: string | null;
 };
 
 /** Write in one or both languages. The end date is sent as an ISO time in the admin's own time zone. */
@@ -166,6 +175,8 @@ export function AnnouncementForm(props: {
   t: AnnouncementT;
   id: string | null;
   initial?: AnnouncementDraft;
+  /** Communities an announcement can be limited to. */
+  audiences: { id: string; name: string }[];
 }) {
   const { t, initial } = props;
   const [state, action, pending] = useActionState(saveAnnouncementAction.bind(null, props.locale, props.id), undefined);
@@ -209,6 +220,21 @@ export function AnnouncementForm(props: {
         {lang("en", t.enLegend)}
       </div>
       <div className="flex flex-wrap items-end gap-4">
+        <label className={`${ui.label} text-sm`}>
+          {t.audienceLabel}
+          <select
+            name="communityId"
+            defaultValue={v?.communityId ?? initial?.communityId ?? ""}
+            className={`${ui.input} mt-1 w-auto`}
+          >
+            <option value="">{t.audienceAll}</option>
+            {props.audiences.map((c) => (
+              <option key={c.id} value={c.id}>
+                {t.audienceOnly.replace("{name}", c.name)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm font-medium">
           <input type="checkbox" name="pinned" defaultChecked={v ? v.pinned === "on" : initial?.pinned} />
           {t.pinnedLabel}
@@ -230,6 +256,50 @@ export function AnnouncementForm(props: {
       {state?.error && <p className={ui.error}>{t.errors[state.error]}</p>}
       <button className={ui.button} disabled={pending}>
         {props.id ? t.update : t.publish}
+      </button>
+    </form>
+  );
+}
+
+type CommunitiesT = Dictionary["console"]["communities"];
+export type CommunityTextDraft = { nameZh: string; nameEn: string; descZh: string; descEn: string };
+
+/** Bilingual name + description: approve a proposal, create an interest community, or edit any community. */
+export function CommunityTextForm(props: {
+  locale: string;
+  t: CommunitiesT;
+  mode: "approve" | "create" | "edit";
+  targetId?: string;
+  initial?: CommunityTextDraft;
+  submitLabel: string;
+}) {
+  const { t } = props;
+  const bound =
+    props.mode === "approve"
+      ? approveProposalAction.bind(null, props.locale, props.targetId ?? "")
+      : props.mode === "edit"
+        ? updateCommunityTextAction.bind(null, props.locale, props.targetId ?? "")
+        : createInterestCommunityAction.bind(null, props.locale);
+  const [state, action, pending] = useActionState(bound, undefined);
+  const v = state?.values ?? props.initial;
+  const field = (name: keyof CommunityTextDraft, label: string, lang: "zh" | "en", max: number) => (
+    <label className={`${ui.label} text-sm`}>
+      {label}
+      <input name={name} lang={lang} maxLength={max} defaultValue={v?.[name] ?? ""} className={`${ui.input} mt-1`} />
+    </label>
+  );
+  return (
+    <form action={action} className="space-y-3" data-testid={`community-form-${props.mode}`}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {field("nameZh", t.nameZh, "zh", 40)}
+        {field("nameEn", t.nameEn, "en", 40)}
+        {field("descZh", t.descZh, "zh", 200)}
+        {field("descEn", t.descEn, "en", 200)}
+      </div>
+      {state?.error && <p className={ui.error}>{t.errors[state.error]}</p>}
+      {state?.done && props.mode !== "approve" && <p className={ui.success}>{t.saved}</p>}
+      <button className={ui.button} disabled={pending}>
+        {props.submitLabel}
       </button>
     </form>
   );

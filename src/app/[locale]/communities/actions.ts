@@ -12,6 +12,7 @@ import {
   redeemCommunityInvite,
   type CommunityError,
 } from "@/lib/communities";
+import { proposeInterestCommunity, type CommunityAdminError } from "@/lib/community-admin";
 import { getViewer } from "@/lib/dal";
 import { createInvite } from "@/lib/membership";
 
@@ -81,4 +82,25 @@ export async function leaveInterestAction(locale: string, communityId: string) {
   const viewer = await member(locale);
   await leaveInterestCommunity(getDb(), viewer, communityId);
   refresh();
+}
+
+export type ProposeFormState =
+  { error?: CommunityAdminError; done?: boolean; values?: Record<string, string> } | undefined;
+
+/** A member proposes a new interest community; admins review it. */
+export async function proposeCommunityAction(
+  locale: string,
+  _prev: ProposeFormState,
+  fd: FormData,
+): Promise<ProposeFormState> {
+  const viewer = await member(locale);
+  const values = {
+    name: String(fd.get("name") ?? ""),
+    description: String(fd.get("description") ?? ""),
+    reason: String(fd.get("reason") ?? ""),
+  };
+  const res = await proposeInterestCommunity(getDb(), viewer, values);
+  if (!res.ok) return { error: res.error, values };
+  refresh();
+  return { done: true };
 }

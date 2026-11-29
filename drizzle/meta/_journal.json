@@ -92,6 +92,13 @@
       "when": 1795949189908,
       "tag": "0012_announcements",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795950832738,
+      "tag": "0013_proposals_audiences",
+      "breakpoints": true
     }
   ]
 }

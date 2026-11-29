@@ -150,6 +150,8 @@ export const community = pgTable("community", {
   description: jsonb("description").$type<LocalizedText>().notNull(),
   kind: communityKindEnum("kind").notNull().default("interest"),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Closed by an admin (interest communities only): hidden and unreadable, content kept. */
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -304,6 +306,36 @@ export const communityApplication = pgTable(
     index("community_application_queue_idx").on(t.communityId, t.status, t.createdAt),
     uniqueIndex("community_application_one_pending")
       .on(t.userId, t.communityId)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
+/**
+ * A member's proposal for a new interest community. Admins review it (and may
+ * edit the name and description); approval creates the community with the
+ * proposer as its moderator. The reason is deleted after the decision.
+ */
+export const communityProposal = pgTable(
+  "community_proposal",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull(),
+    /** Why it should exist. Null after review. */
+    reason: text("reason"),
+    status: applicationStatusEnum("status").notNull().default("pending"),
+    communityId: text("community_id").references(() => community.id, { onDelete: "set null" }),
+    reviewerId: text("reviewer_id").references(() => user.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("community_proposal_queue_idx").on(t.status, t.createdAt),
+    uniqueIndex("community_proposal_one_pending")
+      .on(t.userId)
       .where(sql`${t.status} = 'pending'`),
   ],
 );
@@ -640,6 +672,8 @@ export const announcement = pgTable(
     /** Taken down by an admin (kept for the record). */
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    /** Only members of this community see it. Null = every member. */
+    communityId: text("community_id").references(() => community.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

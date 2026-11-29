@@ -20,8 +20,8 @@ export default async function AnnouncementsPage() {
 
 async function Board() {
   const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
-  await requireArea(locale, "member");
-  const items = await listBoard(getDb());
+  const { userId } = await requireArea(locale, "member");
+  const items = await listBoard(getDb(), userId);
   if (items.length === 0) return <p className={ui.panel}>{dict.announcements.empty}</p>;
   return <AnnouncementBoard items={items} locale={locale} dict={dict} />;
 }

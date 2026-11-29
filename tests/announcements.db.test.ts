@@ -83,7 +83,7 @@ describe.skipIf(!url)("announcements (postgres)", () => {
       .set({ endsAt: new Date(Date.now() - 1000) })
       .where(eq(announcement.id, soon));
 
-    const board = await listBoard(db);
+    const board = await listBoard(db, admin.userId);
     expect(board[0].id).toBe(pinned);
     expect(board.map((a) => a.title.zh)).toEqual(["pinned", "newest", "old"]);
   });

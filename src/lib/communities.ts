@@ -63,6 +63,8 @@ export async function listCommunities(db: Db, userId: string) {
     .select({ community, role: communityMember.role })
     .from(community)
     .leftJoin(communityMember, and(eq(communityMember.communityId, community.id), eq(communityMember.userId, userId)))
+    // Closed communities disappear for members (admins manage them in the console).
+    .where(isNull(community.archivedAt))
     .orderBy(asc(community.sortOrder), asc(community.createdAt));
   const pendingIds = new Set((await pending).map((p) => p.communityId));
   return rows.map((r) => ({ ...r.community, role: r.role, pending: pendingIds.has(r.community.id) }));
@@ -99,7 +101,7 @@ async function identityOf(db: DbOrTx, userId: string) {
 /** Community page data for one viewer. Moderators' handles are only returned to members. */
 export async function getCommunity(db: Db, actor: Actor, slug: string) {
   const [c] = await db.select().from(community).where(eq(community.slug, slug));
-  if (!c) return null;
+  if (!c || (c.archivedAt && !isAdmin(actor))) return null;
   const m = await membershipIn(db, c.id, actor.userId);
   const [app] = await db
     .select({ id: communityApplication.id, switchFromId: communityApplication.switchFromId })
@@ -214,8 +216,11 @@ async function leaveCommunityTx(tx: Tx, communityId: string, userId: string): Pr
 /** Interest communities: anyone approved can join, no review. */
 export async function joinInterestCommunity(db: Db, actor: Actor, communityId: string): Promise<CommunityResult> {
   if (!canEnterMemberArea(actor.profile)) return fail("forbidden");
-  const [c] = await db.select({ kind: community.kind }).from(community).where(eq(community.id, communityId));
-  if (!c) return fail("not-found");
+  const [c] = await db
+    .select({ kind: community.kind, archivedAt: community.archivedAt })
+    .from(community)
+    .where(eq(community.id, communityId));
+  if (!c || c.archivedAt) return fail("not-found");
   if (c.kind !== "interest") return fail("forbidden");
   await db.transaction((tx) => joinCommunityTx(tx, { communityId, userId: actor.userId }));
   return { ok: true };

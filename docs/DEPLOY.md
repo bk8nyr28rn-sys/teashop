@@ -4,12 +4,12 @@ Target setup: **Vercel** (hosting) + **Neon** (Postgres, via the Vercel Marketpl
 
 ## 0. Decide first
 
-| Decision | Recommendation | Why |
-|---|---|---|
-| Repository visibility | **Private** | It's currently public. The code holds no secrets, but a private repo keeps CI logs, issues and the project's existence out of public view. GitHub → repo → Settings → General → Danger Zone → *Change visibility*. |
-| Domain | **Required** | Resend only delivers to arbitrary addresses from a domain you've verified. Without one, nobody but you can receive sign-in codes. |
-| Joining during beta | **Invite-only** (`APPLICATIONS_OPEN=false`) | You hand out codes; no review queue to staff yet. |
-| Data region | **EU (Frankfurt)** for Neon, and pick Vercel functions near it | Simplest story for GDPR; keep DB and functions close for speed. |
+| Decision              | Recommendation                                                 | Why                                                                                                                                                                                                                |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Repository visibility | **Private**                                                    | It's currently public. The code holds no secrets, but a private repo keeps CI logs, issues and the project's existence out of public view. GitHub → repo → Settings → General → Danger Zone → _Change visibility_. |
+| Domain                | **Required**                                                   | Resend only delivers to arbitrary addresses from a domain you've verified. Without one, nobody but you can receive sign-in codes.                                                                                  |
+| Joining during beta   | **Invite-only** (`APPLICATIONS_OPEN=false`)                    | You hand out codes; no review queue to staff yet.                                                                                                                                                                  |
+| Data region           | **EU (Frankfurt)** for Neon, and pick Vercel functions near it | Simplest story for GDPR; keep DB and functions close for speed.                                                                                                                                                    |
 
 **Costs for a small beta:** Vercel Hobby $0, Neon Free $0, Resend Free $0 (3,000 emails/month, 100/day), domain ≈ $10–15/year.
 ⚠️ Vercel Hobby is for **non-commercial** use. Move to Vercel Pro before you start charging for Q&A.
@@ -20,43 +20,43 @@ Vercel deploys `main` to production. Merge the feature branch (open a pull reque
 
 ## 2. Create the Vercel project
 
-1. vercel.com → *Add New… → Project* → import the GitHub repo. Framework: Next.js (auto-detected). Leave build settings as they are — Vercel runs the `vercel-build` script automatically.
+1. vercel.com → _Add New… → Project_ → import the GitHub repo. Framework: Next.js (auto-detected). Leave build settings as they are — Vercel runs the `vercel-build` script automatically.
 2. The first deploy will fail (no database yet). That's expected.
 
 ## 3. Add the database (Neon)
 
-1. Vercel project → *Storage* → *Create Database* → **Neon**.
+1. Vercel project → _Storage_ → _Create Database_ → **Neon**.
 2. Region: **Frankfurt (eu-central-1)**. Plan: Free.
 3. Connect it to the project for the **Production** environment. This adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct, used for migrations).
-4. Optional: also connect **Preview** with Neon *branching* so every preview deploy gets its own copy of the database. Only then set `MIGRATE_ON_PREVIEW=true` for Preview. Never point previews at the production database.
+4. Optional: also connect **Preview** with Neon _branching_ so every preview deploy gets its own copy of the database. Only then set `MIGRATE_ON_PREVIEW=true` for Preview. Never point previews at the production database.
 
 ## 4. Add your domain
 
-Vercel project → *Settings → Domains* → add e.g. `example.org` (buy it there or at any registrar and follow the DNS instructions).
+Vercel project → _Settings → Domains_ → add e.g. `example.org` (buy it there or at any registrar and follow the DNS instructions).
 
 ## 5. Set up email (Resend)
 
-1. resend.com → *Domains → Add Domain* → use a subdomain such as `mail.example.org`.
-2. Add the DNS records Resend shows (SPF/DKIM; DMARC recommended). If the domain is on Vercel DNS, add them under Vercel → *Domains → example.org → DNS Records*. Wait for **Verified**.
-3. *API Keys → Create* → permission **Sending access**, restricted to that domain. Copy the key once.
+1. resend.com → _Domains → Add Domain_ → use a subdomain such as `mail.example.org`.
+2. Add the DNS records Resend shows (SPF/DKIM; DMARC recommended). If the domain is on Vercel DNS, add them under Vercel → _Domains → example.org → DNS Records_. Wait for **Verified**.
+3. _API Keys → Create_ → permission **Sending access**, restricted to that domain. Copy the key once.
 
 ## 6. Environment variables
 
-Vercel project → *Settings → Environment Variables*, scope **Production**:
+Vercel project → _Settings → Environment Variables_, scope **Production**:
 
-| Name | Value |
-|---|---|
+| Name                 | Value                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_SECRET` | 32+ random characters. Generate locally with `openssl rand -base64 32` or a password manager. Never reuse it. |
-| `BETTER_AUTH_URL` | `https://example.org` (your real domain, https) |
-| `RESEND_API_KEY` | the key from step 5 |
-| `EMAIL_FROM` | `Account <no-reply@mail.example.org>` — keep the name neutral; inbox previews are visible to others |
-| `APPLICATIONS_OPEN` | `false` |
+| `BETTER_AUTH_URL`    | `https://example.org` (your real domain, https)                                                               |
+| `RESEND_API_KEY`     | the key from step 5                                                                                           |
+| `EMAIL_FROM`         | `Account <no-reply@mail.example.org>` — keep the name neutral; inbox previews are visible to others           |
+| `APPLICATIONS_OPEN`  | `false`                                                                                                       |
 
 `DATABASE_URL` / `DATABASE_URL_UNPOOLED` come from the Neon integration. The server **refuses to start** if any required value is missing or weak, and lists what's wrong in the Vercel logs.
 
 ## 7. Deploy
 
-*Deployments → ⋯ → Redeploy*. The build log should show:
+_Deployments → ⋯ → Redeploy_. The build log should show:
 
 ```
 [vercel-build] production: applying database migrations
@@ -82,49 +82,51 @@ Migrations create all tables and the starter circles (once — later edits by ad
 
 ## 9. Invite testers
 
-Home → *Invite someone* → pick the community → *Create invite code* (single-use, valid 7 days). Each code opens exactly one LGBTQ community (lesbian, gay, bi+, trans, queer — one per person), and the tester lands straight in it. Interest communities (books, sport…) need no code. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
+Home → _Invite someone_ → pick the community → _Create invite code_ (single-use, valid 7 days). Each code opens exactly one LGBTQ community (lesbian, gay, bi+, trans, queer — one per person), and the tester lands straight in it. Interest communities (books, sport…) need no code. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
 
-Once a community has a few trusted members, make one of them its moderator in *Admin → Community → Communities* so they can review applications to it.
+Once a community has a few trusted members, make one of them its moderator in _Admin → Communities_ so they can review applications to it. The same page is where members' proposals for new interest communities arrive, and where you create, rename or close interest communities.
 
-Post a welcome note in *Admin → Announcements*: it appears at the top of every member's Home.
+Post a welcome note in _Admin → Announcements_: it appears at the top of every member's Home. (An announcement can also go to one community only — pick it under _Who can see it_.)
 
 ## 10. Smoke test (5 minutes)
 
 - [ ] A tester receives the sign-in email; sender and subject look neutral.
 - [ ] Without a code, onboarding says joining is invitation-only.
-- [ ] Tester joins with a code and lands in that code's community; *Communities* shows it under "My communities" and the others locked.
-- [ ] Tester joins *Lounge*, comments (posting unlocks after 3 days).
-- [ ] Report a comment → it appears under *Admin → Open reports*.
-- [ ] Settings → *Sign out other devices* works; deleting a test account shows the goodbye page.
+- [ ] Tester joins with a code and lands in that code's community; _Communities_ shows it under "My communities" and the others locked.
+- [ ] Tester joins _Lounge_, comments (posting unlocks after 3 days).
+- [ ] Report a comment → it appears under _Admin → Open reports_.
+- [ ] Settings → _Sign out other devices_ works; deleting a test account shows the goodbye page.
 - [ ] Requesting 4+ sign-in codes within a minute gets "too many requests".
 
 ## 11. Paid Q&A with Stripe (optional — after the beta works)
 
-Without Stripe keys the *Ask* tab says paid questions aren't available yet; everything else works.
+Without Stripe keys the _Ask_ tab says paid questions aren't available yet; everything else works.
 
 **Before charging real money**
-- Move Vercel to **Pro** (Hobby is non-commercial only).
-- Publish a privacy notice and terms that describe responders as *peers*, not therapists.
-- Check Stripe's restricted-business list for your country; avoid anything that reads as fortune-telling or medical advice.
-- Stripe dashboard → *Settings → Public details*: use a **neutral statement descriptor** (it shows on bank statements other people may see). Checkout and receipts already use the neutral product name "Q&A session".
 
-**How money moves:** the asker's card is *authorised* (not charged) at checkout. Answering captures the payment: Stripe pays the responder's Connect account and keeps the platform fee (default 20%, set in *Admin → Settings*). Unanswered after 48 h → the hold is released, nothing is charged. Admin-approved disputes refund the asker and reverse the responder's transfer.
+- Move Vercel to **Pro** (Hobby is non-commercial only).
+- Publish a privacy notice and terms that describe responders as _peers_, not therapists.
+- Check Stripe's restricted-business list for your country; avoid anything that reads as fortune-telling or medical advice.
+- Stripe dashboard → _Settings → Public details_: use a **neutral statement descriptor** (it shows on bank statements other people may see). Checkout and receipts already use the neutral product name "Q&A session".
+
+**How money moves:** the asker's card is _authorised_ (not charged) at checkout. Answering captures the payment: Stripe pays the responder's Connect account and keeps the platform fee (default 20%, set in _Admin → Settings_). Unanswered after 48 h → the hold is released, nothing is charged. Admin-approved disputes refund the asker and reverse the responder's transfer.
 
 **Setup (test mode first)**
-1. Stripe → *Connect* → get started as a **platform**, Express accounts.
-2. *Settings → Payment methods*: cards (+ Apple Pay / Google Pay). Methods that can't be captured later are hidden automatically.
-3. *Developers → Webhooks → Add endpoint* `https://example.org/api/stripe/webhook` with events:
+
+1. Stripe → _Connect_ → get started as a **platform**, Express accounts.
+2. _Settings → Payment methods_: cards (+ Apple Pay / Google Pay). Methods that can't be captured later are hidden automatically.
+3. _Developers → Webhooks → Add endpoint_ `https://example.org/api/stripe/webhook` with events:
    `payment_intent.amount_capturable_updated`, `checkout.session.expired`, `charge.dispute.created`.
    Add a second endpoint (same URL) for **events on connected accounts** with `account.updated`.
    Each endpoint has its own signing secret — put both in `STRIPE_WEBHOOK_SECRET`, comma-separated.
 4. Vercel env vars (Production): `STRIPE_SECRET_KEY` (`sk_test_…` first), `STRIPE_WEBHOOK_SECRET` (`whsec_platform,whsec_connect`), `CRON_SECRET` (16+ random characters). The server refuses to start if Stripe is half-configured.
 5. Redeploy. `vercel.json` schedules `/api/cron/expire-questions` once a day (the Hobby limit); on Pro change it to hourly (`17 * * * *`). Holds are also released whenever askers or responders open their pages, and card authorisations last ~7 days, so nothing is ever captured late.
-6. Members can apply from *Me → Become a responder*; review them in *Admin → Responders* (or appoint someone directly in *Admin → Community → Make responder*). The responder sets up 2FA, then *Me → Responder profile → Set up payouts* (Stripe onboarding), fills in their profile and turns on *Accept new questions*.
+6. Members can apply from _Me → Become a responder_; review them in _Admin → Responders_ (or appoint someone directly in _Admin → Members & reports → Make responder_). The responder sets up 2FA, then _Me → Responder profile → Set up payouts_ (Stripe onboarding), fills in their profile and turns on _Accept new questions_.
 7. Test with card `4242 4242 4242 4242`, any future date, any CVC: ask → answer → check the payment is captured and the transfer appears on the connected account. Then switch to live keys.
 
-**Tune before launch:** *Admin → Settings* holds the platform fee, answer window, price range, open questions per member and the missed-deadline thresholds (warn, then pause).
+**Tune before launch:** _Admin → Settings_ holds the platform fee, answer window, price range, open questions per member and the missed-deadline thresholds (warn, then pause).
 
-**Safety:** questions containing crisis language show crisis lines *before* payment and are flagged for the responder. Review the keyword list (`src/lib/crisis.ts`) and every hotline number for your regions before launch.
+**Safety:** questions containing crisis language show crisis lines _before_ payment and are flagged for the responder. Review the keyword list (`src/lib/crisis.ts`) and every hotline number for your regions before launch.
 
 ## Operations (Neon SQL Editor)
 

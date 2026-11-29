@@ -7,6 +7,7 @@ import { NoTranslate, formatRich } from "@/components/handle";
 import {
   applyCommunityAction,
   createCommunityInviteAction,
+  proposeCommunityAction,
   redeemCodeAction,
   type CommunityFormState,
 } from "./actions";
@@ -92,6 +93,55 @@ export function CommunityInviteForm({ locale, communityId, t }: { locale: string
         </button>
       )}
       <ErrorLine state={state} t={t} />
+    </form>
+  );
+}
+
+export function ProposeForm({ locale, t }: { locale: string; t: T }) {
+  const [state, action, pending] = useActionState(proposeCommunityAction.bind(null, locale), undefined);
+  if (state?.done) return <p className={ui.success}>{t.proposeSent}</p>;
+  const v = state?.values;
+  return (
+    <form action={action} className="space-y-3" data-testid="propose-form">
+      <label className={ui.label}>
+        {t.proposeName}
+        <input
+          name="name"
+          required
+          minLength={2}
+          maxLength={40}
+          defaultValue={v?.name ?? ""}
+          className={`${ui.input} mt-1`}
+        />
+      </label>
+      <label className={ui.label}>
+        {t.proposeDescription}
+        <input
+          name="description"
+          required
+          minLength={4}
+          maxLength={200}
+          defaultValue={v?.description ?? ""}
+          className={`${ui.input} mt-1`}
+        />
+      </label>
+      <label className={ui.label}>
+        {t.proposeReason}
+        <textarea
+          name="reason"
+          required
+          minLength={10}
+          maxLength={1000}
+          rows={3}
+          defaultValue={v?.reason ?? ""}
+          className={`${ui.input} mt-1`}
+        />
+        <span className="mt-1 block text-xs font-normal text-muted">{t.proposeReasonHint}</span>
+      </label>
+      {state?.error && <p className={ui.error}>{t.proposeErrors[state.error]}</p>}
+      <button className={ui.button} disabled={pending}>
+        {t.proposeSubmit}
+      </button>
     </form>
   );
 }
