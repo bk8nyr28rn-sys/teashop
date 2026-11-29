@@ -5,6 +5,7 @@ import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { can } from "@/lib/permissions";
 import { listFeed } from "@/lib/community";
+import { listCommunities } from "@/lib/communities";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { PostCard } from "@/components/post-card";
@@ -24,7 +25,11 @@ async function Home() {
   const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
   const { userId, profile } = await requireArea(locale, "member");
   const t = dict.home;
-  const feed = await listFeed(getDb(), userId);
+  const [feed, communities] = await Promise.all([listFeed(getDb(), userId), listCommunities(getDb(), userId)]);
+  // Codes open a community the inviter is in; admins may invite to any.
+  const invitable = communities
+    .filter((c) => c.role || profile.role === "admin")
+    .map((c) => ({ id: c.id, name: c.name[locale] ?? c.name.en }));
   const name = profile.displayName ?? profile.handle ?? "";
 
   return (
@@ -67,7 +72,7 @@ async function Home() {
         <h2 className={ui.h2}>{t.inviteTitle}</h2>
         <p className={ui.muted}>{t.inviteBody}</p>
         {can(profile, "createInvite") ? (
-          <InvitePanel locale={locale} t={t} />
+          <InvitePanel locale={locale} t={t} communities={invitable} />
         ) : (
           <p className={ui.muted}>{t.inviteLocked}</p>
         )}

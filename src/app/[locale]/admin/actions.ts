@@ -7,6 +7,7 @@ import { hasLocale } from "@/i18n/config";
 import { requireArea } from "@/lib/dal";
 import { decideApplication, type Decision } from "@/lib/membership";
 import { setResponderRole, suspendUser, unsuspendUser } from "@/lib/accounts";
+import { setCommunityModerator } from "@/lib/communities";
 import { getPaymentProvider } from "@/lib/payments";
 import { resolveDispute, type QaError } from "@/lib/qa";
 import {
@@ -26,6 +27,35 @@ export async function decideApplicationAction(locale: string, applicationId: str
   if (result.ok && result.evidenceKeyToDelete) {
     // TODO(storage): delete the evidence object from R2 once uploads are wired.
   }
+  refresh();
+}
+
+export type ModeratorFormState = { error?: boolean } | undefined;
+
+/** Appoint (or remove) a community moderator by nickname; they must already be in that community. */
+export async function setCommunityModeratorAction(
+  locale: string,
+  communityId: string,
+  moderator: boolean,
+  _prev: ModeratorFormState,
+  fd: FormData,
+): Promise<ModeratorFormState> {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  const res = await setCommunityModerator(getDb(), viewer, {
+    communityId,
+    handle: String(fd.get("handle") ?? ""),
+    moderator,
+  });
+  if (!res.ok) return { error: true };
+  refresh();
+  return undefined;
+}
+
+export async function removeCommunityModeratorAction(locale: string, communityId: string, handle: string) {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  await setCommunityModerator(getDb(), viewer, { communityId, handle, moderator: false });
   refresh();
 }
 

@@ -4,7 +4,7 @@ import { useActionState, useRef } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { QaSettings } from "@/db/schema";
 import { ui } from "@/components/ui";
-import { refundAction, saveQaSettingsAction } from "./actions";
+import { refundAction, saveQaSettingsAction, setCommunityModeratorAction } from "./actions";
 
 type C = Dictionary["console"];
 
@@ -121,6 +121,31 @@ export function SettingsForm({ locale, t, initial }: { locale: string; t: C; ini
       <button className={ui.button} disabled={pending}>
         {s.save}
       </button>
+    </form>
+  );
+}
+
+/** Appoint a community moderator by nickname (they must already be a member). */
+export function CommunityModeratorForm(props: {
+  locale: string;
+  communityId: string;
+  t: Dictionary["console"]["community"];
+}) {
+  const { t } = props;
+  const [state, action, pending] = useActionState(
+    setCommunityModeratorAction.bind(null, props.locale, props.communityId, true),
+    undefined,
+  );
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <label className={`${ui.label} text-xs`}>
+        {t.appointLabel}
+        <input name="handle" required autoComplete="off" className={`${ui.input} mt-1 w-40`} />
+      </label>
+      <button className={ui.buttonSmall} disabled={pending}>
+        {t.appoint}
+      </button>
+      {state?.error && <p className={`${ui.error} w-full`}>{t.appointError}</p>}
     </form>
   );
 }

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
+import { listCommunities } from "@/lib/communities";
 import { getDb } from "@/db";
 import { getMyResponderApplication } from "@/lib/qa-admin";
 import { Avatar } from "@/components/avatar";
@@ -57,6 +58,7 @@ async function Me() {
   const app = realRole === "member" ? await getMyResponderApplication(getDb(), viewer.userId) : null;
   const q = dict.qa;
   if (staff.length) staff.push({ href: l("/settings/security"), label: t.security, icon: "lock", note: mfaNote });
+  const myCommunities = (await listCommunities(getDb(), viewer.userId)).filter((c) => c.role);
 
   return (
     <div className="space-y-6">
@@ -69,6 +71,19 @@ async function Me() {
           <p className={ui.muted}>{format(dict.home.trust, { level: profile.trustLevel })}</p>
         </div>
       </header>
+      {myCommunities.length > 0 && (
+        <section className="space-y-2" data-testid="my-communities">
+          <h2 className={ui.eyebrow}>{t.communities}</h2>
+          <div className="flex flex-wrap gap-2">
+            {myCommunities.map((c) => (
+              <Link key={c.id} href={l(`/communities/${c.slug}`)} className={ui.badgeAccent}>
+                {c.name[locale] ?? c.name.en}
+              </Link>
+            ))}
+          </div>
+          <p className="text-xs text-muted">{dict.communities.mineBody}</p>
+        </section>
+      )}
 
       <LinkList
         rows={[

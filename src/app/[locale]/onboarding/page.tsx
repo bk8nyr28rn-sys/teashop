@@ -5,6 +5,9 @@ import { requireViewer } from "@/lib/dal";
 import { landingPathFor } from "@/lib/permissions";
 import { applicationsOpen } from "@/lib/env";
 import { ui } from "@/components/ui";
+import { asc } from "drizzle-orm";
+import { getDb } from "@/db";
+import { community } from "@/db/schema";
 import { ApplicationForm, InviteForm } from "./join-forms";
 
 export default async function OnboardingPage() {
@@ -29,12 +32,18 @@ async function Forms() {
     redirect(`/${locale}${landingPathFor(profile.status)}`);
   }
   const t = dict.onboarding;
+  const communities = (await getDb().select().from(community).orderBy(asc(community.sortOrder))).map((c) => ({
+    id: c.id,
+    kind: c.kind,
+    name: c.name[locale] ?? c.name.en,
+    description: c.description[locale] ?? c.description.en,
+  }));
   return (
     <div className="space-y-6">
       {profile.status === "rejected" && <p className={ui.card}>{t.rejectedNote}</p>}
       <InviteForm locale={locale} t={t} defaultHandle={profile.handle} />
       {applicationsOpen() ? (
-        <ApplicationForm locale={locale} t={t} defaultHandle={profile.handle} />
+        <ApplicationForm locale={locale} t={t} defaultHandle={profile.handle} communities={communities} />
       ) : (
         <p className={ui.card}>{t.inviteOnlyNote}</p>
       )}

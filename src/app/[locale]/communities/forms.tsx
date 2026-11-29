@@ -1,0 +1,97 @@
+"use client";
+
+import { useActionState } from "react";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { ui } from "@/components/ui";
+import { NoTranslate, formatRich } from "@/components/handle";
+import {
+  applyCommunityAction,
+  createCommunityInviteAction,
+  redeemCodeAction,
+  type CommunityFormState,
+} from "./actions";
+
+type T = Dictionary["communities"];
+
+function ErrorLine({ state, t }: { state: CommunityFormState; t: T }) {
+  return state?.error ? <p className={ui.error}>{t.errors[state.error]}</p> : null;
+}
+
+export function RedeemCodeForm({ locale, t }: { locale: string; t: T }) {
+  const [state, action, pending] = useActionState(redeemCodeAction.bind(null, locale), undefined);
+  return (
+    <form action={action} className="space-y-2" data-testid="redeem-code">
+      <label className={ui.label}>
+        {t.codeTitle}
+        <span className="mt-1 flex flex-wrap gap-2">
+          <input
+            name="code"
+            required
+            autoComplete="off"
+            translate="no"
+            placeholder="XXXXX-XXXXX"
+            aria-label={t.codeLabel}
+            defaultValue={state?.values?.code ?? ""}
+            className={`${ui.input} max-w-56 uppercase tracking-widest`}
+          />
+          <button className={ui.buttonGhost} disabled={pending}>
+            {t.useCode}
+          </button>
+        </span>
+      </label>
+      <ErrorLine state={state} t={t} />
+    </form>
+  );
+}
+
+export function ApplyForm(props: { locale: string; communityId: string; t: T; isSwitch: boolean; hint: string }) {
+  const { t } = props;
+  const [state, action, pending] = useActionState(
+    applyCommunityAction.bind(null, props.locale, props.communityId),
+    undefined,
+  );
+  if (state?.done) return <p className={ui.success}>{t.applied}</p>;
+  return (
+    <form action={action} className="space-y-3" data-testid="community-apply">
+      <h2 className={ui.h2}>{props.isSwitch ? t.switchTitle : t.applyTitle}</h2>
+      <label className={ui.label}>
+        {t.applyLabel}
+        <textarea
+          name="answer"
+          required
+          minLength={10}
+          maxLength={1000}
+          rows={3}
+          defaultValue={state?.values?.answer ?? ""}
+          className={`${ui.input} mt-1`}
+        />
+        <span className="mt-1 block text-xs font-normal text-muted">{props.hint}</span>
+      </label>
+      <ErrorLine state={state} t={t} />
+      <button className={ui.button} disabled={pending}>
+        {t.applySubmit}
+      </button>
+    </form>
+  );
+}
+
+export function CommunityInviteForm({ locale, communityId, t }: { locale: string; communityId: string; t: T }) {
+  const [state, action, pending] = useActionState(
+    createCommunityInviteAction.bind(null, locale, communityId),
+    undefined,
+  );
+  return (
+    <form action={action} className="space-y-2">
+      {state?.code ? (
+        <p className="font-mono text-sm" data-testid="community-invite-code">
+          {formatRich(t.inviteCreated, { code: <NoTranslate>{state.code}</NoTranslate> })}
+        </p>
+      ) : (
+        <button className={ui.buttonGhost} disabled={pending}>
+          {t.inviteCreate}
+        </button>
+      )}
+      <ErrorLine state={state} t={t} />
+    </form>
+  );
+}

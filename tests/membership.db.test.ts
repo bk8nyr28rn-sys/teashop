@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { createDb, type Db } from "@/db";
-import { application, auditLog, invite, profile, user } from "@/db/schema";
+import { application, auditLog, community, communityMember, invite, profile, user } from "@/db/schema";
 import { createInvite, decideApplication, ensureProfile, redeemInvite, submitApplication } from "@/lib/membership";
 
 /**
@@ -15,12 +15,16 @@ const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)("membership (postgres)", () => {
   let db: Db;
   let close: () => Promise<void>;
+  /** Invite codes belong to a community; the inviters below are members of "trans". */
+  let trans: string;
+  const addTo = (userId: string) => db.insert(communityMember).values({ communityId: trans, userId, kind: "open" });
 
   beforeAll(async () => {
     const conn = createDb(url!);
     db = conn.db;
     close = () => conn.client.end();
     await migrate(db, { migrationsFolder: "drizzle" });
+    [{ id: trans }] = await db.select({ id: community.id }).from(community).where(eq(community.slug, "trans"));
   });
 
   afterAll(async () => close?.());
@@ -45,7 +49,8 @@ describe.skipIf(!url)("membership (postgres)", () => {
 
   it("redeems an invite and records the inviter", async () => {
     const inviter = await newUser({ status: "approved", trustLevel: 2 });
-    const created = await createInvite(db, { inviterId: inviter });
+    await addTo(inviter);
+    const created = await createInvite(db, { inviterId: inviter, communityId: trans });
     expect(created.ok).toBe(true);
     const code = (created as { code: string }).code;
 
@@ -69,7 +74,8 @@ describe.skipIf(!url)("membership (postgres)", () => {
 
   it("never over-redeems a single-use invite under concurrency", async () => {
     const inviter = await newUser({ status: "approved", trustLevel: 2 });
-    const { code } = (await createInvite(db, { inviterId: inviter })) as { code: string };
+    await addTo(inviter);
+    const { code } = (await createInvite(db, { inviterId: inviter, communityId: trans })) as { code: string };
     const joiners = await Promise.all(Array.from({ length: 6 }, () => newUser()));
 
     const results = await Promise.all(
@@ -84,8 +90,10 @@ describe.skipIf(!url)("membership (postgres)", () => {
 
   it("rejects own, expired, revoked and suspended-inviter codes", async () => {
     const inviter = await newUser({ status: "approved", trustLevel: 2 });
+    await addTo(inviter);
     const joiner = await newUser();
-    const make = async () => ((await createInvite(db, { inviterId: inviter })) as { code: string }).code;
+    const make = async () =>
+      ((await createInvite(db, { inviterId: inviter, communityId: trans })) as { code: string }).code;
 
     // An approved member cannot redeem anything, including their own code.
     const own = await make();
@@ -123,15 +131,33 @@ describe.skipIf(!url)("membership (postgres)", () => {
     const taken = await newUser({ status: "approved", handle: "taken" });
     void taken;
     const u = await newUser();
-    expect(await submitApplication(db, { userId: u, handle: "ok_name", ageConfirmed: false, answers })).toEqual({
+    expect(
+      await submitApplication(db, {
+        userId: u,
+        handle: "ok_name",
+        ageConfirmed: false,
+        answers,
+        communityIds: [trans],
+      }),
+    ).toEqual({
       ok: false,
       error: "age-not-confirmed",
     });
-    expect(await submitApplication(db, { userId: u, handle: "No Spaces", ageConfirmed: true, answers })).toEqual({
+    expect(
+      await submitApplication(db, {
+        userId: u,
+        handle: "No Spaces",
+        ageConfirmed: true,
+        answers,
+        communityIds: [trans],
+      }),
+    ).toEqual({
       ok: false,
       error: "invalid-handle",
     });
-    expect(await submitApplication(db, { userId: u, handle: "taken", ageConfirmed: true, answers })).toEqual({
+    expect(
+      await submitApplication(db, { userId: u, handle: "taken", ageConfirmed: true, answers, communityIds: [trans] }),
+    ).toEqual({
       ok: false,
       error: "handle-taken",
     });
@@ -141,6 +167,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
         handle: "ok_name",
         ageConfirmed: true,
         answers: { ...answers, why: "short" },
+        communityIds: [trans],
       }),
     ).toEqual({ ok: false, error: "invalid-answers" });
   });
@@ -150,10 +177,24 @@ describe.skipIf(!url)("membership (postgres)", () => {
     const applicant = await newUser();
 
     expect(
-      await submitApplication(db, { userId: applicant, handle: "applicant", ageConfirmed: true, answers }),
+      await submitApplication(db, {
+        userId: applicant,
+        handle: "applicant",
+        ageConfirmed: true,
+        answers,
+        communityIds: [trans],
+      }),
     ).toEqual({ ok: true });
     expect(
-      (await submitApplication(db, { userId: applicant, handle: "applicant", ageConfirmed: true, answers })).ok,
+      (
+        await submitApplication(db, {
+          userId: applicant,
+          handle: "applicant",
+          ageConfirmed: true,
+          answers,
+          communityIds: [trans],
+        })
+      ).ok,
     ).toBe(false);
 
     const [app] = await db.select().from(application).where(eq(application.userId, applicant));
@@ -189,10 +230,18 @@ describe.skipIf(!url)("membership (postgres)", () => {
   it("lets a rejected applicant re-apply and a pending applicant use an invite", async () => {
     const admin = await newUser({ status: "approved", role: "admin", trustLevel: 3 });
     const u = await newUser();
-    await submitApplication(db, { userId: u, handle: "retry_me", ageConfirmed: true, answers });
+    await submitApplication(db, { userId: u, handle: "retry_me", ageConfirmed: true, answers, communityIds: [trans] });
     const [app] = await db.select().from(application).where(eq(application.userId, u));
     await decideApplication(db, { applicationId: app.id, reviewerId: admin, decision: "rejected" });
-    expect(await submitApplication(db, { userId: u, handle: "retry_me", ageConfirmed: true, answers })).toEqual({
+    expect(
+      await submitApplication(db, {
+        userId: u,
+        handle: "retry_me",
+        ageConfirmed: true,
+        answers,
+        communityIds: [trans],
+      }),
+    ).toEqual({
       ok: true,
     });
 
@@ -207,7 +256,10 @@ describe.skipIf(!url)("membership (postgres)", () => {
     const newbie = await newUser({ status: "approved", trustLevel: 0 });
     expect(await createInvite(db, { inviterId: newbie })).toEqual({ ok: false, error: "not-allowed" });
     const regular = await newUser({ status: "approved", trustLevel: 2 });
-    const { code } = (await createInvite(db, { inviterId: regular, maxUses: 50 })) as { code: string };
+    await addTo(regular);
+    const { code } = (await createInvite(db, { inviterId: regular, communityId: trans, maxUses: 50 })) as {
+      code: string;
+    };
     const [inv] = await db.select().from(invite).where(eq(invite.code, code));
     expect(inv.maxUses).toBe(3);
   });

@@ -54,9 +54,19 @@ Without `RESEND_API_KEY`, sign-in codes are printed to the dev server log (`[dev
 ## How membership works
 
 ```
-sign in (email code) → onboarding ─┬─ invite code ────────────→ approved
-                                   └─ application (3 questions) → pending → admin review → approved / rejected
+sign in (email code) → onboarding ─┬─ invite code ──────────────────────────→ approved + in that code's community
+                                   └─ application (3 questions + communities) → pending → admin review → approved + in those communities
 ```
+
+## Public square and communities
+
+- **Public square:** circles every approved member can read (Lounge, Questioning, Coming Out Support).
+- **Communities** (`lib/communities.ts`): members-only spaces with their own topics (circles), moderators and feed — gay men, lesbians, bi+ (orientation), trans & non-binary, queer & questioning (open). Non-members see only the name and description; topic and post links lead to the community's gate (posts 404).
+- **Invite codes belong to a community.** Redeeming one at sign-up approves the member and puts them straight into that community; existing members can redeem codes from *Communities*. Members (trust 2+) can only create codes for communities they're in; codes stop working if the inviter leaves. Community-less codes are admin-only.
+- **Without a code:** sign-up applications pick communities (reviewed by admins); existing members apply from the community page (reviewed by that community's moderators or admins). Answers and picked communities are deleted after the decision.
+- **One orientation community per person**, enforced by a unique index (`community_member_one_orientation`). Applying to another one is a switch request: approval moves the member and leaves the old community. A pending orientation application blocks other orientation applications.
+- **Who is in a community is sensitive** (it reveals orientation): it's only visible to fellow members, that community's moderators and admins. Moderators' names are shown to members only. Admins see member counts, not member lists.
+- Admins appoint community moderators in *Admin → Community*.
 
 - **Roles:** `member`, `responder`, `admin` (platform-wide); circle `moderator` is per circle.
 - **Trust levels 0–3** unlock posting, joining request-only circles, DMs and creating invites (`src/lib/permissions.ts`).
@@ -124,6 +134,7 @@ src/
   lib/permissions.ts   pure permission rules (unit-tested)
   lib/membership.ts    invite / application state transitions (integration-tested)
   lib/community.ts     circles, posts, comments, reports, trust refresh (integration-tested)
+  lib/communities.ts   communities: membership, invite codes, applications and switches, moderators
   lib/mfa.ts           staff TOTP enrolment / step-up
   lib/accounts.ts      suspension, sign-out-others, account deletion
   lib/qa.ts            paid Q&A lifecycle (ask, authorise, answer+capture, expire, dispute, missed deadlines)
@@ -136,10 +147,10 @@ src/
   proxy.ts             locale redirect + optimistic auth gate
 scripts/               grant-admin, reset-mfa, vercel-build
 tests/                 Vitest suites
-drizzle/               SQL migrations (0004 seeds the starter circles)
+drizzle/               SQL migrations (0004 seeds the starter circles, 0010 the communities)
 docs/DEPLOY.md         production deployment guide
 ```
 
 ## Not built yet
 
-In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, notifications, 2FA for circle moderators, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and the low-profile ("discreet") mode.
+2FA for community moderators (they read applications), in-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, notifications, 2FA for circle moderators, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and the low-profile ("discreet") mode.

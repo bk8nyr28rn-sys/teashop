@@ -1,0 +1,69 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { getDb } from "@/db";
+import { hasLocale } from "@/i18n/config";
+import {
+  applyToCommunity,
+  decideCommunityApplication,
+  redeemCommunityInvite,
+  type CommunityError,
+} from "@/lib/communities";
+import { getViewer } from "@/lib/dal";
+import { createInvite } from "@/lib/membership";
+
+export type CommunityFormState =
+  { error?: CommunityError; done?: boolean; code?: string; values?: Record<string, string> } | undefined;
+
+async function member(locale: string) {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await getViewer();
+  if (!viewer) redirect(`/${locale}/sign-in`);
+  return viewer;
+}
+
+/** An existing member uses an invite code to enter that code's community. */
+export async function redeemCodeAction(
+  locale: string,
+  _prev: CommunityFormState,
+  fd: FormData,
+): Promise<CommunityFormState> {
+  const viewer = await member(locale);
+  const code = String(fd.get("code") ?? "");
+  const res = await redeemCommunityInvite(getDb(), viewer, code);
+  if (!res.ok) return { error: res.error, values: { code } };
+  redirect(`/${locale}/communities/${res.slug}`);
+}
+
+export async function applyCommunityAction(
+  locale: string,
+  communityId: string,
+  _prev: CommunityFormState,
+  fd: FormData,
+): Promise<CommunityFormState> {
+  const viewer = await member(locale);
+  const answer = String(fd.get("answer") ?? "");
+  const res = await applyToCommunity(getDb(), viewer, { communityId, answer });
+  if (!res.ok) return { error: res.error, values: { answer } };
+  refresh();
+  return { done: true };
+}
+
+/** Community moderators (for their community) and admins. */
+export async function decideCommunityAppAction(
+  locale: string,
+  applicationId: string,
+  decision: "approved" | "rejected",
+) {
+  const viewer = await member(locale);
+  await decideCommunityApplication(getDb(), viewer, { applicationId, decision });
+  refresh();
+}
+
+/** Bound with (locale, communityId); the form's previous state isn't needed. */
+export async function createCommunityInviteAction(locale: string, communityId: string): Promise<CommunityFormState> {
+  const viewer = await member(locale);
+  const res = await createInvite(getDb(), { inviterId: viewer.userId, communityId });
+  return res.ok ? { code: res.code } : { error: "forbidden" };
+}

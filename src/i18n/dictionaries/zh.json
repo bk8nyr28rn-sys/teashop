@@ -14,7 +14,7 @@
     "settings": "设置",
     "mfaSetup": "设置两步验证",
     "mfaVerify": "完成两步验证",
-    "circles": "圈子",
+    "circles": "社区",
     "ask": "倾诉",
     "me": "我的",
     "help": "需要立即帮助？"
@@ -84,9 +84,16 @@
       "handle-taken": "这个昵称已被使用。",
       "invalid-invite": "邀请码无效、已用完或已过期。",
       "invalid-answers": "请回答所有问题，并注意字数要求。",
-      "not-allowed": "当前无法进行这个操作。"
+      "not-allowed": "当前无法进行这个操作。",
+      "invalid-communities": "请至少选择一个社区，性取向社区最多选一个。"
     },
-    "inviteOnlyNote": "目前是内测阶段，暂时只能通过邀请码加入。"
+    "inviteOnlyNote": "目前是内测阶段，暂时只能通过邀请码加入。",
+    "communitiesTitle": "加入哪些社区？",
+    "communitiesIntro": "性取向社区（男同、女同、双性恋）每人只能选一个；跨性别、酷儿 / 探索中可以另外选。只有审核你申请的人能看到你的选择。",
+    "orientationLegend": "性取向社区（只能选一个）",
+    "otherLegend": "其他社区（可多选）",
+    "noneOption": "暂不选择",
+    "inviteNote": "邀请码会直接带你进入它对应的社区。"
   },
   "pending": {
     "title": "谢谢，你的申请正在审核中",
@@ -124,7 +131,9 @@
     "inviteCreated": "新邀请码（7 天内有效）：{code}",
     "inviteLocked": "达到信任等级 2 后才能邀请他人。",
     "feedTitle": "来自你的圈子",
-    "feedEmpty": "加入圈子后，这里会显示帖子。"
+    "feedEmpty": "加入圈子后，这里会显示帖子。",
+    "inviteCommunity": "社区",
+    "inviteNeedsCommunity": "邀请码属于某个社区，请先加入一个社区。"
   },
   "responder": {
     "title": "答主工作台",
@@ -293,8 +302,8 @@
     "body": "你的帖子和评论已被抹除。谢谢你曾经是这个社群的一员，请好好照顾自己。"
   },
   "circlesPage": {
-    "title": "圈子",
-    "intro": "公开圈子所有成员都能看到；私密圈子只有圈内成员能看到。"
+    "title": "社区",
+    "intro": "公共广场所有成员都能看到；群体社区只有成员能看到。"
   },
   "me": {
     "myQuestions": "我的提问",
@@ -306,7 +315,8 @@
     "staffTitle": "工作人员",
     "invite": "邀请朋友",
     "help": "支持资源",
-    "applyResponder": "申请成为答主"
+    "applyResponder": "申请成为答主",
+    "communities": "我的社区"
   },
   "help": {
     "title": "你并不孤单",
@@ -597,7 +607,20 @@
       "system": "系统"
     },
     "community": {
-      "title": "社群"
+      "title": "社群",
+      "communitiesTitle": "社区",
+      "communityAppsTitle": "社区申请",
+      "communityAppsEmpty": "暂无待审核的申请。",
+      "communityAppsNote": "已是成员的人申请加入另一个社区，或申请更换性取向社区。对应社区的版主也可以处理。申请内容在审核后删除。",
+      "requested": "申请的社区：{list}",
+      "members": "{n} 位成员",
+      "pendingApps": "{n} 个待审核",
+      "noModerators": "还没有版主",
+      "appointLabel": "昵称",
+      "appoint": "设为版主",
+      "removeModerator": "取消版主",
+      "moderatorHint": "对方必须已经是这个社区的成员。",
+      "appointError": "这个社区里没有这个昵称的成员。"
     },
     "errors": {
       "forbidden": "你没有权限进行这个操作。",
@@ -610,5 +633,60 @@
   "email": {
     "subject": "你的验证码：{code}",
     "body": "你的一次性验证码是 {code}，10 分钟内有效。\n\n如果不是你本人操作，可以忽略这封邮件。"
+  },
+  "communities": {
+    "squareTitle": "公共广场",
+    "squareBody": "所有成员都能看到。",
+    "mineTitle": "我的社区",
+    "mineBody": "只有同社区的人能看到你在这里。",
+    "mineEmpty": "你还没有加入社区。",
+    "othersTitle": "其他社区",
+    "othersBody": "可以看到简介，内容只有成员能看到。",
+    "orientationRule": "性取向社区（男同、女同、双性恋）每人只能加入一个；跨性别、酷儿 / 探索中可以另外加入。",
+    "member": "已加入",
+    "moderator": "版主",
+    "pending": "审核中",
+    "oneOnly": "只能加入一个",
+    "apply": "申请加入",
+    "back": "社区",
+    "locked": "只有{name}的成员能看到里面的内容。",
+    "membersOnly": "只有{name}成员能看到这里的内容。",
+    "applyTitle": "申请加入",
+    "switchTitle": "申请更换",
+    "applyLabel": "向版主简单介绍一下你自己",
+    "applyHint": "{min}–{max} 个字。只有审核的人能看到，审核后会删除。",
+    "applySubmit": "提交申请",
+    "applied": "申请已提交，版主会尽快审核。",
+    "applyingNote": "你的申请正在审核中。",
+    "orientationTaken": "你已经在{name}了。性取向社区每人只能加入一个；你可以申请更换，通过后会移到这里并退出{name}。",
+    "orientationPending": "你已经申请了{name}，审核结果出来前不能再申请别的性取向社区。",
+    "codeTitle": "我有邀请码",
+    "codeLabel": "邀请码",
+    "useCode": "使用",
+    "topicsTitle": "话题",
+    "latestTitle": "最新",
+    "noPosts": "还没有帖子。",
+    "moderators": "版主：{list}",
+    "inviteTitle": "邀请朋友加入{name}",
+    "inviteBody": "这个邀请码只能用来加入{name}，只能用一次，7 天内有效。系统会记录邀请人。",
+    "inviteCreate": "生成邀请码",
+    "inviteCreated": "邀请码：{code}",
+    "inviteLocked": "信任等级达到 2 后可以邀请别人。",
+    "reviewTitle": "待审核的申请",
+    "reviewEmpty": "暂无待审核的申请。",
+    "approve": "通过",
+    "decline": "拒绝",
+    "switchFrom": "申请从{name}更换过来",
+    "errors": {
+      "forbidden": "你没有权限这样做。",
+      "not-found": "找不到。",
+      "already-member": "你已经在这个社区里了。",
+      "already-applied": "你已经申请过了。",
+      "orientation-taken": "你已经在一个性取向社区里了，请在该社区页面申请更换。",
+      "orientation-pending": "请先等你的另一个性取向社区申请有结果。",
+      "invalid-answer": "请写 10 到 1000 个字。",
+      "invalid-invite": "邀请码无效、已用完或已过期。",
+      "self-review": "不能审核自己的申请。"
+    }
   }
 }

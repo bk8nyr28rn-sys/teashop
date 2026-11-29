@@ -1,67 +1,136 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { circle, circleMember } from "@/db/schema";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
+import { listCommunities } from "@/lib/communities";
 import { circleJoinOutcome } from "@/lib/permissions";
 import { Icon } from "@/components/icons";
 import { ui } from "@/components/ui";
+import { RedeemCodeForm } from "../communities/forms";
 
-export default async function CirclesPage() {
+/** "Communities": the public square (open to every member) and the members-only communities. */
+export default async function CommunitiesPage() {
   const dict = await getDictionary();
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <header className="space-y-1">
         <h1 className={ui.h1}>{dict.circlesPage.title}</h1>
         <p className={ui.muted}>{dict.circlesPage.intro}</p>
       </header>
       <Suspense fallback={<p className={ui.muted}>{dict.common.loading}</p>}>
-        <CircleList />
+        <Overview />
       </Suspense>
     </div>
   );
 }
 
-async function CircleList() {
+async function Overview() {
   const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
   const { userId, profile } = await requireArea(locale, "member");
-  const t = dict.home;
-  const rows = await getDb()
-    .select({ circle, membership: circleMember })
-    .from(circle)
-    .leftJoin(circleMember, and(eq(circleMember.circleId, circle.id), eq(circleMember.userId, userId)))
-    .orderBy(circle.createdAt);
+  const t = dict.communities;
+  const db = getDb();
+  const [square, communities] = await Promise.all([
+    db
+      .select({ circle, membership: circleMember })
+      .from(circle)
+      .leftJoin(circleMember, and(eq(circleMember.circleId, circle.id), eq(circleMember.userId, userId)))
+      .where(isNull(circle.communityId))
+      .orderBy(circle.createdAt),
+    listCommunities(db, userId),
+  ]);
+  const mine = communities.filter((c) => c.role);
+  const others = communities.filter((c) => !c.role);
+  const orientationTaken = communities.some((c) => c.kind === "orientation" && (c.role || c.pending));
+  const name = (c: { name: { en: string; zh?: string } }) => c.name[locale] ?? c.name.en;
 
-  if (rows.length === 0) return <p className={ui.muted}>{t.circlesEmpty}</p>;
+  const communityCard = (c: (typeof communities)[number]) => {
+    const badge = c.role
+      ? [c.role === "moderator" ? t.moderator : t.member, ui.badgeSuccess]
+      : c.pending
+        ? [t.pending, ui.badgeAccent]
+        : c.kind === "orientation" && orientationTaken
+          ? [t.oneOnly, ui.badge]
+          : [t.apply, ui.badge];
+    return (
+      <li key={c.id}>
+        <Link
+          href={`/${locale}/communities/${c.slug}`}
+          className={`${ui.cardLink} flex h-full flex-col gap-2`}
+          data-testid="community-card"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="font-semibold">{name(c)}</h3>
+            <span className={`${badge[1]} inline-flex items-center gap-1`}>
+              {!c.role && <Icon name="lock" className="size-3" />}
+              {badge[0]}
+            </span>
+          </div>
+          <p className={ui.muted}>{c.description[locale] ?? c.description.en}</p>
+        </Link>
+      </li>
+    );
+  };
+
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {rows.map(({ circle: c, membership }) => {
-        const outcome = circleJoinOutcome(profile, c, membership);
-        const joined = outcome === "already-member";
-        return (
-          <li key={c.id}>
-            <Link href={`/${locale}/c/${c.slug}`} className={`${ui.cardLink} flex h-full flex-col gap-2`}>
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="font-semibold">{c.name[locale] ?? c.name.en}</h2>
-                {c.visibility === "open" ? (
-                  <span className={ui.badge}>{t.visibility.open}</span>
-                ) : (
-                  <span className={`${ui.badge} inline-flex items-center gap-1`}>
-                    <Icon name="lock" className="size-3" />
-                    {t.visibility[c.visibility]}
-                  </span>
-                )}
-              </div>
-              <p className={`${ui.muted} flex-1`}>{c.description[locale] ?? c.description.en}</p>
-              <p>
-                <span className={joined ? ui.badgeSuccess : ui.badgeAccent}>{t.outcome[outcome]}</span>
-              </p>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="space-y-8">
+      <section className="space-y-3">
+        <div>
+          <h2 className={ui.h2}>🌍 {t.squareTitle}</h2>
+          <p className="text-sm text-muted">{t.squareBody}</p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {square.map(({ circle: c, membership }) => {
+            const outcome = circleJoinOutcome(profile, c, membership);
+            return (
+              <li key={c.id}>
+                <Link href={`/${locale}/c/${c.slug}`} className={`${ui.cardLink} flex h-full flex-col gap-2`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-semibold">{c.name[locale] ?? c.name.en}</h3>
+                    <span className={`${ui.badge} inline-flex items-center gap-1`}>
+                      {c.visibility !== "open" && <Icon name="lock" className="size-3" />}
+                      {dict.home.visibility[c.visibility]}
+                    </span>
+                  </div>
+                  <p className={`${ui.muted} flex-1`}>{c.description[locale] ?? c.description.en}</p>
+                  <p>
+                    <span className={outcome === "already-member" ? ui.badgeSuccess : ui.badgeAccent}>
+                      {dict.home.outcome[outcome]}
+                    </span>
+                  </p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className={ui.h2}>🏠 {t.mineTitle}</h2>
+          <p className="text-sm text-muted">{t.mineBody}</p>
+        </div>
+        {mine.length ? (
+          <ul className="grid gap-3 sm:grid-cols-2">{mine.map(communityCard)}</ul>
+        ) : (
+          <p className={ui.panel}>{t.mineEmpty}</p>
+        )}
+      </section>
+
+      {others.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className={ui.h2}>{t.othersTitle}</h2>
+            <p className="text-sm text-muted">
+              {t.othersBody} {t.orientationRule}
+            </p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2">{others.map(communityCard)}</ul>
+          <RedeemCodeForm locale={locale} t={t} />
+        </section>
+      )}
+    </div>
   );
 }

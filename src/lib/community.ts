@@ -6,6 +6,7 @@ import {
   circle,
   circleMember,
   comment,
+  communityMember,
   post,
   profile,
   report,
@@ -60,14 +61,22 @@ export type CircleAccess = {
   joinOutcome: CircleJoinOutcome;
 };
 
+/**
+ * `inCommunity`: false for a topic inside a community the actor hasn't joined.
+ * Community topics are then closed entirely — no reading, writing or joining.
+ */
 export function accessFor(
   actor: Actor,
   c: Pick<Circle, "visibility" | "minTrustLevel">,
   m: CircleAccess["membership"],
+  inCommunity = true,
 ): CircleAccess {
   const p = actor.profile;
   const approved = canEnterMemberArea(p);
   const isAdmin = approved && p.role === "admin";
+  if (!inCommunity && !isAdmin) {
+    return { membership: m, canRead: false, canWrite: false, isModerator: false, joinOutcome: "denied" };
+  }
   const active = m?.status === "active";
   return {
     membership: m,
@@ -77,6 +86,15 @@ export function accessFor(
     isModerator: canModerateCircle(p, m),
     joinOutcome: circleJoinOutcome(p, c, m),
   };
+}
+
+async function inCommunityOf(db: Db, c: Pick<Circle, "communityId">, userId: string): Promise<boolean> {
+  if (!c.communityId) return true;
+  const [m] = await db
+    .select({ userId: communityMember.userId })
+    .from(communityMember)
+    .where(and(eq(communityMember.communityId, c.communityId), eq(communityMember.userId, userId)));
+  return !!m;
 }
 
 async function membershipOf(db: Db, circleId: string, userId: string) {
@@ -93,7 +111,11 @@ export async function loadCircle(db: Db, actor: Actor, by: { slug: string } | { 
     .from(circle)
     .where("slug" in by ? eq(circle.slug, by.slug) : eq(circle.id, by.id));
   if (!c) return null;
-  return { circle: c, access: accessFor(actor, c, await membershipOf(db, c.id, actor.userId)) };
+  const [m, inCommunity] = await Promise.all([
+    membershipOf(db, c.id, actor.userId),
+    inCommunityOf(db, c, actor.userId),
+  ]);
+  return { circle: c, access: accessFor(actor, c, m, inCommunity), inCommunity };
 }
 
 /* ------------------------------ Membership ------------------------------ */
@@ -489,7 +511,7 @@ export async function listCirclePosts(db: Db, circleId: string, limit = 50) {
     .limit(limit);
 }
 
-/** Latest posts from circles the user actively belongs to — the "precise" feed. */
+/** Latest posts from circles the user actively belongs to — the "precise" feed (community topics only while in that community). */
 export async function listFeed(db: Db, userId: string, limit = 30) {
   return db
     .select({ ...postSummary, circleSlug: circle.slug, circleName: circle.name })
@@ -500,7 +522,12 @@ export async function listFeed(db: Db, userId: string, limit = 30) {
       circleMember,
       and(eq(circleMember.circleId, post.circleId), eq(circleMember.userId, userId), eq(circleMember.status, "active")),
     )
-    .where(isNull(post.removedAt))
+    .where(
+      and(
+        isNull(post.removedAt),
+        sql`(${circle.communityId} is null or exists (select 1 from ${communityMember} m where m.community_id = ${circle.communityId} and m.user_id = ${userId}))`,
+      ),
+    )
     .orderBy(desc(post.createdAt))
     .limit(limit);
 }

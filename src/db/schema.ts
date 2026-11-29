@@ -132,6 +132,57 @@ export const profile = pgTable(
 /** Localised text stored inline, e.g. { en: "Lounge", zh: "大厅" }. */
 export type LocalizedText = { en: string; zh?: string };
 
+/* ------------------------------------------------------------------ */
+/* Communities: members-only spaces above circles                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * orientation – gay, lesbian, bi…: one per person (enforced by an index)
+ * open        – trans, queer & questioning…: can be combined with anything
+ */
+export const communityKindEnum = pgEnum("community_kind", ["orientation", "open"]);
+
+export const community = pgTable("community", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: jsonb("name").$type<LocalizedText>().notNull(),
+  description: jsonb("description").$type<LocalizedText>().notNull(),
+  kind: communityKindEnum("kind").notNull().default("open"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const communityRoleEnum = pgEnum("community_role", ["member", "moderator"]);
+
+/**
+ * Being in a community reveals something about a person (often their
+ * orientation): only fellow members, the community's moderators and admins
+ * may ever see these rows.
+ */
+export const communityMember = pgTable(
+  "community_member",
+  {
+    communityId: text("community_id")
+      .notNull()
+      .references(() => community.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: communityRoleEnum("role").notNull().default("member"),
+    /** Copy of community.kind, so the database can enforce one orientation community per person. */
+    kind: communityKindEnum("kind").notNull(),
+    invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.communityId, t.userId] }),
+    index("community_member_user_idx").on(t.userId),
+    uniqueIndex("community_member_one_orientation")
+      .on(t.userId)
+      .where(sql`${t.kind} = 'orientation'`),
+  ],
+);
+
 /**
  * open     – any approved member can join
  * approval – members request to join, circle moderators review
@@ -147,6 +198,8 @@ export const circle = pgTable("circle", {
   visibility: circleVisibilityEnum("visibility").notNull().default("approval"),
   /** Minimum trust level before a member may join or request to join. */
   minTrustLevel: integer("min_trust_level").notNull().default(0),
+  /** Set for topics inside a community: only that community's members can read or join. Null = public square. */
+  communityId: text("community_id").references(() => community.id, { onDelete: "restrict" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -169,7 +222,10 @@ export const circleMember = pgTable(
   (t) => [primaryKey({ columns: [t.circleId, t.userId] }), index("circle_member_user_idx").on(t.userId)],
 );
 
-/** Community invite codes. Redeeming one approves the new member directly. */
+/**
+ * Invite codes. Each belongs to one community: redeeming it approves the new
+ * member and puts them straight into that community. (Null = public square only.)
+ */
 export const invite = pgTable(
   "invite",
   {
@@ -177,6 +233,7 @@ export const invite = pgTable(
     inviterId: text("inviter_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    communityId: text("community_id").references(() => community.id, { onDelete: "cascade" }),
     maxUses: integer("max_uses").notNull().default(1),
     uses: integer("uses").notNull().default(0),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
@@ -200,6 +257,8 @@ export const application = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     /** Null after review — answers are deleted, only the outcome is kept. */
     answers: jsonb("answers").$type<ApplicationAnswers>(),
+    /** Communities asked for at sign-up (joined on approval). Wiped after review like the answers. */
+    communityIds: jsonb("community_ids").$type<string[]>(),
     /** Storage key of the optional evidence screenshot (upload not wired yet). */
     evidenceKey: text("evidence_key"),
     /** Hard deadline: evidence is purged at this time even if never reviewed. */
@@ -214,6 +273,37 @@ export const application = pgTable(
     // At most one open application per user.
     uniqueIndex("application_one_pending_per_user")
       .on(t.userId)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+);
+
+/**
+ * An existing member asking to join another community, or to switch their
+ * orientation community. Reviewed by that community's moderators or an admin.
+ */
+export const communityApplication = pgTable(
+  "community_application",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    communityId: text("community_id")
+      .notNull()
+      .references(() => community.id, { onDelete: "cascade" }),
+    /** Null after review. */
+    answer: text("answer"),
+    /** Orientation community they leave if approved. */
+    switchFromId: text("switch_from_id").references(() => community.id, { onDelete: "set null" }),
+    status: applicationStatusEnum("status").notNull().default("pending"),
+    reviewerId: text("reviewer_id").references(() => user.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("community_application_queue_idx").on(t.communityId, t.status, t.createdAt),
+    uniqueIndex("community_application_one_pending")
+      .on(t.userId, t.communityId)
       .where(sql`${t.status} = 'pending'`),
   ],
 );
@@ -530,3 +620,6 @@ export type ResponderProfile = typeof responderProfile.$inferSelect;
 export type Question = typeof question.$inferSelect;
 export type QuestionStatus = (typeof questionStatusEnum.enumValues)[number];
 export type QaSettings = typeof qaSettings.$inferSelect;
+
+export type Community = typeof community.$inferSelect;
+export type CommunityKind = (typeof communityKindEnum.enumValues)[number];

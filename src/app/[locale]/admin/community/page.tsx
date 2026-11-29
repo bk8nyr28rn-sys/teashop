@@ -7,7 +7,16 @@ import { listOpenReports } from "@/lib/community";
 import { ReportList } from "@/components/report-list";
 import { ui } from "@/components/ui";
 import { findMembers, listSuspended } from "@/lib/accounts";
-import { decideApplicationAction, setResponderAction, suspendAction, unsuspendAction } from "../actions";
+import {
+  decideApplicationAction,
+  removeCommunityModeratorAction,
+  setResponderAction,
+  suspendAction,
+  unsuspendAction,
+} from "../actions";
+import { CommunityModeratorForm } from "../forms";
+import { communityOverview, listCommunityApplications } from "@/lib/communities";
+import { decideCommunityAppAction } from "../../communities/actions";
 import { Handle } from "@/components/handle";
 import { ugc } from "@/lib/content-lang";
 
@@ -20,8 +29,92 @@ export default async function AdminPage({ searchParams }: Props) {
       <h1 className={ui.h1}>{dict.console.community.title}</h1>
       <Suspense fallback={<p className={ui.muted}>{dict.common.loading}</p>}>
         <Queue />
+        <Communities />
         <Members searchParams={searchParams} />
       </Suspense>
+    </div>
+  );
+}
+
+/** Community applications (existing members) and each community's numbers and moderators. */
+async function Communities() {
+  const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
+  await requireArea(locale, "admin");
+  const t = dict.console.community;
+  const ct = dict.communities;
+  const db = getDb();
+  const [apps, overview] = await Promise.all([listCommunityApplications(db, "all"), communityOverview(db)]);
+  const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const name = (n: { en: string; zh?: string }) => n[locale] ?? n.en;
+
+  return (
+    <div className="space-y-8">
+      <section className="space-y-3" data-testid="community-apps">
+        <h2 className={ui.h2}>{t.communityAppsTitle}</h2>
+        <p className={ui.muted}>{t.communityAppsNote}</p>
+        {apps.length === 0 && <p className={ui.muted}>{t.communityAppsEmpty}</p>}
+        {apps.map((a) => (
+          <article key={a.id} className={`${ui.card} space-y-2`} data-testid="community-application">
+            <header className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-medium">
+                <Handle>{a.handle ?? "?"}</Handle>
+              </span>
+              <span className={ui.badgeAccent}>{name(a.communityName)}</span>
+              {a.switchFromName && (
+                <span className={ui.muted}>{format(ct.switchFrom, { name: name(a.switchFromName) })}</span>
+              )}
+              <span className={ui.muted}>{dateFmt.format(a.createdAt)}</span>
+            </header>
+            <p {...ugc(a.answer)} className="whitespace-pre-wrap break-words text-sm">
+              {a.answer}
+            </p>
+            <div className="flex gap-3">
+              <form action={decideCommunityAppAction.bind(null, locale, a.id, "approved")}>
+                <button className={ui.button}>{ct.approve}</button>
+              </form>
+              <form action={decideCommunityAppAction.bind(null, locale, a.id, "rejected")}>
+                <button className={ui.buttonGhost}>{ct.decline}</button>
+              </form>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="space-y-3" data-testid="communities-admin">
+        <h2 className={ui.h2}>{t.communitiesTitle}</h2>
+        <p className={ui.muted}>{t.moderatorHint}</p>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {overview.map((c) => (
+            <li key={c.id} className={`${ui.card} space-y-2`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-semibold">{name(c.name)}</h3>
+                <span className="text-xs text-muted">
+                  {format(t.members, { n: c.members })}
+                  {c.pending > 0 && ` · ${format(t.pendingApps, { n: c.pending })}`}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                {c.moderators.length === 0 && <span className={ui.muted}>{t.noModerators}</span>}
+                {c.moderators.map((h) => (
+                  <form key={h} action={removeCommunityModeratorAction.bind(null, locale, c.id, h)}>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1">
+                      <Handle>{h}</Handle>
+                      <button
+                        className="text-muted hover:text-danger"
+                        aria-label={t.removeModerator}
+                        title={t.removeModerator}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  </form>
+                ))}
+              </div>
+              <CommunityModeratorForm locale={locale} communityId={c.id} t={t} />
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
@@ -114,7 +207,15 @@ async function Queue() {
   const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
   await requireArea(locale, "admin");
   const t = dict.admin;
-  const [apps, reports] = await Promise.all([listPendingApplications(getDb()), listOpenReports(getDb(), "all")]);
+  const [apps, reports, communities] = await Promise.all([
+    listPendingApplications(getDb()),
+    listOpenReports(getDb(), "all"),
+    communityOverview(getDb()),
+  ]);
+  const communityName = (id: string) => {
+    const c = communities.find((x) => x.id === id);
+    return c ? (c.name[locale] ?? c.name.en) : "?";
+  };
   const dateFmt = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -138,6 +239,16 @@ async function Queue() {
               </span>
               <span className={ui.muted}>{format(t.submitted, { date: dateFmt.format(app.createdAt) })}</span>
             </header>
+            {app.communityIds && app.communityIds.length > 0 && (
+              <p className="flex flex-wrap items-center gap-1.5 text-sm" data-testid="requested-communities">
+                {format(dict.console.community.requested, { list: "" })}
+                {app.communityIds.map((id) => (
+                  <span key={id} className={ui.badgeAccent}>
+                    {communityName(id)}
+                  </span>
+                ))}
+              </p>
+            )}
             <dl className="space-y-2 text-sm">
               {app.answers?.map((a) => (
                 <div key={a.questionId}>

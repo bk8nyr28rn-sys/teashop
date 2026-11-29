@@ -82,13 +82,16 @@ Migrations create all tables and the starter circles (once — later edits by ad
 
 ## 9. Invite testers
 
-Home → *Invite someone* → *Create invite code* (single-use, valid 7 days). Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
+Home → *Invite someone* → pick the community → *Create invite code* (single-use, valid 7 days). Each code opens exactly one community (gay, lesbian, bi+, trans, queer), and the tester lands straight in it. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
+
+Once a community has a few trusted members, make one of them its moderator in *Admin → Community → Communities* so they can review applications to it.
 
 ## 10. Smoke test (5 minutes)
 
 - [ ] A tester receives the sign-in email; sender and subject look neutral.
 - [ ] Without a code, onboarding says joining is invitation-only.
-- [ ] Tester joins with a code, joins *Lounge*, comments (posting unlocks after 3 days).
+- [ ] Tester joins with a code and lands in that code's community; *Communities* shows it under "My communities" and the others locked.
+- [ ] Tester joins *Lounge*, comments (posting unlocks after 3 days).
 - [ ] Report a comment → it appears under *Admin → Open reports*.
 - [ ] Settings → *Sign out other devices* works; deleting a test account shows the goodbye page.
 - [ ] Requesting 4+ sign-in codes within a minute gets "too many requests".

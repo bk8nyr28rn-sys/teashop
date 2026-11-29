@@ -53,6 +53,7 @@ export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T;
   return (
     <form action={action} className={`${ui.card} space-y-3`}>
       <h2 className={ui.h2}>{t.inviteTitle}</h2>
+      <p className={ui.muted}>{t.inviteNote}</p>
       <label className={ui.label}>
         {t.inviteLabel}
         <input
@@ -73,13 +74,70 @@ export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T;
   );
 }
 
-export function ApplicationForm({ locale, t, defaultHandle }: { locale: string; t: T; defaultHandle?: string | null }) {
+export type CommunityChoice = { id: string; kind: "orientation" | "open"; name: string; description: string };
+
+/** One orientation community (radio) plus any number of open ones (checkboxes). */
+function CommunityPicker({ t, communities, values }: { t: T; communities: CommunityChoice[]; values: Values }) {
+  const chosen = new Set([values?.orientation, ...(values?.communities ?? "").split(",")].filter(Boolean));
+  const row = (c: CommunityChoice, type: "radio" | "checkbox") => (
+    <label key={c.id} className="flex items-start gap-2 text-sm">
+      <input
+        type={type}
+        name={type === "radio" ? "orientation" : "communities"}
+        value={c.id}
+        defaultChecked={chosen.has(c.id)}
+        className="mt-1"
+      />
+      <span>
+        <span className="font-medium">{c.name}</span> <span className="text-muted">{c.description}</span>
+      </span>
+    </label>
+  );
+  const orientation = communities.filter((c) => c.kind === "orientation");
+  return (
+    <div className="space-y-3" data-testid="community-picker">
+      <h3 className="font-semibold">{t.communitiesTitle}</h3>
+      <p className={ui.muted}>{t.communitiesIntro}</p>
+      <fieldset className="space-y-2">
+        <legend className={ui.label}>{t.orientationLegend}</legend>
+        {orientation.map((c) => row(c, "radio"))}
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="radio"
+            name="orientation"
+            value=""
+            defaultChecked={!orientation.some((c) => chosen.has(c.id))}
+            className="mt-1"
+          />
+          <span>{t.noneOption}</span>
+        </label>
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className={ui.label}>{t.otherLegend}</legend>
+        {communities.filter((c) => c.kind !== "orientation").map((c) => row(c, "checkbox"))}
+      </fieldset>
+    </div>
+  );
+}
+
+export function ApplicationForm({
+  locale,
+  t,
+  defaultHandle,
+  communities,
+}: {
+  locale: string;
+  t: T;
+  defaultHandle?: string | null;
+  communities: CommunityChoice[];
+}) {
   const [state, action, pending] = useActionState(submitApplicationAction.bind(null, locale), undefined);
   const hint = t.answerHint.replace("{min}", String(ANSWER_MIN)).replace("{max}", String(ANSWER_MAX));
   return (
     <form action={action} className={`${ui.card} space-y-3`}>
       <h2 className={ui.h2}>{t.applyTitle}</h2>
       <p className={ui.muted}>{t.applyIntro}</p>
+      <CommunityPicker t={t} communities={communities} values={state?.values} />
       {APPLICATION_QUESTIONS.map((id) => (
         <label key={id} className={ui.label}>
           {t.questions[id]}

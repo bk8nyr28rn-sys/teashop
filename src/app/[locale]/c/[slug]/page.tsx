@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
+import { community } from "@/db/schema";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { listCirclePosts, loadCircle } from "@/lib/community";
@@ -27,6 +29,14 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
   const loaded = await loadCircle(db, viewer, { slug });
   if (!loaded) notFound();
   const { circle: c, access } = loaded;
+  // Topics inside a community: non-members only ever see the community's gate page.
+  const [parent] = c.communityId
+    ? await db
+        .select({ slug: community.slug, name: community.name })
+        .from(community)
+        .where(eq(community.id, c.communityId))
+    : [];
+  if (parent && !loaded.inCommunity && !access.canRead) redirect(`/${locale}/communities/${parent.slug}`);
   const t = dict.circle;
   const posts = access.canRead ? await listCirclePosts(db, c.id) : [];
   const m = access.membership;
@@ -34,6 +44,11 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
   return (
     <div className="space-y-6">
       <header className="space-y-2">
+        {parent && (
+          <Link href={`/${locale}/communities/${parent.slug}`} className="text-sm text-muted hover:text-ink">
+            ← {parent.name[locale] ?? parent.name.en}
+          </Link>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className={ui.h1}>{c.name[locale] ?? c.name.en}</h1>
           <span className={ui.badge}>{dict.home.visibility[c.visibility]}</span>

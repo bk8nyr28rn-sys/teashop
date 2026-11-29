@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
-import { application, auditLog, invite, profile, type ApplicationAnswers } from "@/db/schema";
+import { application, auditLog, community, invite, profile, type ApplicationAnswers } from "@/db/schema";
 import { ANSWER_MAX, ANSWER_MIN, APPLICATION_QUESTIONS } from "./application-questions";
+import { consumeInvite, joinCommunityTx, membershipIn } from "./communities";
+import { isUniqueViolation } from "./db-errors";
 import { generateInviteCode, normalizeInviteCode } from "./invite-code";
 import { can } from "./permissions";
 
@@ -27,18 +29,18 @@ export async function ensureProfile(db: Db, userId: string) {
 type JoinBase = { userId: string; handle: string; ageConfirmed: boolean };
 
 export type JoinError =
-  "age-not-confirmed" | "invalid-handle" | "handle-taken" | "invalid-invite" | "invalid-answers" | "not-allowed";
+  | "age-not-confirmed"
+  | "invalid-handle"
+  | "handle-taken"
+  | "invalid-invite"
+  | "invalid-answers"
+  | "invalid-communities"
+  | "not-allowed";
 
 export type JoinResult = { ok: true } | { ok: false; error: JoinError };
 
 /** Statuses from which a user may (re)start joining. */
 const CAN_START_JOIN = ["new", "rejected", "pending"] as const;
-
-function isUniqueViolation(e: unknown, constraint?: string): boolean {
-  const err = e as { code?: string; constraint_name?: string; cause?: unknown };
-  if (err?.code === "23505") return !constraint || err.constraint_name === constraint;
-  return err?.cause ? isUniqueViolation(err.cause, constraint) : false;
-}
 
 export async function redeemInvite(db: Db, input: JoinBase & { code: string }): Promise<JoinResult> {
   if (!input.ageConfirmed) return { ok: false, error: "age-not-confirmed" };
@@ -60,21 +62,7 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
 
       // Atomically consume one use; concurrent redemptions cannot overshoot.
       const now = new Date();
-      const [used] = await tx
-        .update(invite)
-        .set({ uses: sql`${invite.uses} + 1` })
-        .where(
-          and(
-            eq(invite.code, code),
-            isNull(invite.revokedAt),
-            gt(invite.expiresAt, now),
-            lt(invite.uses, invite.maxUses),
-            sql`${invite.inviterId} <> ${input.userId}`,
-            // Inviter must still be an approved member in good standing.
-            sql`exists (select 1 from ${profile} p where p.user_id = ${invite.inviterId} and p.status = 'approved')`,
-          ),
-        )
-        .returning({ inviterId: invite.inviterId });
+      const used = await consumeInvite(tx, code, input.userId);
       // Nothing has been written yet, so returning leaves no partial state.
       if (!used) return { ok: false, error: "invalid-invite" } as const;
 
@@ -94,6 +82,11 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
         })
         .where(eq(profile.userId, input.userId));
 
+      // The code's community: straight in, no review.
+      if (used.communityId) {
+        await joinCommunityTx(tx, { communityId: used.communityId, userId: input.userId, invitedBy: used.inviterId });
+      }
+
       await tx.insert(auditLog).values({
         id: randomUUID(),
         actorId: input.userId,
@@ -109,13 +102,31 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
   }
 }
 
+/**
+ * Communities picked at sign-up: at least one, all real, and at most one
+ * orientation community. Returns the cleaned ids or null.
+ */
+async function validCommunityChoice(db: Db, ids: string[]): Promise<string[] | null> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0 || unique.length > 10) return null;
+  const rows = await db
+    .select({ id: community.id, kind: community.kind })
+    .from(community)
+    .where(inArray(community.id, unique));
+  if (rows.length !== unique.length) return null;
+  if (rows.filter((r) => r.kind === "orientation").length > 1) return null;
+  return unique;
+}
+
 export async function submitApplication(
   db: Db,
-  input: JoinBase & { answers: Record<string, string> },
+  input: JoinBase & { answers: Record<string, string>; communityIds: string[] },
 ): Promise<JoinResult> {
   if (!input.ageConfirmed) return { ok: false, error: "age-not-confirmed" };
   const handle = normalizeHandle(input.handle);
   if (!handle) return { ok: false, error: "invalid-handle" };
+  const communityIds = await validCommunityChoice(db, input.communityIds);
+  if (!communityIds) return { ok: false, error: "invalid-communities" };
 
   const answers: ApplicationAnswers = [];
   for (const questionId of APPLICATION_QUESTIONS) {
@@ -136,7 +147,7 @@ export async function submitApplication(
       if (!me || !["new", "rejected"].includes(me.status)) {
         return { ok: false, error: "not-allowed" } as const;
       }
-      await tx.insert(application).values({ id: randomUUID(), userId: input.userId, answers });
+      await tx.insert(application).values({ id: randomUUID(), userId: input.userId, answers, communityIds });
       await tx
         .update(profile)
         .set({ status: "pending", handle, ageConfirmedAt: new Date() })
@@ -181,10 +192,30 @@ export async function decideApplication(
         reviewerId: input.reviewerId,
         decidedAt: now,
         answers: null,
+        communityIds: null,
         evidenceKey: null,
         evidenceExpiresAt: null,
       })
       .where(eq(application.id, app.id));
+
+    if (input.decision === "approved") {
+      // Orientation first; a second one (impossible through the form) is skipped by the index check.
+      const picked = app.communityIds ?? [];
+      const rows = picked.length
+        ? await tx
+            .select({ id: community.id, kind: community.kind })
+            .from(community)
+            .where(inArray(community.id, picked))
+        : [];
+      let orientationTaken = false;
+      for (const c of rows.sort((a, b) => (a.kind === "orientation" ? -1 : b.kind === "orientation" ? 1 : 0))) {
+        if (c.kind === "orientation") {
+          if (orientationTaken) continue;
+          orientationTaken = true;
+        }
+        await joinCommunityTx(tx, { communityId: c.id, userId: app.userId });
+      }
+    }
 
     await tx
       .update(profile)
@@ -204,19 +235,33 @@ export async function decideApplication(
 
 export type CreateInviteResult = { ok: true; code: string } | { ok: false; error: "not-allowed" };
 
+/**
+ * Invite codes belong to a community: the redeemer goes straight into it.
+ * Members (trust 2+) may only invite to communities they're in; codes without
+ * a community (public square only) are admin-only.
+ */
 export async function createInvite(
   db: Db,
-  input: { inviterId: string; maxUses?: number; ttlDays?: number },
+  input: { inviterId: string; communityId?: string | null; maxUses?: number; ttlDays?: number },
 ): Promise<CreateInviteResult> {
   const [me] = await db.select().from(profile).where(eq(profile.userId, input.inviterId));
   if (!me || !can(me, "createInvite")) return { ok: false, error: "not-allowed" };
+  const admin = me.role === "admin";
+  if (input.communityId) {
+    const [c] = await db.select({ id: community.id }).from(community).where(eq(community.id, input.communityId));
+    if (!c) return { ok: false, error: "not-allowed" };
+    if (!admin && !(await membershipIn(db, c.id, input.inviterId))) return { ok: false, error: "not-allowed" };
+  } else if (!admin) {
+    return { ok: false, error: "not-allowed" };
+  }
 
-  const maxUses = Math.min(Math.max(input.maxUses ?? 1, 1), me.role === "admin" ? 100 : 3);
+  const maxUses = Math.min(Math.max(input.maxUses ?? 1, 1), admin ? 100 : 3);
   const ttlDays = Math.min(Math.max(input.ttlDays ?? 7, 1), 30);
   const code = generateInviteCode();
   await db.insert(invite).values({
     code,
     inviterId: input.inviterId,
+    communityId: input.communityId ?? null,
     maxUses,
     expiresAt: new Date(Date.now() + ttlDays * 86_400_000),
   });
@@ -229,6 +274,7 @@ export async function listPendingApplications(db: Db, limit = 50) {
     .select({
       id: application.id,
       answers: application.answers,
+      communityIds: application.communityIds,
       createdAt: application.createdAt,
       handle: profile.handle,
     })
