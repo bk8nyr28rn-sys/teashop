@@ -85,15 +85,13 @@
       "invalid-invite": "This invite code is invalid, used up or expired.",
       "invalid-answers": "Please answer every question within the length limits.",
       "not-allowed": "You can't do that right now.",
-      "invalid-communities": "Choose at least one community, and at most one orientation community."
+      "invalid-communities": "Choose one LGBTQ community."
     },
     "inviteOnlyNote": "We're in a private beta — joining is by invitation only for now.",
-    "communitiesTitle": "Which communities?",
-    "communitiesIntro": "Orientation communities (gay, lesbian, bi) are one per person; trans and queer & questioning can be added on top. Only the people reviewing your application see your choice.",
-    "orientationLegend": "Orientation community (choose one)",
-    "otherLegend": "Other communities (any number)",
-    "noneOption": "None for now",
-    "inviteNote": "The code takes you straight into the community it belongs to."
+    "communitiesTitle": "Which LGBTQ community is yours?",
+    "communitiesIntro": "Pick one. Only the people reviewing your application see your choice. Interest communities can be added freely once you're in.",
+    "inviteNote": "The code takes you straight into the community it belongs to.",
+    "identityLegend": "LGBTQ community (choose one)"
   },
   "pending": {
     "title": "Thanks — your application is in review",
@@ -316,7 +314,8 @@
     "invite": "Invite someone",
     "help": "Support resources",
     "applyResponder": "Become a responder",
-    "communities": "My communities"
+    "communities": "My communities",
+    "announcements": "Announcements"
   },
   "help": {
     "title": "You're not alone",
@@ -467,7 +466,8 @@
       "finance": "Finance",
       "community": "Community",
       "settings": "Settings",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "announcements": "Announcements"
     },
     "strip": "Admin console · every action here is logged",
     "overviewTitle": "Paid Q&A · last {n} days",
@@ -615,7 +615,7 @@
       "communitiesTitle": "Communities",
       "communityAppsTitle": "Community applications",
       "communityAppsEmpty": "No applications waiting.",
-      "communityAppsNote": "Members asking to join another community, or to switch orientation community. That community's moderators can decide too. Answers are deleted after the decision.",
+      "communityAppsNote": "Members asking to join an LGBTQ community, or to switch to another one. That community's moderators can decide too. Answers are deleted after the decision.",
       "requested": "Communities: {list}",
       "members": "{n} members",
       "pendingApps": "{n} waiting",
@@ -632,6 +632,39 @@
       "invalid-input": "Please check the values.",
       "not-eligible": "This question can't be opened.",
       "already-pending": "Already pending."
+    },
+    "announcements": {
+      "title": "Announcements",
+      "intro": "Shown to every member on Home and on the announcements page. Write in one or both languages — members see theirs, or the other one if that's all there is.",
+      "newTitle": "New announcement",
+      "editTitle": "Edit announcement",
+      "zhLegend": "中文",
+      "enLegend": "English",
+      "titleLabel": "Title",
+      "bodyLabel": "Text",
+      "pinnedLabel": "Pin to the top",
+      "endsLabel": "Hide after (optional)",
+      "publish": "Publish",
+      "update": "Save changes",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "archive": "Take down",
+      "restore": "Put back",
+      "archivedBadge": "Taken down",
+      "expiredBadge": "Ended",
+      "liveBadge": "Live",
+      "pinnedBadge": "Pinned",
+      "listTitle": "All announcements",
+      "empty": "No announcements yet.",
+      "saved": "Saved.",
+      "errors": {
+        "forbidden": "Only admins can do this.",
+        "not-found": "That announcement doesn't exist.",
+        "missing": "Write a title and text in at least one language.",
+        "incomplete": "Each language needs both a title and text.",
+        "too-long": "Titles can be up to 120 characters, text up to 4000.",
+        "bad-date": "The end date must be in the future."
+      }
     }
   },
   "email": {
@@ -646,7 +679,6 @@
     "mineEmpty": "You're not in a community yet.",
     "othersTitle": "Other communities",
     "othersBody": "You can see what they are, not what's inside.",
-    "orientationRule": "Orientation communities (gay, lesbian, bi) are one per person; trans and queer & questioning can be added on top.",
     "member": "Member",
     "moderator": "Moderator",
     "pending": "Under review",
@@ -662,8 +694,6 @@
     "applySubmit": "Send application",
     "applied": "Application sent — the moderators will review it.",
     "applyingNote": "Your application is being reviewed.",
-    "orientationTaken": "You're in {name}. Orientation communities are one per person — you can ask to switch. If it's approved you move here and leave {name}.",
-    "orientationPending": "You've applied to {name}. You can apply to another orientation community once that's decided.",
     "codeTitle": "I have an invite code",
     "codeLabel": "Invite code",
     "useCode": "Use code",
@@ -686,11 +716,30 @@
       "not-found": "Not found.",
       "already-member": "You're already in this community.",
       "already-applied": "You've already applied.",
-      "orientation-taken": "You're already in an orientation community — ask to switch from its page instead.",
-      "orientation-pending": "Wait for your other orientation application first.",
       "invalid-answer": "Please write between 10 and 1000 characters.",
       "invalid-invite": "That code isn't valid, has been used up or has expired.",
-      "self-review": "You can't review your own application."
-    }
+      "self-review": "You can't review your own application.",
+      "identity-taken": "You're already in an LGBTQ community — ask to switch from its page instead.",
+      "identity-pending": "Wait for your other LGBTQ community application first.",
+      "not-identity": "Interest communities don't need an application — just join."
+    },
+    "identityRule": "LGBTQ communities (lesbian, gay, bi, trans, queer) are one per person; interest communities are free to join, as many as you like.",
+    "identityTaken": "You're in {name}. LGBTQ communities are one per person — you can ask to switch. If it's approved you move here and leave {name}.",
+    "identityPending": "You've applied to {name}. You can apply to another LGBTQ community once that's decided.",
+    "identityTitle": "LGBTQ communities",
+    "identityBody": "One per person.",
+    "interestTitle": "Interest communities",
+    "interestBody": "Join and leave any time, as many as you like.",
+    "join": "Join",
+    "leave": "Leave",
+    "interestLocked": "Join to see what's inside."
+  },
+  "announcements": {
+    "title": "Announcements",
+    "boardTitle": "Announcements",
+    "all": "All announcements",
+    "empty": "No announcements right now.",
+    "pinned": "Pinned",
+    "new": "New"
   }
 }

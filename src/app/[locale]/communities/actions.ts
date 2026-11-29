@@ -7,6 +7,8 @@ import { hasLocale } from "@/i18n/config";
 import {
   applyToCommunity,
   decideCommunityApplication,
+  joinInterestCommunity,
+  leaveInterestCommunity,
   redeemCommunityInvite,
   type CommunityError,
 } from "@/lib/communities";
@@ -66,4 +68,17 @@ export async function createCommunityInviteAction(locale: string, communityId: s
   const viewer = await member(locale);
   const res = await createInvite(getDb(), { inviterId: viewer.userId, communityId });
   return res.ok ? { code: res.code } : { error: "forbidden" };
+}
+
+/** Interest communities: join or leave with one click. */
+export async function joinInterestAction(locale: string, communityId: string) {
+  const viewer = await member(locale);
+  await joinInterestCommunity(getDb(), viewer, communityId);
+  refresh();
+}
+
+export async function leaveInterestAction(locale: string, communityId: string) {
+  const viewer = await member(locale);
+  await leaveInterestCommunity(getDb(), viewer, communityId);
+  refresh();
 }

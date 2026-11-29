@@ -103,19 +103,14 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
 }
 
 /**
- * Communities picked at sign-up: at least one, all real, and at most one
- * orientation community. Returns the cleaned ids or null.
+ * Sign-up applications pick exactly one identity community (one of the LGBTQ
+ * letters). Interest communities are joined freely after approval.
  */
 async function validCommunityChoice(db: Db, ids: string[]): Promise<string[] | null> {
   const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0 || unique.length > 10) return null;
-  const rows = await db
-    .select({ id: community.id, kind: community.kind })
-    .from(community)
-    .where(inArray(community.id, unique));
-  if (rows.length !== unique.length) return null;
-  if (rows.filter((r) => r.kind === "orientation").length > 1) return null;
-  return unique;
+  if (unique.length !== 1) return null;
+  const [row] = await db.select({ kind: community.kind }).from(community).where(eq(community.id, unique[0]));
+  return row?.kind === "identity" ? unique : null;
 }
 
 export async function submitApplication(
@@ -199,7 +194,7 @@ export async function decideApplication(
       .where(eq(application.id, app.id));
 
     if (input.decision === "approved") {
-      // Orientation first; a second one (impossible through the form) is skipped by the index check.
+      // The identity community picked at sign-up (one at most, even for older applications).
       const picked = app.communityIds ?? [];
       const rows = picked.length
         ? await tx
@@ -207,11 +202,11 @@ export async function decideApplication(
             .from(community)
             .where(inArray(community.id, picked))
         : [];
-      let orientationTaken = false;
-      for (const c of rows.sort((a, b) => (a.kind === "orientation" ? -1 : b.kind === "orientation" ? 1 : 0))) {
-        if (c.kind === "orientation") {
-          if (orientationTaken) continue;
-          orientationTaken = true;
+      let identityTaken = false;
+      for (const c of rows) {
+        if (c.kind === "identity") {
+          if (identityTaken) continue;
+          identityTaken = true;
         }
         await joinCommunityTx(tx, { communityId: c.id, userId: app.userId });
       }
@@ -248,8 +243,12 @@ export async function createInvite(
   if (!me || !can(me, "createInvite")) return { ok: false, error: "not-allowed" };
   const admin = me.role === "admin";
   if (input.communityId) {
-    const [c] = await db.select({ id: community.id }).from(community).where(eq(community.id, input.communityId));
-    if (!c) return { ok: false, error: "not-allowed" };
+    const [c] = await db
+      .select({ id: community.id, kind: community.kind })
+      .from(community)
+      .where(eq(community.id, input.communityId));
+    // Codes open identity communities only; interest communities are free to join.
+    if (!c || c.kind !== "identity") return { ok: false, error: "not-allowed" };
     if (!admin && !(await membershipIn(db, c.id, input.inviterId))) return { ok: false, error: "not-allowed" };
   } else if (!admin) {
     return { ok: false, error: "not-allowed" };

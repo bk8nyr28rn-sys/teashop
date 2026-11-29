@@ -54,65 +54,24 @@ Without `RESEND_API_KEY`, sign-in codes are printed to the dev server log (`[dev
 ## How membership works
 
 ```
-sign in (email code) → onboarding ─┬─ invite code ──────────────────────────→ approved + in that code's community
-                                   └─ application (3 questions + communities) → pending → admin review → approved + in those communities
+sign in (email code) → onboarding ─┬─ invite code ───────────────────────────────────→ approved + in that code's LGBTQ community
+                                   └─ application (3 questions + one LGBTQ community) → pending → admin review → approved + in it
 ```
 
 ## Public square and communities
 
 - **Public square:** circles every approved member can read (Lounge, Questioning, Coming Out Support).
-- **Communities** (`lib/communities.ts`): members-only spaces with their own topics (circles), moderators and feed — gay men, lesbians, bi+ (orientation), trans & non-binary, queer & questioning (open). Non-members see only the name and description; topic and post links lead to the community's gate (posts 404).
-- **Invite codes belong to a community.** Redeeming one at sign-up approves the member and puts them straight into that community; existing members can redeem codes from *Communities*. Members (trust 2+) can only create codes for communities they're in; codes stop working if the inviter leaves. Community-less codes are admin-only.
-- **Without a code:** sign-up applications pick communities (reviewed by admins); existing members apply from the community page (reviewed by that community's moderators or admins). Answers and picked communities are deleted after the decision.
-- **One orientation community per person**, enforced by a unique index (`community_member_one_orientation`). Applying to another one is a switch request: approval moves the member and leaves the old community. A pending orientation application blocks other orientation applications.
-- **Who is in a community is sensitive** (it reveals orientation): it's only visible to fellow members, that community's moderators and admins. Moderators' names are shown to members only. Admins see member counts, not member lists.
-- Admins appoint community moderators in *Admin → Community*.
+- **Communities** (`lib/communities.ts`) are members-only spaces with their own topics (circles), moderators and feed. Two kinds:
+  - **LGBTQ (identity):** lesbian, gay, bi+, trans & non-binary, queer & questioning — **one per person**, enforced by a unique index (`community_member_one_identity`). Joined by invite code or a reviewed application; asking for another one is a switch request that leaves the old community on approval.
+  - **Interest:** books, sport, gaming, travel, music, film — join and leave with one click, as many as you like. No codes, no review.
+- Non-members see only a community's name and description; topic links lead to its gate and posts 404.
+- **Invite codes belong to an LGBTQ community.** Redeeming one at sign-up approves the member and puts them straight in; existing members can redeem codes from *Communities*. Members (trust 2+) can only create codes for their own community; codes stop working if the inviter leaves. Community-less codes are admin-only.
+- **Without a code:** the sign-up application picks exactly one LGBTQ community (reviewed by admins); later applications and switches are reviewed by that community's moderators or admins. Answers and the picked community are deleted after the decision.
+- **Who is in an LGBTQ community is sensitive:** only fellow members, that community's moderators and admins can see it. Moderators' names are shown to members only; admins see counts, not member lists. Community moderators also moderate its topics, so reports there reach them.
 
-- **Roles:** `member`, `responder`, `admin` (platform-wide); circle `moderator` is per circle.
-- **Trust levels 0–3** unlock posting, joining request-only circles, DMs and creating invites (`src/lib/permissions.ts`).
-- **Circles** are `open`, `approval` or `invite`; each can require a minimum trust level.
-- **Reading:** open circles are readable by every approved member; request/invite circles only by their members. **Writing** always requires joining.
-- **Daily limits** per trust level (posts 0/5/20/50, comments 10/50/200/500), enforced under a per-user advisory lock.
-- **Reports** (incl. a dedicated *outing / private info* reason) go to circle moderators and admins. Upholding hides the content (kept for appeals) and blocks the author's trust promotion; author deletions erase the text.
-- Invite codes are single-use by default (members max 3 uses, admins max 100), expire after 7 days, and are consumed atomically.
+## Announcements
 
-## Account safety
-
-- **Staff 2FA (admins, responders):** TOTP authenticator + 10 one-time backup codes. Every new session must pass it; until then the DAL downgrades the viewer to `member`, so no page or action can use staff powers. Codes can't be replayed, 5 wrong codes lock for 15 minutes, secrets are encrypted at rest.
-  Better Auth's own two-factor plugin is *not* used: it only intercepts password/username/phone sign-in, not email OTP, so it would silently enforce nothing.
-- **Suspension (admins):** blocks all member areas and revokes every session immediately. Admins can't be suspended from the UI.
-- **Circle bans (moderators):** survive leaving the circle; only admins can ban a moderator.
-- **Sign out other devices** from Settings.
-- **Account deletion** from Settings (also available while suspended): requires a sign-in from the last 15 minutes and typing your nickname. Post/comment text is erased and left as "deleted by the author" tombstones so others' replies survive; everything else cascades.
-
-## Paid Q&A
-
-- Members ask an available responder privately; **responders never see who asked**.
-- Card is authorised at checkout, **captured only when the answer is delivered**, released if unanswered in 48 h. Platform fee via `application_fee_amount`; disputes reviewed by admins can refund (reversing the transfer).
-- Crisis language (`src/lib/crisis.ts`) shows crisis lines before any payment and flags the question for the responder. `/help` lists support lines on every page.
-- Without `STRIPE_SECRET_KEY`, development uses a fake provider with a simulated checkout page (`/dev/checkout/…`); production shows Q&A as unavailable.
-
-## Admin console (`/admin`)
-
-Admins only, with 2FA. Sections: **Overview** (7-day KPIs, daily chart, needs-attention list), **Questions**, **Responders**, **Reviews**, **Finance**, **Community** (membership applications, reports, members), **Settings**, **Audit log**.
-
-- **Content stays private from staff.** Lists show metadata only (amount, status, timing, responder) — never titles, text or askers. A question can be opened only if it is under review or crisis-flagged, with a stated reason; the view is written to the audit log and lasts 30 minutes (`lib/qa-admin.ts`).
-- **Refunds of any amount.** Admins refund part or all of a disputed question; the responder's share and the platform fee are reversed proportionally. The amount field starts empty on purpose.
-- **Missed deadlines: warn, then pause.** After `overdueWarnAt` missed deadlines in 30 days the responder is warned (desk banner + audit); only an already-warned responder is paused at `overduePauseAt`. Cancellations, failed payments and holds released by suspension don't count. Admins can resume at any time; that clears the warning (not the history), so any later pause again needs a fresh warning first.
-- **Responder applications.** Members (trust ≥ 1) apply from *Me*; admins approve or decline; the application text is wiped after the decision.
-- **Settings in the database** (`qa_settings`): fee, answer window, price range, open questions per member, warning/pause thresholds. Every change is logged with before/after values and only affects new questions (fee and window are snapshotted per question).
-
-## Languages
-
-- **Which language a page opens in:** the language the user picked (`locale` cookie, set by the header switch or *Settings → Language*), else the browser's languages matched on the base language (`zh-TW`, `zh-HK` → Chinese; `en-GB` → English), else English (`src/i18n/negotiate.ts`).
-- **Saved on the account** (`profile.locale`): the first sign-in stores the language used; signing in on a new device switches to it and remembers it there too.
-- **Sign-in emails** are sent in the language of the page the code was requested from (header `x-ui-locale`), falling back to the cookie and the browser.
-- **Browser translation** (Chrome, Safari, Edge) is the zero-cost way to read posts in other languages:
-  - user-written text gets `lang` (detected locally with `eld`, conservatively: short or ambiguous text stays untagged) and `dir="auto"` for right-to-left scripts (`lib/content-lang.ts`);
-  - nicknames, codes and the brand name are `translate="no"` (`components/handle.tsx`);
-  - `components/translation-guard.tsx` keeps React from crashing when a translator rewrites text nodes (facebook/react#11538). It is a precaution; our simulated test didn't crash without it either.
-  - Settings tells users that browser translation sends page text to Google or Apple.
-- **Adding a language:** add it to `locales` in `src/i18n/config.ts` and add `src/i18n/dictionaries/<code>.json` (a test checks every key and placeholder matches English). Also add crisis keywords and local hotlines in `src/lib/crisis.ts`, and someone who can moderate that language. Right-to-left UI languages would also need the layout mirrored.
+Admins write announcements in *Admin → Announcements* (`lib/announcements.ts`): one or both languages, optional pin and end time, take down / put back. Every change is in the audit log. Members see live announcements (pinned first, "new" for three days) at the top of Home and on `/announcements`, in their language or the other one if that's all there is.
 
 ## Privacy decisions (do not regress)
 
@@ -135,6 +94,7 @@ src/
   lib/membership.ts    invite / application state transitions (integration-tested)
   lib/community.ts     circles, posts, comments, reports, trust refresh (integration-tested)
   lib/communities.ts   communities: membership, invite codes, applications and switches, moderators
+  lib/announcements.ts announcement board (admin writes, members read)
   lib/mfa.ts           staff TOTP enrolment / step-up
   lib/accounts.ts      suspension, sign-out-others, account deletion
   lib/qa.ts            paid Q&A lifecycle (ask, authorise, answer+capture, expire, dispute, missed deadlines)
@@ -147,7 +107,7 @@ src/
   proxy.ts             locale redirect + optimistic auth gate
 scripts/               grant-admin, reset-mfa, vercel-build
 tests/                 Vitest suites
-drizzle/               SQL migrations (0004 seeds the starter circles, 0010 the communities)
+drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements)
 docs/DEPLOY.md         production deployment guide
 ```
 

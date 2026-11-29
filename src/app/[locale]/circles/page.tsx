@@ -42,8 +42,11 @@ async function Overview() {
     listCommunities(db, userId),
   ]);
   const mine = communities.filter((c) => c.role);
-  const others = communities.filter((c) => !c.role);
-  const orientationTaken = communities.some((c) => c.kind === "orientation" && (c.role || c.pending));
+  const identityOthers = communities.filter((c) => !c.role && c.kind === "identity");
+  const interestOthers = communities.filter((c) => !c.role && c.kind === "interest");
+  const identityTaken = communities.some((c) => c.kind === "identity" && (c.role || c.pending));
+  /** The LGBTQ letter shown on identity community cards. */
+  const LETTER: Record<string, string> = { lesbian: "L", gay: "G", bi: "B", trans: "T", queer: "Q" };
   const name = (c: { name: { en: string; zh?: string } }) => c.name[locale] ?? c.name.en;
 
   const communityCard = (c: (typeof communities)[number]) => {
@@ -51,9 +54,11 @@ async function Overview() {
       ? [c.role === "moderator" ? t.moderator : t.member, ui.badgeSuccess]
       : c.pending
         ? [t.pending, ui.badgeAccent]
-        : c.kind === "orientation" && orientationTaken
-          ? [t.oneOnly, ui.badge]
-          : [t.apply, ui.badge];
+        : c.kind === "interest"
+          ? [t.join, ui.badgeAccent]
+          : identityTaken
+            ? [t.oneOnly, ui.badge]
+            : [t.apply, ui.badge];
     return (
       <li key={c.id}>
         <Link
@@ -62,9 +67,19 @@ async function Overview() {
           data-testid="community-card"
         >
           <div className="flex items-start justify-between gap-3">
-            <h3 className="font-semibold">{name(c)}</h3>
+            <h3 className="flex items-center gap-2 font-semibold">
+              {LETTER[c.slug] && (
+                <span
+                  translate="no"
+                  className="inline-flex size-6 items-center justify-center rounded-full bg-accent-soft text-xs text-accent"
+                >
+                  {LETTER[c.slug]}
+                </span>
+              )}
+              {name(c)}
+            </h3>
             <span className={`${badge[1]} inline-flex items-center gap-1`}>
-              {!c.role && <Icon name="lock" className="size-3" />}
+              {!c.role && c.kind === "identity" && <Icon name="lock" className="size-3" />}
               {badge[0]}
             </span>
           </div>
@@ -119,16 +134,26 @@ async function Overview() {
         )}
       </section>
 
-      {others.length > 0 && (
+      {identityOthers.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h2 className={ui.h2}>{t.othersTitle}</h2>
+            <h2 className={ui.h2}>🏳️‍🌈 {t.identityTitle}</h2>
             <p className="text-sm text-muted">
-              {t.othersBody} {t.orientationRule}
+              {t.identityBody} {t.othersBody}
             </p>
           </div>
-          <ul className="grid gap-3 sm:grid-cols-2">{others.map(communityCard)}</ul>
+          <ul className="grid gap-3 sm:grid-cols-2">{identityOthers.map(communityCard)}</ul>
           <RedeemCodeForm locale={locale} t={t} />
+        </section>
+      )}
+
+      {interestOthers.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className={ui.h2}>✨ {t.interestTitle}</h2>
+            <p className="text-sm text-muted">{t.interestBody}</p>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2">{interestOthers.map(communityCard)}</ul>
         </section>
       )}
     </div>

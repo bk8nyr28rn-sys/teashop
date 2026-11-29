@@ -56,6 +56,12 @@ export const icons = {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   ),
+  megaphone: ({ className }: P) => (
+    <svg {...base} className={className}>
+      <path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z" />
+      <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+    </svg>
+  ),
 } as const;
 
 export type IconName = keyof typeof icons;

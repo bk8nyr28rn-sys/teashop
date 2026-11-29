@@ -18,13 +18,13 @@ import { normalizeInviteCode } from "./invite-code";
 import { canEnterMemberArea, type Viewer } from "./permissions";
 
 /**
- * Communities: members-only spaces (gay, lesbian, bi, trans, queer…) above
- * circles. Rules:
- * - an invite code belongs to one community and puts the redeemer straight in;
- * - without a code, members apply and the community's moderators (or an admin) decide;
- * - orientation communities are one per person: joining another one is a
- *   "switch" request that leaves the old one when approved;
- * - who is in a community is only visible to fellow members, its moderators and admins.
+ * Communities: members-only spaces above circles, of two kinds.
+ * - identity (the LGBTQ letters): one per person. An invite code puts the
+ *   redeemer straight in; without one, members apply and the community's
+ *   moderators (or an admin) decide. Asking for a second identity community is
+ *   a "switch" that leaves the old one when approved.
+ * - interest (books, sport, games…): join and leave freely, any number.
+ * Who is in a community is only visible to fellow members, its moderators and admins.
  */
 
 export type Actor = { userId: string; profile: Viewer };
@@ -36,11 +36,12 @@ export const COMMUNITY_ANSWER_MAX = 1000;
 
 export type CommunityError =
   | "forbidden"
+  | "not-identity"
   | "not-found"
   | "already-member"
   | "already-applied"
-  | "orientation-taken"
-  | "orientation-pending"
+  | "identity-taken"
+  | "identity-pending"
   | "invalid-answer"
   | "invalid-invite"
   | "self-review";
@@ -75,12 +76,12 @@ export async function membershipIn(db: DbOrTx, communityId: string, userId: stri
   return m ?? null;
 }
 
-/** The user's orientation community, and any pending orientation application. */
-async function orientationOf(db: DbOrTx, userId: string) {
+/** The user's identity community, and any pending identity application. */
+async function identityOf(db: DbOrTx, userId: string) {
   const [member] = await db
     .select({ communityId: communityMember.communityId })
     .from(communityMember)
-    .where(and(eq(communityMember.userId, userId), eq(communityMember.kind, "orientation")));
+    .where(and(eq(communityMember.userId, userId), eq(communityMember.kind, "identity")));
   const [pending] = await db
     .select({ communityId: communityApplication.communityId })
     .from(communityApplication)
@@ -89,7 +90,7 @@ async function orientationOf(db: DbOrTx, userId: string) {
       and(
         eq(communityApplication.userId, userId),
         eq(communityApplication.status, "pending"),
-        eq(community.kind, "orientation"),
+        eq(community.kind, "identity"),
       ),
     );
   return { member: member?.communityId ?? null, pending: pending?.communityId ?? null };
@@ -110,8 +111,8 @@ export async function getCommunity(db: Db, actor: Actor, slug: string) {
         eq(communityApplication.status, "pending"),
       ),
     );
-  const o = c.kind === "orientation" ? await orientationOf(db, actor.userId) : { member: null, pending: null };
-  // A pending orientation application blocks everything else, so it wins over the current one.
+  const o = c.kind === "identity" ? await identityOf(db, actor.userId) : { member: null, pending: null };
+  // A pending identity application blocks everything else, so it wins over the current one.
   const otherId = [o.pending, o.member].find((id) => id && id !== c.id) ?? null;
   const [other] = otherId
     ? await db
@@ -126,8 +127,8 @@ export async function getCommunity(db: Db, actor: Actor, slug: string) {
     isModerator: m?.role === "moderator" || isAdmin(actor),
     canSee,
     pendingApplication: app ?? null,
-    /** Another orientation community this person is in (they may ask to switch) or has applied to (they must wait). */
-    orientationConflict: other ? { ...other, pending: o.pending === other.id } : null,
+    /** Another identity community this person is in (they may ask to switch) or has applied to (they must wait). */
+    identityConflict: other ? { ...other, pending: o.pending === other.id } : null,
     moderators: canSee ? await listCommunityModerators(db, c.id) : [],
   };
 }
@@ -171,8 +172,8 @@ export async function listCommunityPosts(db: Db, communityId: string, limit = 30
 
 /**
  * Adds a member and joins them to the community's open topics so they show in
- * their feed. A second orientation community violates
- * `community_member_one_orientation` and throws: callers run this inside a
+ * their feed. A second identity community violates
+ * `community_member_one_identity` and throws: callers run this inside a
  * transaction and map that error.
  */
 export async function joinCommunityTx(
@@ -210,6 +211,25 @@ async function leaveCommunityTx(tx: Tx, communityId: string, userId: string): Pr
     );
 }
 
+/** Interest communities: anyone approved can join, no review. */
+export async function joinInterestCommunity(db: Db, actor: Actor, communityId: string): Promise<CommunityResult> {
+  if (!canEnterMemberArea(actor.profile)) return fail("forbidden");
+  const [c] = await db.select({ kind: community.kind }).from(community).where(eq(community.id, communityId));
+  if (!c) return fail("not-found");
+  if (c.kind !== "interest") return fail("forbidden");
+  await db.transaction((tx) => joinCommunityTx(tx, { communityId, userId: actor.userId }));
+  return { ok: true };
+}
+
+/** Leave an interest community (identity communities change only through a reviewed switch). */
+export async function leaveInterestCommunity(db: Db, actor: Actor, communityId: string): Promise<CommunityResult> {
+  const [c] = await db.select({ kind: community.kind }).from(community).where(eq(community.id, communityId));
+  if (!c) return fail("not-found");
+  if (c.kind !== "interest") return fail("forbidden");
+  await db.transaction((tx) => leaveCommunityTx(tx, communityId, actor.userId));
+  return { ok: true };
+}
+
 /** An existing member uses an invite code to enter that code's community. */
 export async function redeemCommunityInvite(
   db: Db,
@@ -226,12 +246,13 @@ export async function redeemCommunityInvite(
         .from(invite)
         .innerJoin(community, eq(community.id, invite.communityId))
         .where(eq(invite.code, code));
-      if (!target) return fail("invalid-invite");
+      // Codes only exist for identity communities; interest ones are free to join.
+      if (!target || target.kind !== "identity") return fail("invalid-invite");
       if (await membershipIn(tx, target.id, actor.userId)) return fail("already-member");
-      if (target.kind === "orientation") {
-        const o = await orientationOf(tx, actor.userId);
-        if (o.member) return fail("orientation-taken");
-        if (o.pending && o.pending !== target.id) return fail("orientation-pending");
+      if (target.kind === "identity") {
+        const o = await identityOf(tx, actor.userId);
+        if (o.member) return fail("identity-taken");
+        if (o.pending && o.pending !== target.id) return fail("identity-pending");
       }
       const used = await consumeInvite(tx, code, actor.userId);
       if (!used) return fail("invalid-invite");
@@ -250,7 +271,7 @@ export async function redeemCommunityInvite(
       return { ok: true as const, slug: target.slug };
     });
   } catch (e) {
-    if (isUniqueViolation(e, "community_member_one_orientation")) return fail("orientation-taken");
+    if (isUniqueViolation(e, "community_member_one_identity")) return fail("identity-taken");
     throw e;
   }
 }
@@ -282,7 +303,7 @@ export async function consumeInvite(tx: Tx, code: string, redeemerId: string) {
 }
 
 /**
- * Apply to a community. For an orientation community while already in
+ * Apply to a community. For an identity community while already in
  * another one, this is a switch request (the old one is left on approval).
  */
 export async function applyToCommunity(
@@ -295,11 +316,12 @@ export async function applyToCommunity(
   if (answer.length < COMMUNITY_ANSWER_MIN || answer.length > COMMUNITY_ANSWER_MAX) return fail("invalid-answer");
   const [c] = await db.select().from(community).where(eq(community.id, input.communityId));
   if (!c) return fail("not-found");
+  if (c.kind !== "identity") return fail("not-identity");
   if (await membershipIn(db, c.id, actor.userId)) return fail("already-member");
   let switchFromId: string | null = null;
-  if (c.kind === "orientation") {
-    const o = await orientationOf(db, actor.userId);
-    if (o.pending && o.pending !== c.id) return fail("orientation-pending");
+  if (c.kind === "identity") {
+    const o = await identityOf(db, actor.userId);
+    if (o.pending && o.pending !== c.id) return fail("identity-pending");
     switchFromId = o.member;
   }
   try {
@@ -351,8 +373,8 @@ export async function decideCommunityApplication(
       return { ok: true as const };
     });
   } catch (e) {
-    // They joined another orientation community (e.g. by invite) while waiting.
-    if (isUniqueViolation(e, "community_member_one_orientation")) return fail("orientation-taken");
+    // They joined another identity community (e.g. by invite) while waiting.
+    if (isUniqueViolation(e, "community_member_one_identity")) return fail("identity-taken");
     throw e;
   }
 }

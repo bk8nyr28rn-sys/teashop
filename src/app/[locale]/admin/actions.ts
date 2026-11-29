@@ -8,6 +8,7 @@ import { requireArea } from "@/lib/dal";
 import { decideApplication, type Decision } from "@/lib/membership";
 import { setResponderRole, suspendUser, unsuspendUser } from "@/lib/accounts";
 import { setCommunityModerator } from "@/lib/communities";
+import { saveAnnouncement, setAnnouncementArchived, type AnnouncementError } from "@/lib/announcements";
 import { getPaymentProvider } from "@/lib/payments";
 import { resolveDispute, type QaError } from "@/lib/qa";
 import {
@@ -27,6 +28,42 @@ export async function decideApplicationAction(locale: string, applicationId: str
   if (result.ok && result.evidenceKeyToDelete) {
     // TODO(storage): delete the evidence object from R2 once uploads are wired.
   }
+  refresh();
+}
+
+export type AnnouncementFormState = { error?: AnnouncementError; values?: Record<string, string> } | undefined;
+
+/** Publish a new announcement (id null) or save edits. */
+export async function saveAnnouncementAction(
+  locale: string,
+  id: string | null,
+  _prev: AnnouncementFormState,
+  fd: FormData,
+): Promise<AnnouncementFormState> {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  const v = (k: string) => String(fd.get(k) ?? "");
+  const endsAt = v("endsAt") ? new Date(v("endsAt")) : null;
+  const res = await saveAnnouncement(getDb(), viewer, {
+    id: id ?? undefined,
+    title: { zh: v("title_zh"), en: v("title_en") },
+    body: { zh: v("body_zh"), en: v("body_en") },
+    pinned: fd.get("pinned") === "on",
+    endsAt: endsAt && !Number.isNaN(endsAt.getTime()) ? endsAt : null,
+  });
+  if (!res.ok) {
+    const values: Record<string, string> = {};
+    for (const k of ["title_zh", "body_zh", "title_en", "body_en", "endsAtLocal", "endsAt"]) values[k] = v(k);
+    values.pinned = fd.get("pinned") === "on" ? "on" : "";
+    return { error: res.error, values };
+  }
+  redirect(`/${locale}/admin/announcements?saved=1`);
+}
+
+export async function archiveAnnouncementAction(locale: string, id: string, archived: boolean) {
+  if (!hasLocale(locale)) throw new Error("Unsupported locale");
+  const viewer = await requireArea(locale, "admin");
+  await setAnnouncementArchived(getDb(), viewer, id, archived);
   refresh();
 }
 

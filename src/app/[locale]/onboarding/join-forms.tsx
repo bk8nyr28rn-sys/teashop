@@ -74,49 +74,32 @@ export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T;
   );
 }
 
-export type CommunityChoice = { id: string; kind: "orientation" | "open"; name: string; description: string };
+export type CommunityChoice = { id: string; kind: "identity" | "interest"; name: string; description: string };
 
-/** One orientation community (radio) plus any number of open ones (checkboxes). */
+/** Exactly one LGBTQ (identity) community. Interest communities are joined freely after approval. */
 function CommunityPicker({ t, communities, values }: { t: T; communities: CommunityChoice[]; values: Values }) {
-  const chosen = new Set([values?.orientation, ...(values?.communities ?? "").split(",")].filter(Boolean));
-  const row = (c: CommunityChoice, type: "radio" | "checkbox") => (
-    <label key={c.id} className="flex items-start gap-2 text-sm">
-      <input
-        type={type}
-        name={type === "radio" ? "orientation" : "communities"}
-        value={c.id}
-        defaultChecked={chosen.has(c.id)}
-        className="mt-1"
-      />
-      <span>
-        <span className="font-medium">{c.name}</span> <span className="text-muted">{c.description}</span>
-      </span>
-    </label>
-  );
-  const orientation = communities.filter((c) => c.kind === "orientation");
   return (
-    <div className="space-y-3" data-testid="community-picker">
-      <h3 className="font-semibold">{t.communitiesTitle}</h3>
+    <fieldset className="space-y-2" data-testid="community-picker">
+      <legend className="font-semibold">{t.communitiesTitle}</legend>
       <p className={ui.muted}>{t.communitiesIntro}</p>
-      <fieldset className="space-y-2">
-        <legend className={ui.label}>{t.orientationLegend}</legend>
-        {orientation.map((c) => row(c, "radio"))}
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="radio"
-            name="orientation"
-            value=""
-            defaultChecked={!orientation.some((c) => chosen.has(c.id))}
-            className="mt-1"
-          />
-          <span>{t.noneOption}</span>
-        </label>
-      </fieldset>
-      <fieldset className="space-y-2">
-        <legend className={ui.label}>{t.otherLegend}</legend>
-        {communities.filter((c) => c.kind !== "orientation").map((c) => row(c, "checkbox"))}
-      </fieldset>
-    </div>
+      {communities
+        .filter((c) => c.kind === "identity")
+        .map((c) => (
+          <label key={c.id} className="flex items-start gap-2 text-sm">
+            <input
+              type="radio"
+              name="identity"
+              value={c.id}
+              required
+              defaultChecked={values?.identity === c.id}
+              className="mt-1"
+            />
+            <span>
+              <span className="font-medium">{c.name}</span> <span className="text-muted">{c.description}</span>
+            </span>
+          </label>
+        ))}
+    </fieldset>
   );
 }
 

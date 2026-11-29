@@ -78,6 +78,20 @@
       "when": 1795927104178,
       "tag": "0010_seed_communities",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795948890103,
+      "tag": "0011_community_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795949189908,
+      "tag": "0012_announcements",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,8 @@ import { requireArea } from "@/lib/dal";
 import { can } from "@/lib/permissions";
 import { listFeed } from "@/lib/community";
 import { listCommunities } from "@/lib/communities";
+import { listBoard } from "@/lib/announcements";
+import { AnnouncementBoard } from "@/components/announcement-board";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { PostCard } from "@/components/post-card";
@@ -25,10 +27,14 @@ async function Home() {
   const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
   const { userId, profile } = await requireArea(locale, "member");
   const t = dict.home;
-  const [feed, communities] = await Promise.all([listFeed(getDb(), userId), listCommunities(getDb(), userId)]);
+  const [feed, communities, board] = await Promise.all([
+    listFeed(getDb(), userId),
+    listCommunities(getDb(), userId),
+    listBoard(getDb(), 3),
+  ]);
   // Codes open a community the inviter is in; admins may invite to any.
   const invitable = communities
-    .filter((c) => c.role || profile.role === "admin")
+    .filter((c) => c.kind === "identity" && (c.role || profile.role === "admin"))
     .map((c) => ({ id: c.id, name: c.name[locale] ?? c.name.en }));
   const name = profile.displayName ?? profile.handle ?? "";
 
@@ -41,6 +47,13 @@ async function Home() {
           <p className={ui.muted}>{format(t.trust, { level: profile.trustLevel })}</p>
         </div>
       </header>
+
+      {board.length > 0 && (
+        <section className="space-y-3">
+          <h2 className={ui.h2}>{dict.announcements.boardTitle}</h2>
+          <AnnouncementBoard items={board} locale={locale} dict={dict} compact />
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className={ui.h2}>{t.feedTitle}</h2>

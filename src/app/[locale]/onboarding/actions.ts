@@ -14,8 +14,6 @@ export type JoinFormState = { error?: JoinError; values?: Record<string, string>
 function echo(formData: FormData): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [k, v] of formData) if (typeof v === "string" && !k.startsWith("$ACTION")) values[k] = v;
-  // Several checkboxes share this name: keep them all.
-  values.communities = formData.getAll("communities").map(String).join(",");
   return values;
 }
 
@@ -57,9 +55,7 @@ export async function submitApplicationAction(
     handle: String(formData.get("handle") ?? ""),
     ageConfirmed: formData.get("ageConfirmed") === "on",
     answers,
-    communityIds: [formData.get("orientation"), ...formData.getAll("communities")]
-      .map((v) => String(v ?? ""))
-      .filter(Boolean),
+    communityIds: [String(formData.get("identity") ?? "")].filter(Boolean),
   });
   if (!result.ok) return { error: result.error, values: echo(formData) };
   redirect(`/${locale}/pending`);

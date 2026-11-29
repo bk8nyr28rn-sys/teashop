@@ -137,17 +137,18 @@ export type LocalizedText = { en: string; zh?: string };
 /* ------------------------------------------------------------------ */
 
 /**
- * orientation – gay, lesbian, bi…: one per person (enforced by an index)
- * open        – trans, queer & questioning…: can be combined with anything
+ * identity – the LGBTQ letters (lesbian, gay, bi, trans, queer): one per person,
+ *            joined by invite code or reviewed application (enforced by an index)
+ * interest – hobbies (books, sport, games…): join and leave freely, any number
  */
-export const communityKindEnum = pgEnum("community_kind", ["orientation", "open"]);
+export const communityKindEnum = pgEnum("community_kind", ["identity", "interest"]);
 
 export const community = pgTable("community", {
   id: text("id").primaryKey(),
   slug: text("slug").notNull().unique(),
   name: jsonb("name").$type<LocalizedText>().notNull(),
   description: jsonb("description").$type<LocalizedText>().notNull(),
-  kind: communityKindEnum("kind").notNull().default("open"),
+  kind: communityKindEnum("kind").notNull().default("interest"),
   sortOrder: integer("sort_order").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -155,9 +156,8 @@ export const community = pgTable("community", {
 export const communityRoleEnum = pgEnum("community_role", ["member", "moderator"]);
 
 /**
- * Being in a community reveals something about a person (often their
- * orientation): only fellow members, the community's moderators and admins
- * may ever see these rows.
+ * Being in an identity community reveals something about a person: only
+ * fellow members, the community's moderators and admins may ever see these rows.
  */
 export const communityMember = pgTable(
   "community_member",
@@ -169,7 +169,7 @@ export const communityMember = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: communityRoleEnum("role").notNull().default("member"),
-    /** Copy of community.kind, so the database can enforce one orientation community per person. */
+    /** Copy of community.kind, so the database can enforce one identity community per person. */
     kind: communityKindEnum("kind").notNull(),
     invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -177,9 +177,9 @@ export const communityMember = pgTable(
   (t) => [
     primaryKey({ columns: [t.communityId, t.userId] }),
     index("community_member_user_idx").on(t.userId),
-    uniqueIndex("community_member_one_orientation")
+    uniqueIndex("community_member_one_identity")
       .on(t.userId)
-      .where(sql`${t.kind} = 'orientation'`),
+      .where(sql`${t.kind} = 'identity'`),
   ],
 );
 
@@ -293,7 +293,7 @@ export const communityApplication = pgTable(
       .references(() => community.id, { onDelete: "cascade" }),
     /** Null after review. */
     answer: text("answer"),
-    /** Orientation community they leave if approved. */
+    /** Identity community they leave if approved (a switch). */
     switchFromId: text("switch_from_id").references(() => community.id, { onDelete: "set null" }),
     status: applicationStatusEnum("status").notNull().default("pending"),
     reviewerId: text("reviewer_id").references(() => user.id, { onDelete: "set null" }),
@@ -621,5 +621,31 @@ export type Question = typeof question.$inferSelect;
 export type QuestionStatus = (typeof questionStatusEnum.enumValues)[number];
 export type QaSettings = typeof qaSettings.$inferSelect;
 
+/* ------------------------------------------------------------------ */
+/* Announcements: written by admins, shown to every member             */
+/* ------------------------------------------------------------------ */
+
+/** Admins may write one or both languages; members see theirs, or the other one. */
+export type AnnouncementText = { en?: string; zh?: string };
+
+export const announcement = pgTable(
+  "announcement",
+  {
+    id: text("id").primaryKey(),
+    title: jsonb("title").$type<AnnouncementText>().notNull(),
+    body: jsonb("body").$type<AnnouncementText>().notNull(),
+    pinned: boolean("pinned").notNull().default(false),
+    /** Hidden from members after this moment (optional). */
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    /** Taken down by an admin (kept for the record). */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("announcement_board_idx").on(t.archivedAt, t.pinned, t.createdAt)],
+);
+
 export type Community = typeof community.$inferSelect;
+export type Announcement = typeof announcement.$inferSelect;
 export type CommunityKind = (typeof communityKindEnum.enumValues)[number];

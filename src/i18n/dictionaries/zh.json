@@ -85,15 +85,13 @@
       "invalid-invite": "邀请码无效、已用完或已过期。",
       "invalid-answers": "请回答所有问题，并注意字数要求。",
       "not-allowed": "当前无法进行这个操作。",
-      "invalid-communities": "请至少选择一个社区，性取向社区最多选一个。"
+      "invalid-communities": "请选择一个 LGBTQ 社区。"
     },
     "inviteOnlyNote": "目前是内测阶段，暂时只能通过邀请码加入。",
-    "communitiesTitle": "加入哪些社区？",
-    "communitiesIntro": "性取向社区（男同、女同、双性恋）每人只能选一个；跨性别、酷儿 / 探索中可以另外选。只有审核你申请的人能看到你的选择。",
-    "orientationLegend": "性取向社区（只能选一个）",
-    "otherLegend": "其他社区（可多选）",
-    "noneOption": "暂不选择",
-    "inviteNote": "邀请码会直接带你进入它对应的社区。"
+    "communitiesTitle": "你属于哪个 LGBTQ 社区？",
+    "communitiesIntro": "选一个（只能选一个）。只有审核你申请的人能看到你的选择。兴趣社区可以在加入后随意添加。",
+    "inviteNote": "邀请码会直接带你进入它对应的社区。",
+    "identityLegend": "LGBTQ 社区（只能选一个）"
   },
   "pending": {
     "title": "谢谢，你的申请正在审核中",
@@ -316,7 +314,8 @@
     "invite": "邀请朋友",
     "help": "支持资源",
     "applyResponder": "申请成为答主",
-    "communities": "我的社区"
+    "communities": "我的社区",
+    "announcements": "公告"
   },
   "help": {
     "title": "你并不孤单",
@@ -463,7 +462,8 @@
       "finance": "财务",
       "community": "社群",
       "settings": "设置",
-      "audit": "操作日志"
+      "audit": "操作日志",
+      "announcements": "公告"
     },
     "strip": "管理端 · 这里的每个操作都会记录",
     "overviewTitle": "付费问答 · 最近 {n} 天",
@@ -611,7 +611,7 @@
       "communitiesTitle": "社区",
       "communityAppsTitle": "社区申请",
       "communityAppsEmpty": "暂无待审核的申请。",
-      "communityAppsNote": "已是成员的人申请加入另一个社区，或申请更换性取向社区。对应社区的版主也可以处理。申请内容在审核后删除。",
+      "communityAppsNote": "已是成员的人申请加入某个 LGBTQ 社区，或申请更换。对应社区的版主也可以处理。申请内容在审核后删除。",
       "requested": "申请的社区：{list}",
       "members": "{n} 位成员",
       "pendingApps": "{n} 个待审核",
@@ -628,6 +628,39 @@
       "invalid-input": "请检查填写的数值。",
       "not-eligible": "这个问题不能打开。",
       "already-pending": "已在处理中。"
+    },
+    "announcements": {
+      "title": "公告",
+      "intro": "会显示在所有成员的首页和公告页。可以写一种或两种语言——成员会看到自己的语言，只写了一种就都显示那一种。",
+      "newTitle": "发布新公告",
+      "editTitle": "编辑公告",
+      "zhLegend": "中文",
+      "enLegend": "English",
+      "titleLabel": "标题",
+      "bodyLabel": "内容",
+      "pinnedLabel": "置顶",
+      "endsLabel": "到期后隐藏（选填）",
+      "publish": "发布",
+      "update": "保存修改",
+      "cancel": "取消",
+      "edit": "编辑",
+      "archive": "下架",
+      "restore": "重新上架",
+      "archivedBadge": "已下架",
+      "expiredBadge": "已到期",
+      "liveBadge": "展示中",
+      "pinnedBadge": "置顶",
+      "listTitle": "全部公告",
+      "empty": "还没有公告。",
+      "saved": "已保存。",
+      "errors": {
+        "forbidden": "只有管理员可以这样做。",
+        "not-found": "找不到这条公告。",
+        "missing": "请至少用一种语言写标题和内容。",
+        "incomplete": "每种语言都需要同时有标题和内容。",
+        "too-long": "标题最多 120 字，内容最多 4000 字。",
+        "bad-date": "到期时间必须晚于现在。"
+      }
     }
   },
   "email": {
@@ -642,7 +675,6 @@
     "mineEmpty": "你还没有加入社区。",
     "othersTitle": "其他社区",
     "othersBody": "可以看到简介，内容只有成员能看到。",
-    "orientationRule": "性取向社区（男同、女同、双性恋）每人只能加入一个；跨性别、酷儿 / 探索中可以另外加入。",
     "member": "已加入",
     "moderator": "版主",
     "pending": "审核中",
@@ -658,8 +690,6 @@
     "applySubmit": "提交申请",
     "applied": "申请已提交，版主会尽快审核。",
     "applyingNote": "你的申请正在审核中。",
-    "orientationTaken": "你已经在{name}了。性取向社区每人只能加入一个；你可以申请更换，通过后会移到这里并退出{name}。",
-    "orientationPending": "你已经申请了{name}，审核结果出来前不能再申请别的性取向社区。",
     "codeTitle": "我有邀请码",
     "codeLabel": "邀请码",
     "useCode": "使用",
@@ -682,11 +712,30 @@
       "not-found": "找不到。",
       "already-member": "你已经在这个社区里了。",
       "already-applied": "你已经申请过了。",
-      "orientation-taken": "你已经在一个性取向社区里了，请在该社区页面申请更换。",
-      "orientation-pending": "请先等你的另一个性取向社区申请有结果。",
       "invalid-answer": "请写 10 到 1000 个字。",
       "invalid-invite": "邀请码无效、已用完或已过期。",
-      "self-review": "不能审核自己的申请。"
-    }
+      "self-review": "不能审核自己的申请。",
+      "identity-taken": "你已经在一个 LGBTQ 社区里了，请在该社区页面申请更换。",
+      "identity-pending": "请先等你的另一个 LGBTQ 社区申请有结果。",
+      "not-identity": "兴趣社区不用申请，直接加入就行。"
+    },
+    "identityRule": "LGBTQ 社区（女同、男同、双性恋、跨性别、酷儿）每人只能加入一个；兴趣社区可以随意加入多个。",
+    "identityTaken": "你已经在{name}了。LGBTQ 社区每人只能加入一个；你可以申请更换，通过后会移到这里并退出{name}。",
+    "identityPending": "你已经申请了{name}，审核结果出来前不能再申请别的 LGBTQ 社区。",
+    "identityTitle": "LGBTQ 社区",
+    "identityBody": "每人只能加入一个。",
+    "interestTitle": "兴趣社区",
+    "interestBody": "随时加入、随时退出，可以加多个。",
+    "join": "加入",
+    "leave": "退出",
+    "interestLocked": "加入后就能看到里面的内容。"
+  },
+  "announcements": {
+    "title": "公告",
+    "boardTitle": "公告栏",
+    "all": "全部公告",
+    "empty": "目前没有公告。",
+    "pinned": "置顶",
+    "new": "新"
   }
 }

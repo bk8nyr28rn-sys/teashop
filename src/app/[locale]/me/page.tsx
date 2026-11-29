@@ -87,6 +87,7 @@ async function Me() {
 
       <LinkList
         rows={[
+          { href: l("/announcements"), label: t.announcements, icon: "megaphone" },
           { href: l("/questions"), label: t.myQuestions, icon: "ask" },
           { href: l("/home#invite"), label: t.invite, icon: "circles" },
           { href: l("/settings"), label: t.settings, icon: "me" },

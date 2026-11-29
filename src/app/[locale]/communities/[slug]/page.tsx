@@ -19,7 +19,7 @@ import { Handle } from "@/components/handle";
 import { Icon } from "@/components/icons";
 import { PostCard } from "@/components/post-card";
 import { ui } from "@/components/ui";
-import { decideCommunityAppAction } from "../actions";
+import { decideCommunityAppAction, joinInterestAction, leaveInterestAction } from "../actions";
 import { ApplyForm, CommunityInviteForm, RedeemCodeForm } from "../forms";
 
 type Props = PageProps<"/[locale]/communities/[slug]">;
@@ -57,8 +57,23 @@ async function CommunityView({ params }: Pick<Props, "params">) {
     </header>
   );
 
+  // Interest communities: join with one click, no review, no codes.
+  if (!view.canSee && c.kind === "interest") {
+    return (
+      <div className="space-y-6">
+        {header}
+        <section className={`${ui.card} space-y-3`} data-testid="community-locked">
+          <p className={ui.muted}>{t.interestLocked}</p>
+          <form action={joinInterestAction.bind(null, locale, c.id)}>
+            <button className={ui.button}>{t.join}</button>
+          </form>
+        </section>
+      </div>
+    );
+  }
+
   if (!view.canSee) {
-    const conflict = view.orientationConflict;
+    const conflict = view.identityConflict;
     const conflictName = conflict ? (conflict.name[locale] ?? conflict.name.en) : "";
     return (
       <div className="space-y-6">
@@ -71,10 +86,10 @@ async function CommunityView({ params }: Pick<Props, "params">) {
           {view.pendingApplication ? (
             <p className={ui.notice}>{t.applyingNote}</p>
           ) : conflict?.pending ? (
-            <p className={ui.notice}>{format(t.orientationPending, { name: conflictName })}</p>
+            <p className={ui.notice}>{format(t.identityPending, { name: conflictName })}</p>
           ) : (
             <>
-              {conflict && <p className={ui.notice}>{format(t.orientationTaken, { name: conflictName })}</p>}
+              {conflict && <p className={ui.notice}>{format(t.identityTaken, { name: conflictName })}</p>}
               <ApplyForm
                 locale={locale}
                 communityId={c.id}
@@ -191,7 +206,13 @@ async function CommunityView({ params }: Pick<Props, "params">) {
         )}
       </section>
 
-      {view.role && (
+      {view.role && c.kind === "interest" && (
+        <form action={leaveInterestAction.bind(null, locale, c.id)}>
+          <button className="text-sm text-muted hover:text-danger">{t.leave}</button>
+        </form>
+      )}
+
+      {view.role && c.kind === "identity" && (
         <section className={`${ui.card} space-y-2`} data-testid="community-invite">
           <h2 className={ui.h2}>{format(t.inviteTitle, { name })}</h2>
           <p className={ui.muted}>{format(t.inviteBody, { name })}</p>

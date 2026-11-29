@@ -82,9 +82,11 @@ Migrations create all tables and the starter circles (once — later edits by ad
 
 ## 9. Invite testers
 
-Home → *Invite someone* → pick the community → *Create invite code* (single-use, valid 7 days). Each code opens exactly one community (gay, lesbian, bi+, trans, queer), and the tester lands straight in it. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
+Home → *Invite someone* → pick the community → *Create invite code* (single-use, valid 7 days). Each code opens exactly one LGBTQ community (lesbian, gay, bi+, trans, queer — one per person), and the tester lands straight in it. Interest communities (books, sport…) need no code. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
 
 Once a community has a few trusted members, make one of them its moderator in *Admin → Community → Communities* so they can review applications to it.
+
+Post a welcome note in *Admin → Announcements*: it appears at the top of every member's Home.
 
 ## 10. Smoke test (5 minutes)
 

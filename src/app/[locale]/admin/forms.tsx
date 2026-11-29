@@ -4,7 +4,7 @@ import { useActionState, useRef } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { QaSettings } from "@/db/schema";
 import { ui } from "@/components/ui";
-import { refundAction, saveQaSettingsAction, setCommunityModeratorAction } from "./actions";
+import { refundAction, saveAnnouncementAction, saveQaSettingsAction, setCommunityModeratorAction } from "./actions";
 
 type C = Dictionary["console"];
 
@@ -146,6 +146,91 @@ export function CommunityModeratorForm(props: {
         {t.appoint}
       </button>
       {state?.error && <p className={`${ui.error} w-full`}>{t.appointError}</p>}
+    </form>
+  );
+}
+
+type AnnouncementT = Dictionary["console"]["announcements"];
+export type AnnouncementDraft = {
+  title_zh: string;
+  body_zh: string;
+  title_en: string;
+  body_en: string;
+  pinned: boolean;
+  endsAt: string | null;
+};
+
+/** Write in one or both languages. The end date is sent as an ISO time in the admin's own time zone. */
+export function AnnouncementForm(props: {
+  locale: string;
+  t: AnnouncementT;
+  id: string | null;
+  initial?: AnnouncementDraft;
+}) {
+  const { t, initial } = props;
+  const [state, action, pending] = useActionState(saveAnnouncementAction.bind(null, props.locale, props.id), undefined);
+  const endsIso = useRef<HTMLInputElement>(null);
+  const v = state?.values;
+  const toLocal = (iso: string | null | undefined) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  };
+  const lang = (code: "zh" | "en", legend: string) => (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-semibold">{legend}</legend>
+      <label className={ui.label}>
+        {t.titleLabel}
+        <input
+          name={`title_${code}`}
+          maxLength={120}
+          lang={code}
+          defaultValue={v?.[`title_${code}`] ?? initial?.[`title_${code}`] ?? ""}
+          className={`${ui.input} mt-1`}
+        />
+      </label>
+      <label className={ui.label}>
+        {t.bodyLabel}
+        <textarea
+          name={`body_${code}`}
+          rows={4}
+          maxLength={4000}
+          lang={code}
+          defaultValue={v?.[`body_${code}`] ?? initial?.[`body_${code}`] ?? ""}
+          className={`${ui.input} mt-1`}
+        />
+      </label>
+    </fieldset>
+  );
+  return (
+    <form action={action} className="space-y-4" data-testid="announcement-form">
+      <div className="grid gap-4 md:grid-cols-2">
+        {lang("zh", t.zhLegend)}
+        {lang("en", t.enLegend)}
+      </div>
+      <div className="flex flex-wrap items-end gap-4">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="pinned" defaultChecked={v ? v.pinned === "on" : initial?.pinned} />
+          {t.pinnedLabel}
+        </label>
+        <label className={`${ui.label} text-sm`}>
+          {t.endsLabel}
+          <input
+            type="datetime-local"
+            name="endsAtLocal"
+            defaultValue={v?.endsAtLocal ?? toLocal(initial?.endsAt)}
+            onChange={(e) => {
+              if (endsIso.current) endsIso.current.value = e.target.value ? new Date(e.target.value).toISOString() : "";
+            }}
+            className={`${ui.input} mt-1 w-auto`}
+          />
+        </label>
+        <input type="hidden" name="endsAt" ref={endsIso} defaultValue={v?.endsAt ?? initial?.endsAt ?? ""} />
+      </div>
+      {state?.error && <p className={ui.error}>{t.errors[state.error]}</p>}
+      <button className={ui.button} disabled={pending}>
+        {props.id ? t.update : t.publish}
+      </button>
     </form>
   );
 }

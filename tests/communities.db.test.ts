@@ -18,6 +18,8 @@ import {
   applyToCommunity,
   decideCommunityApplication,
   getCommunity,
+  joinInterestCommunity,
+  leaveInterestCommunity,
   listCommunityApplications,
   redeemCommunityInvite,
   setCommunityModerator,
@@ -94,20 +96,24 @@ describe.skipIf(!url)("communities (postgres)", () => {
     guidelines: "Be kind and respect everyone's privacy.",
   };
 
-  it("seeds five communities: three orientation, two open", async () => {
-    const rows = await db.select({ slug: community.slug, kind: community.kind }).from(community);
+  it("seeds the five LGBTQ communities (in that order) and some interest communities", async () => {
+    const rows = await db
+      .select({ slug: community.slug, kind: community.kind })
+      .from(community)
+      .orderBy(community.sortOrder);
+    expect(rows.filter((r) => r.kind === "identity").map((r) => r.slug)).toEqual([
+      "lesbian",
+      "gay",
+      "bi",
+      "trans",
+      "queer",
+    ]);
     expect(
       rows
-        .filter((r) => r.kind === "orientation")
+        .filter((r) => r.kind === "interest")
         .map((r) => r.slug)
         .sort(),
-    ).toEqual(["bi", "gay", "lesbian"]);
-    expect(
-      rows
-        .filter((r) => r.kind === "open")
-        .map((r) => r.slug)
-        .sort(),
-    ).toEqual(["queer", "trans"]);
+    ).toEqual(["books", "film", "games", "music", "sports", "travel"]);
   });
 
   it("an invite code puts a new member straight into its community (and its topics)", async () => {
@@ -148,6 +154,11 @@ describe.skipIf(!url)("communities (postgres)", () => {
     const admin = await member({ role: "admin", trustLevel: 3 });
     expect((await createInvite(db, { inviterId: admin, communityId: ids.lesbian })).ok).toBe(true);
     expect((await createInvite(db, { inviterId: admin })).ok).toBe(true);
+    // Interest communities are free to join, so there are no codes for them.
+    expect(await createInvite(db, { inviterId: admin, communityId: ids.books })).toEqual({
+      ok: false,
+      error: "not-allowed",
+    });
   });
 
   it("a code stops working once its inviter leaves that community", async () => {
@@ -159,23 +170,31 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect(await redeemCommunityInvite(db, await actor(m), code)).toEqual({ ok: false, error: "invalid-invite" });
   });
 
-  it("orientation communities are one per person; open ones combine", async () => {
+  it("the five LGBTQ communities are one per person; interest communities are joined freely", async () => {
     const admin = await member({ role: "admin", trustLevel: 3 });
     const code = async (slug: string) =>
       ((await createInvite(db, { inviterId: admin, communityId: ids[slug] })) as { code: string }).code;
     const m = await member();
     await join(m, "gay");
     const a = await actor(m);
-    expect(await redeemCommunityInvite(db, a, await code("lesbian"))).toEqual({
+    for (const slug of ["lesbian", "trans", "queer"]) {
+      expect(await redeemCommunityInvite(db, a, await code(slug))).toEqual({ ok: false, error: "identity-taken" });
+    }
+    expect(await redeemCommunityInvite(db, a, await code("gay"))).toEqual({ ok: false, error: "already-member" });
+    expect(await joinInterestCommunity(db, a, ids.books)).toEqual({ ok: true });
+    expect(await joinInterestCommunity(db, a, ids.games)).toEqual({ ok: true });
+    expect(await joinInterestCommunity(db, a, ids.trans)).toEqual({ ok: false, error: "forbidden" });
+    expect(await applyToCommunity(db, a, { communityId: ids.music, answer: "No need to apply here." })).toEqual({
       ok: false,
-      error: "orientation-taken",
+      error: "not-identity",
     });
-    expect(await redeemCommunityInvite(db, a, await code("trans"))).toEqual({ ok: true, slug: "trans" });
-    expect(await redeemCommunityInvite(db, a, await code("trans"))).toEqual({ ok: false, error: "already-member" });
-    expect(await communitiesOf(m)).toEqual(["gay", "trans"]);
-    // The database enforces it too.
+    expect(await communitiesOf(m)).toEqual(["books", "games", "gay"]);
+    expect(await leaveInterestCommunity(db, a, ids.books)).toEqual({ ok: true });
+    expect(await leaveInterestCommunity(db, a, ids.gay)).toEqual({ ok: false, error: "forbidden" });
+    expect(await communitiesOf(m)).toEqual(["games", "gay"]);
+    // The database enforces the LGBTQ rule too.
     await expect(
-      db.insert(communityMember).values({ communityId: ids.bi, userId: m, kind: "orientation" }),
+      db.insert(communityMember).values({ communityId: ids.trans, userId: m, kind: "identity" }),
     ).rejects.toThrow();
   });
 
@@ -222,7 +241,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect(row).toMatchObject({ status: "approved", answer: null, reviewerId: modLes });
   });
 
-  it("asking to join a second orientation community is a switch: approval leaves the old one", async () => {
+  it("asking to join a second LGBTQ community is a switch: approval leaves the old one", async () => {
     const m = await member();
     await join(m, "gay");
     const a = await actor(m);
@@ -233,10 +252,10 @@ describe.skipIf(!url)("communities (postgres)", () => {
       await applyToCommunity(db, a, { communityId: ids.lesbian, answer: "Trying another one meanwhile." }),
     ).toEqual({
       ok: false,
-      error: "orientation-pending",
+      error: "identity-pending",
     });
     const view = await getCommunity(db, a, "lesbian");
-    expect(view?.orientationConflict).toMatchObject({ slug: "bi", pending: true });
+    expect(view?.identityConflict).toMatchObject({ slug: "bi", pending: true });
 
     const [app] = await db.select().from(communityApplication).where(eq(communityApplication.userId, m));
     expect(app.switchFromId).toBe(ids.gay);
@@ -274,7 +293,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect((await listFeed(db, insider)).map((p) => p.id)).toEqual([postId]);
   });
 
-  it("sign-up applications carry at most one orientation community, joined on approval", async () => {
+  it("sign-up applications pick exactly one LGBTQ community, joined on approval", async () => {
     const u = await newUser({ handle: null });
     expect(
       await submitApplication(db, {
@@ -297,13 +316,22 @@ describe.skipIf(!url)("communities (postgres)", () => {
         handle: "applicant",
         ageConfirmed: true,
         answers,
-        communityIds: [ids.lesbian, ids.trans],
+        communityIds: [ids.books],
+      }),
+    ).toEqual({ ok: false, error: "invalid-communities" });
+    expect(
+      await submitApplication(db, {
+        userId: u,
+        handle: "applicant",
+        ageConfirmed: true,
+        answers,
+        communityIds: [ids.trans],
       }),
     ).toEqual({ ok: true });
     const admin = await member({ role: "admin", trustLevel: 3 });
     const [app] = await db.select().from(application).where(eq(application.userId, u));
     await decideApplication(db, { applicationId: app.id, reviewerId: admin, decision: "approved" });
-    expect(await communitiesOf(u)).toEqual(["lesbian", "trans"]);
+    expect(await communitiesOf(u)).toEqual(["trans"]);
     const [after] = await db.select().from(application).where(eq(application.id, app.id));
     expect(after).toMatchObject({ answers: null, communityIds: null });
   });
