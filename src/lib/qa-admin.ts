@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { qaConfig } from "@/config/qa";
 import { setResponderRole } from "./accounts";
+import { notify } from "./notifications";
 import { canEnterMemberArea, type Viewer } from "./permissions";
 import { getQaSettings, missedDeadlines } from "./qa";
 
@@ -430,6 +431,12 @@ export async function decideResponderApplication(
     const res = await setResponderRole(db, actor, { userId: app.userId, responder: true });
     if (!res.ok) return fail("not-eligible");
   }
+  await notify(db, {
+    userId: app.userId,
+    kind: "responder-application",
+    outcome: input.approve ? "approved" : "rejected",
+    href: input.approve ? "/responder" : "/me",
+  });
   await audit(
     db,
     actor.userId,

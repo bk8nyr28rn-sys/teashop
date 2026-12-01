@@ -683,3 +683,37 @@ export const announcement = pgTable(
 export type Community = typeof community.$inferSelect;
 export type Announcement = typeof announcement.$inferSelect;
 export type CommunityKind = (typeof communityKindEnum.enumValues)[number];
+
+/* ------------------------------------------------------------------ */
+/* Notifications: in-app only, worded so they reveal nothing at a glance */
+/* ------------------------------------------------------------------ */
+
+export const notificationKindEnum = pgEnum("notification_kind", [
+  "application", // sign-up application
+  "community-application", // joining / switching an LGBTQ community
+  "proposal", // new interest community
+  "responder-application",
+  "question", // answered, or expired without a charge
+  "dispute", // refund decision
+]);
+
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: notificationKindEnum("kind").notNull(),
+    /** e.g. approved / rejected / answered / expired / refunded / partial. Picks the (neutral) wording. */
+    outcome: text("outcome").notNull(),
+    /** Page to open, without the locale prefix (e.g. "/questions/abc"). */
+    href: text("href").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("notification_user_idx").on(t.userId, t.createdAt)],
+);
+
+export type Notification = typeof notification.$inferSelect;
+export type NotificationKind = (typeof notificationKindEnum.enumValues)[number];

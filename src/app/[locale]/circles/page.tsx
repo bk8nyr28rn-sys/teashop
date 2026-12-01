@@ -5,6 +5,9 @@ import { getDb } from "@/db";
 import { circle, circleMember } from "@/db/schema";
 import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
+import { getAppearance } from "@/lib/appearance-server";
+import { hasFlag } from "@/lib/appearance";
+import { FlagMark } from "@/components/flag";
 import { listCommunities } from "@/lib/communities";
 import { latestProposal } from "@/lib/community-admin";
 import { circleJoinOutcome } from "@/lib/permissions";
@@ -47,8 +50,8 @@ async function Overview() {
   const identityOthers = communities.filter((c) => !c.role && c.kind === "identity");
   const interestOthers = communities.filter((c) => !c.role && c.kind === "interest");
   const identityTaken = communities.some((c) => c.kind === "identity" && (c.role || c.pending));
-  /** The LGBTQ letter shown on identity community cards. */
-  const LETTER: Record<string, string> = { lesbian: "L", gay: "G", bi: "B", trans: "T", queer: "Q" };
+  // Flags on LGBTQ community cards, unless this device uses the neutral appearance.
+  const flags = (await getAppearance()) === "flags";
   const name = (c: { name: { en: string; zh?: string } }) => c.name[locale] ?? c.name.en;
 
   const communityCard = (c: (typeof communities)[number]) => {
@@ -70,14 +73,7 @@ async function Overview() {
         >
           <div className="flex items-start justify-between gap-3">
             <h3 className="flex items-center gap-2 font-semibold">
-              {LETTER[c.slug] && (
-                <span
-                  translate="no"
-                  className="inline-flex size-6 items-center justify-center rounded-full bg-accent-soft text-xs text-accent"
-                >
-                  {LETTER[c.slug]}
-                </span>
-              )}
+              {flags && hasFlag(c.slug) && <FlagMark slug={c.slug} />}
               {name(c)}
             </h3>
             <span className={`${badge[1]} inline-flex items-center gap-1`}>
@@ -139,7 +135,10 @@ async function Overview() {
       {identityOthers.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h2 className={ui.h2}>🏳️‍🌈 {t.identityTitle}</h2>
+            <h2 className={ui.h2}>
+              {flags && "🏳️‍🌈 "}
+              {t.identityTitle}
+            </h2>
             <p className="text-sm text-muted">
               {t.identityBody} {t.othersBody}
             </p>

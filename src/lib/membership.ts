@@ -6,6 +6,7 @@ import { ANSWER_MAX, ANSWER_MIN, APPLICATION_QUESTIONS } from "./application-que
 import { consumeInvite, joinCommunityTx, membershipIn } from "./communities";
 import { isUniqueViolation } from "./db-errors";
 import { generateInviteCode, normalizeInviteCode } from "./invite-code";
+import { notify } from "./notifications";
 import { can } from "./permissions";
 
 /**
@@ -210,6 +211,7 @@ export async function decideApplication(
         }
         await joinCommunityTx(tx, { communityId: c.id, userId: app.userId });
       }
+      await notify(tx, { userId: app.userId, kind: "application", outcome: "approved", href: "/home" });
     }
 
     await tx

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
-import { requireArea } from "@/lib/dal";
+import { moderationLock, requireArea } from "@/lib/dal";
+import { ModGate } from "@/components/mod-gate";
 import { listBanned, listMembers, listOpenReports, listPendingRequests, loadCircle } from "@/lib/community";
 import { ui } from "@/components/ui";
 import { ReportList } from "@/components/report-list";
@@ -30,6 +31,17 @@ async function ModView({ params }: Pick<Props, "params">) {
   if (!loaded || !loaded.access.isModerator) notFound();
   const { circle: c } = loaded;
   const t = dict.mod;
+  const lock = moderationLock(viewer);
+  if (lock) {
+    return (
+      <div className="space-y-6">
+        <Link href={`/${locale}/c/${c.slug}`} className="text-xs text-muted hover:text-ink">
+          ← {c.name[locale] ?? c.name.en}
+        </Link>
+        <ModGate lock={lock} locale={locale} next={`/${locale}/c/${c.slug}/mod`} t={dict.common.modGate} />
+      </div>
+    );
+  }
   const isAdmin = viewer.profile.role === "admin";
   const [requests, reports, members, banned] = await Promise.all([
     listPendingRequests(db, c.id),

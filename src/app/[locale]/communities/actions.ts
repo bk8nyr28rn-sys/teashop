@@ -13,7 +13,7 @@ import {
   type CommunityError,
 } from "@/lib/communities";
 import { proposeInterestCommunity, type CommunityAdminError } from "@/lib/community-admin";
-import { getViewer } from "@/lib/dal";
+import { getViewer, moderationLock } from "@/lib/dal";
 import { createInvite } from "@/lib/membership";
 
 export type CommunityFormState =
@@ -47,7 +47,8 @@ export async function applyCommunityAction(
 ): Promise<CommunityFormState> {
   const viewer = await member(locale);
   const answer = String(fd.get("answer") ?? "");
-  const res = await applyToCommunity(getDb(), viewer, { communityId, answer });
+  const confirmLeave = fd.get("confirmLeave") === "on";
+  const res = await applyToCommunity(getDb(), viewer, { communityId, answer, confirmLeave });
   if (!res.ok) return { error: res.error, values: { answer } };
   refresh();
   return { done: true };
@@ -60,6 +61,8 @@ export async function decideCommunityAppAction(
   decision: "approved" | "rejected",
 ) {
   const viewer = await member(locale);
+  // Moderators decide only after two-step verification (admins already passed theirs).
+  if (moderationLock(viewer)) redirect(`/${locale}/settings/security`);
   await decideCommunityApplication(getDb(), viewer, { applicationId, decision });
   refresh();
 }

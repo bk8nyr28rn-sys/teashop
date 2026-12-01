@@ -6,6 +6,7 @@ import { createDb, type Db } from "@/db";
 import { profile, question, user } from "@/db/schema";
 import { deleteAccount, suspendUser } from "@/lib/accounts";
 import { ensureProfile } from "@/lib/membership";
+import { listNotifications } from "@/lib/notifications";
 import { createFakeProvider } from "@/lib/payments/fake";
 import {
   answerQuestion,
@@ -265,6 +266,10 @@ describe.skipIf(!url)("paid Q&A (postgres)", () => {
     });
     expect(await expireOverdue(db, payments)).toBe(1);
     expect(await expireOverdue(db, payments)).toBe(0);
+    // The asker hears that the hold was released (once), with no question text in the notification.
+    expect((await listNotifications(db, asker.userId)).map((n) => [n.kind, n.outcome, n.href])).toEqual([
+      ["question", "expired", `/questions/${b}`],
+    ]);
 
     const statuses = Object.fromEntries((await db.select().from(question)).map((q) => [q.id, q.status]));
     expect(statuses).toEqual({ [a]: "cancelled", [b]: "expired" });
@@ -329,6 +334,10 @@ describe.skipIf(!url)("paid Q&A (postgres)", () => {
     });
     const [q] = await db.select().from(question).where(eq(question.id, id));
     expect(q).toMatchObject({ status: "refunded", refundedCents: 2000 });
+    expect((await listNotifications(db, asker.userId)).map((n) => `${n.kind}.${n.outcome}`).sort()).toEqual([
+      "dispute.refunded",
+      "question.answered",
+    ]);
     expect(payments.ledger.filter((e) => e.op === "refund")).toEqual([
       { op: "refund", ref: payments.paymentRefFor(id), key: `refund-${id}-0`, amountCents: 2000 },
     ]);

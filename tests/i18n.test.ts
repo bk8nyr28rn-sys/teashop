@@ -27,3 +27,30 @@ describe("dictionaries", () => {
     expect(placeholders(zh).sort()).toEqual(placeholders(en).sort());
   });
 });
+
+describe("safeNext", () => {
+  it("keeps same-site paths in the same language and drops everything else", async () => {
+    const { safeNext } = await import("@/lib/safe-next");
+    expect(safeNext("zh", "/zh/communities/lesbian")).toBe("/zh/communities/lesbian");
+    expect(safeNext("zh", "/zh/c/les-chat/mod")).toBe("/zh/c/les-chat/mod");
+    expect(safeNext("zh", "/en/communities/lesbian")).toBeNull();
+    expect(safeNext("zh", "//evil.example/zh/")).toBeNull();
+    expect(safeNext("zh", "/zh//evil.example")).toBeNull();
+    expect(safeNext("zh", "https://evil.example/zh/x")).toBeNull();
+    expect(safeNext("zh", "/zh/\\evil")).toBeNull();
+    expect(safeNext("zh", "/zh/<script>")).toBeNull();
+    expect(safeNext("zh", undefined)).toBeNull();
+  });
+});
+
+describe("appearance", () => {
+  it("defaults to flags; only the five LGBTQ communities have one", async () => {
+    const { hasFlag, parseAppearance } = await import("@/lib/appearance");
+    expect(parseAppearance(undefined)).toBe("flags");
+    expect(parseAppearance("neutral")).toBe("neutral");
+    expect(parseAppearance("rainbow")).toBe("flags");
+    expect(["lesbian", "gay", "bi", "trans", "queer"].every(hasFlag)).toBe(true);
+    expect(hasFlag("books")).toBe(false);
+    expect(hasFlag(null)).toBe(false);
+  });
+});

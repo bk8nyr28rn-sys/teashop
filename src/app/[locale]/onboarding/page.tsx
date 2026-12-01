@@ -4,6 +4,8 @@ import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireViewer } from "@/lib/dal";
 import { landingPathFor } from "@/lib/permissions";
 import { applicationsOpen } from "@/lib/env";
+import { getAppearance } from "@/lib/appearance-server";
+import { hasFlag } from "@/lib/appearance";
 import { ui } from "@/components/ui";
 import { asc } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -32,9 +34,11 @@ async function Forms() {
     redirect(`/${locale}${landingPathFor(profile.status)}`);
   }
   const t = dict.onboarding;
+  const flags = (await getAppearance()) === "flags";
   const communities = (await getDb().select().from(community).orderBy(asc(community.sortOrder))).map((c) => ({
     id: c.id,
     kind: c.kind,
+    flag: flags && hasFlag(c.slug) ? c.slug : null,
     name: c.name[locale] ?? c.name.en,
     description: c.description[locale] ?? c.description.en,
   }));

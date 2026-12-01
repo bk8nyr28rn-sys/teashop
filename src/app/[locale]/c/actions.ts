@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import type { ReportTarget } from "@/db/schema";
 import { hasLocale } from "@/i18n/config";
-import { getViewer } from "@/lib/dal";
+import { getViewer, moderationLock } from "@/lib/dal";
 import {
   banFromCircle,
   unbanFromCircle,
@@ -27,6 +27,13 @@ async function actor(locale: string) {
   if (!hasLocale(locale)) throw new Error("Unsupported locale");
   const viewer = await getViewer();
   if (!viewer) redirect(`/${locale}/sign-in`);
+  return viewer;
+}
+
+/** Moderation actions: moderators must have passed two-step verification in this session. */
+async function moderatorActor(locale: string) {
+  const viewer = await actor(locale);
+  if (moderationLock(viewer)) redirect(`/${locale}/settings/security`);
   return viewer;
 }
 
@@ -105,32 +112,32 @@ export async function deleteOwnAction(locale: string, target: string, id: string
 
 export async function moderatorRemoveAction(locale: string, target: string, id: string) {
   if (!isTarget(target)) return;
-  await moderatorRemove(getDb(), await actor(locale), target, id);
+  await moderatorRemove(getDb(), await moderatorActor(locale), target, id);
   refresh();
 }
 
 export async function decideJoinAction(locale: string, circleId: string, userId: string, approve: boolean) {
-  await decideJoinRequest(getDb(), await actor(locale), { circleId, userId, approve });
+  await decideJoinRequest(getDb(), await moderatorActor(locale), { circleId, userId, approve });
   refresh();
 }
 
 export async function resolveReportAction(locale: string, reportId: string, decision: "upheld" | "dismissed") {
   if (decision !== "upheld" && decision !== "dismissed") return;
-  await resolveReport(getDb(), await actor(locale), { reportId, decision });
+  await resolveReport(getDb(), await moderatorActor(locale), { reportId, decision });
   refresh();
 }
 
 export async function setModeratorAction(locale: string, circleId: string, userId: string, moderator: boolean) {
-  await setModerator(getDb(), await actor(locale), { circleId, userId, moderator });
+  await setModerator(getDb(), await moderatorActor(locale), { circleId, userId, moderator });
   refresh();
 }
 
 export async function banAction(locale: string, circleId: string, userId: string) {
-  await banFromCircle(getDb(), await actor(locale), { circleId, userId });
+  await banFromCircle(getDb(), await moderatorActor(locale), { circleId, userId });
   refresh();
 }
 
 export async function unbanAction(locale: string, circleId: string, userId: string) {
-  await unbanFromCircle(getDb(), await actor(locale), { circleId, userId });
+  await unbanFromCircle(getDb(), await moderatorActor(locale), { circleId, userId });
   refresh();
 }

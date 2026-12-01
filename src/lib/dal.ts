@@ -7,6 +7,7 @@ import type { Profile, Role } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { getAuth } from "./auth";
 import { refreshTrust } from "./community";
+import { moderatesAnything } from "./communities";
 import { ensureProfile } from "./membership";
 import { mfaStatus } from "./mfa";
 import { canEnterAdminArea, canEnterMemberArea, canEnterResponderArea, landingPathFor } from "./permissions";
@@ -18,8 +19,9 @@ import { canEnterAdminArea, canEnterMemberArea, canEnterResponderArea, landingPa
  */
 
 /**
- * null  – not staff, no second factor needed
- * setup – staff who haven't enrolled an authenticator yet
+ * Second factor for staff (admins, responders) and moderators:
+ * null  – none of those, no second factor needed
+ * setup – hasn't enrolled an authenticator yet
  * verify – enrolled, but this session hasn't passed the second factor
  * ok    – verified for this session
  */
@@ -38,6 +40,8 @@ export type ViewerContext = {
   /** The stored role, before the 2FA downgrade. */
   realRole: Role;
   staffMfa: StaffMfaState;
+  /** Moderates a community or circle (reads applications and reports there). */
+  moderates: boolean;
 };
 
 const STAFF: Role[] = ["admin", "responder"];
@@ -57,11 +61,16 @@ export const getViewer = cache(async (): Promise<ViewerContext | null> => {
   }
 
   const realRole = profile.role;
+  const approved = profile.status === "approved";
+  const isStaff = STAFF.includes(realRole) && approved;
+  const moderates = approved && (await moderatesAnything(db, s.user.id));
   let staffMfa: StaffMfaState = null;
-  if (STAFF.includes(realRole) && profile.status === "approved") {
+  if (isStaff || moderates) {
     const mfa = await mfaStatus(db, s.user.id, s.session.id);
     staffMfa = !mfa.enrolled ? "setup" : mfa.verified ? "ok" : "verify";
-    if (staffMfa !== "ok") profile = { ...profile, role: "member" };
+    // Staff powers live on the role, so drop it until the second factor passes.
+    // Moderator powers are checked per page and action with moderationLock().
+    if (isStaff && staffMfa !== "ok") profile = { ...profile, role: "member" };
   }
 
   return {
@@ -71,6 +80,7 @@ export const getViewer = cache(async (): Promise<ViewerContext | null> => {
     profile,
     realRole,
     staffMfa,
+    moderates,
   };
 });
 
@@ -100,6 +110,15 @@ export async function requireArea(locale: Locale, area: Area): Promise<ViewerCon
     redirect(`/${locale}${fallback}`);
   }
   return viewer;
+}
+
+/**
+ * Moderators must pass the second factor before they see applications or
+ * reports, or act on them. Returns what's missing, or null when unlocked.
+ */
+export function moderationLock(viewer: ViewerContext): "setup" | "verify" | null {
+  if (!viewer.moderates || viewer.staffMfa === "ok" || viewer.staffMfa === null) return null;
+  return viewer.staffMfa;
 }
 
 /** Sessions younger than this count as "fresh" for destructive actions. */

@@ -76,6 +76,18 @@ sign in (email code) → onboarding ─┬─ invite code ───────�
 
 Admins write announcements in _Admin → Announcements_ (`lib/announcements.ts`): one or both languages, optional pin and end time, take down / put back. Each announcement goes to **every member or to one community only** (members of a closed community stop seeing it). Every change is in the audit log. Members see live announcements (pinned first, "new" for three days) at the top of Home and on `/announcements`, in their language or the other one if that's all there is.
 
+## Notifications
+
+`lib/notifications.ts` records a row when something the member is waiting for happens: their sign-up, community or responder application is decided, their proposed community is approved or declined, their question is answered (or expires — the hold is released, nothing charged), or a review ends in a refund. A bell in the header shows the unread count; `/notifications` lists them and one tap marks one read and opens the page. **The wording is deliberately vague** — no community names, question text or amounts are stored or shown — and nothing is emailed or pushed to a lock screen. The daily cron deletes read notifications after 60 days (unread after 120).
+
+## Appearance: community flags or neutral
+
+Each LGBTQ community page (and its topics and posts) is tinted with its flag's colours, and community cards show a small flag. Because a flag on screen can out someone in public, **Neutral appearance** turns all of it off. It's a per-device choice (a cookie, not an account setting), switchable before sign-in (landing and sign-in pages) and in Settings. The server doesn't render flags for neutral devices, so nothing flashes on load (`lib/appearance*.ts`, `components/flag*.tsx`).
+
+## Moderators need two-step verification
+
+Community and circle moderators read application answers and reports, so — like admins and responders — they must enrol an authenticator and pass it in each session. Until then the review queue and moderation pages show a "verify first" panel, and moderation actions send them to the security page (`moderationLock()` in `lib/dal.ts`). Moderators only ever see their own community's queues.
+
 ## Privacy decisions (do not regress)
 
 - No orientation / gender-identity column anywhere. Belonging = circle membership.
@@ -99,6 +111,7 @@ src/
   lib/communities.ts   communities: membership, invite codes, applications and switches, moderators
   lib/community-admin.ts  interest community proposals; admins create, edit, close
   lib/announcements.ts announcement board (admin writes, members read)
+  lib/notifications.ts in-app notifications (neutral wording, no push)
   lib/mfa.ts           staff TOTP enrolment / step-up
   lib/accounts.ts      suspension, sign-out-others, account deletion
   lib/qa.ts            paid Q&A lifecycle (ask, authorise, answer+capture, expire, dispute, missed deadlines)
@@ -111,10 +124,10 @@ src/
   proxy.ts             locale redirect + optimistic auth gate
 scripts/               grant-admin, reset-mfa, vercel-build
 tests/                 Vitest suites
-drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements, 0013 proposals + announcement audiences)
+drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements, 0013 proposals + announcement audiences, 0014 notifications)
 docs/DEPLOY.md         production deployment guide
 ```
 
 ## Not built yet
 
-2FA for community moderators (they read applications), in-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, notifications, 2FA for circle moderators, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and the low-profile ("discreet") mode.
+In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and members in more than one LGBTQ community (today a switch leaves the old one, and the form says so before sending).

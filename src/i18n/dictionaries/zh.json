@@ -8,7 +8,14 @@
     "comingSoon": "即将上线",
     "notFoundTitle": "找不到这个页面",
     "notFoundBody": "它可能已经关闭、被删除，或者你没有权限查看。",
-    "backHome": "回到首页"
+    "backHome": "回到首页",
+    "modGate": {
+      "title": "先完成两步验证",
+      "setup": "你是版主，能看到申请理由和举报内容。为了保护提交的人，查看前需要先开启两步验证。",
+      "verify": "查看申请和举报前，请先确认是你本人。",
+      "setupCta": "开启两步验证",
+      "verifyCta": "去验证"
+    }
   },
   "nav": {
     "home": "首页",
@@ -275,8 +282,8 @@
   },
   "security": {
     "title": "两步验证",
-    "intro": "工作人员账号（管理员和答主）必须使用身份验证器 App。完成验证前，你只有普通成员权限。",
-    "notStaff": "两步验证目前只对工作人员账号强制开启。",
+    "intro": "管理员、答主和版主必须使用身份验证器 App。版主能看到入社申请和举报，所以同样需要两步验证。",
+    "notStaff": "两步验证目前只对工作人员和版主强制开启。",
     "setupTitle": "设置身份验证器",
     "setupSteps": "用身份验证器 App（例如 1Password、Google Authenticator 或 Authy）扫描二维码，然后输入它显示的 6 位数字。",
     "manualKey": "无法扫码？请手动输入这个密钥：",
@@ -761,7 +768,8 @@
       "self-review": "不能审核自己的申请。",
       "identity-taken": "你已经在一个 LGBTQ 社区里了，请在该社区页面申请更换。",
       "identity-pending": "请先等你的另一个 LGBTQ 社区申请有结果。",
-      "not-identity": "兴趣社区不用申请，直接加入就行。"
+      "not-identity": "兴趣社区不用申请，直接加入就行。",
+      "confirm-leave": "请先确认你了解更换后会退出原来的社区。"
     },
     "identityRule": "LGBTQ 社区（女同、男同、双性恋、跨性别、酷儿）每人只能加入一个；兴趣社区可以随意加入多个。",
     "identityTaken": "你已经在{name}了。LGBTQ 社区每人只能加入一个；你可以申请更换，通过后会移到这里并退出{name}。",
@@ -795,7 +803,9 @@
       "invalid-description": "简介需要 4–200 个字。",
       "invalid-reason": "理由请写 10–1000 个字。",
       "not-interest": "LGBTQ 社区不能关闭。"
-    }
+    },
+    "confirmLeave": "我明白：通过后我会退出「{name}」，那里的话题和帖子我将看不到。",
+    "switchSubmit": "申请更换（会退出{name}）"
   },
   "announcements": {
     "title": "公告",
@@ -804,5 +814,33 @@
     "empty": "目前没有公告。",
     "pinned": "置顶",
     "new": "新"
+  },
+  "notifications": {
+    "title": "通知",
+    "intro": "这里只用简短的话告诉你有新进展，点开看详情。不会发邮件，也不会推送到手机锁屏。",
+    "empty": "暂时没有通知。",
+    "markAll": "全部标为已读",
+    "unread": "未读",
+    "fallback": "有一条新进展。",
+    "text": {
+      "application.approved": "你的入会申请通过了，欢迎！",
+      "community-application.approved": "你的社区申请通过了。",
+      "community-application.rejected": "你的社区申请没有通过。",
+      "proposal.approved": "你申请创建的兴趣社区通过了，你是版主。",
+      "proposal.rejected": "你申请创建的兴趣社区没有通过。",
+      "responder-application.approved": "你的答主申请通过了。先完成两步验证，再设置收款。",
+      "responder-application.rejected": "你的答主申请这次没有通过。",
+      "question.answered": "你的提问收到了回答。",
+      "question.expired": "你的提问没有在时限内得到回答。冻结的款项已经释放，没有扣费。",
+      "dispute.refunded": "你的复核申请有结果了：已全额退款。",
+      "dispute.partial": "你的复核申请有结果了：已部分退款。",
+      "dispute.rejected": "你的复核申请有结果了：这次没有退款。"
+    }
+  },
+  "appearance": {
+    "title": "外观",
+    "flags": "社区旗色",
+    "neutral": "低调外观",
+    "hint": "低调外观会隐藏旗帜和社区专属颜色，适合在公共场合打开。只对这台设备生效。"
   }
 }

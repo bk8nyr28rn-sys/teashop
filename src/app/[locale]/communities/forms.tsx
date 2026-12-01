@@ -45,7 +45,14 @@ export function RedeemCodeForm({ locale, t }: { locale: string; t: T }) {
   );
 }
 
-export function ApplyForm(props: { locale: string; communityId: string; t: T; isSwitch: boolean; hint: string }) {
+export function ApplyForm(props: {
+  locale: string;
+  communityId: string;
+  t: T;
+  hint: string;
+  /** Name of the LGBTQ community they'd leave, when this is a switch. */
+  leaving: string | null;
+}) {
   const { t } = props;
   const [state, action, pending] = useActionState(
     applyCommunityAction.bind(null, props.locale, props.communityId),
@@ -54,7 +61,7 @@ export function ApplyForm(props: { locale: string; communityId: string; t: T; is
   if (state?.done) return <p className={ui.success}>{t.applied}</p>;
   return (
     <form action={action} className="space-y-3" data-testid="community-apply">
-      <h2 className={ui.h2}>{props.isSwitch ? t.switchTitle : t.applyTitle}</h2>
+      <h2 className={ui.h2}>{props.leaving ? t.switchTitle : t.applyTitle}</h2>
       <label className={ui.label}>
         {t.applyLabel}
         <textarea
@@ -68,9 +75,18 @@ export function ApplyForm(props: { locale: string; communityId: string; t: T; is
         />
         <span className="mt-1 block text-xs font-normal text-muted">{props.hint}</span>
       </label>
+      {props.leaving && (
+        <label
+          className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn-soft p-3 text-sm"
+          data-testid="confirm-leave"
+        >
+          <input type="checkbox" name="confirmLeave" required className="mt-1" />
+          <span>{t.confirmLeave.replace("{name}", props.leaving)}</span>
+        </label>
+      )}
       <ErrorLine state={state} t={t} />
       <button className={ui.button} disabled={pending}>
-        {t.applySubmit}
+        {props.leaving ? t.switchSubmit.replace("{name}", props.leaving) : t.applySubmit}
       </button>
     </form>
   );

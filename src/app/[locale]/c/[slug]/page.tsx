@@ -8,6 +8,8 @@ import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { listCirclePosts, loadCircle } from "@/lib/community";
 import { can } from "@/lib/permissions";
+import { flagFor } from "@/lib/appearance-server";
+import { FlagTheme } from "@/components/flag-theme";
 import { ui } from "@/components/ui";
 import { PostCard } from "@/components/post-card";
 import { joinAction, leaveAction } from "../actions";
@@ -38,12 +40,14 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
     : [];
   if (parent && !loaded.inCommunity && !access.canRead) redirect(`/${locale}/communities/${parent.slug}`);
   const t = dict.circle;
+  const flag = await flagFor(parent?.slug);
   const posts = access.canRead ? await listCirclePosts(db, c.id) : [];
   const m = access.membership;
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
+      <header className="flag-head space-y-2">
+        {flag && <FlagTheme slug={flag} />}
         {parent && (
           <Link href={`/${locale}/communities/${parent.slug}`} className="text-sm text-muted hover:text-ink">
             ← {parent.name[locale] ?? parent.name.en}

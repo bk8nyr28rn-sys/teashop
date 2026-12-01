@@ -56,6 +56,12 @@ export const icons = {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   ),
+  bell: ({ className }: P) => (
+    <svg {...base} className={className}>
+      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+      <path d="M10 20a2 2 0 0 0 4 0" />
+    </svg>
+  ),
   megaphone: ({ className }: P) => (
     <svg {...base} className={className}>
       <path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z" />

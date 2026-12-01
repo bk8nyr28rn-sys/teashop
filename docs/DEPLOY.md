@@ -84,7 +84,7 @@ Migrations create all tables and the starter circles (once — later edits by ad
 
 Home → _Invite someone_ → pick the community → _Create invite code_ (single-use, valid 7 days). Each code opens exactly one LGBTQ community (lesbian, gay, bi+, trans, queer — one per person), and the tester lands straight in it. Interest communities (books, sport…) need no code. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
 
-Once a community has a few trusted members, make one of them its moderator in _Admin → Communities_ so they can review applications to it. The same page is where members' proposals for new interest communities arrive, and where you create, rename or close interest communities.
+Once a community has a few trusted members, make one of them its moderator in _Admin → Communities_ so they can review applications to it. Tell them they'll need an authenticator app (1Password, Google Authenticator, Authy…): moderators must set up two-step verification before they can see applications or reports. The same page is where members' proposals for new interest communities arrive, and where you create, rename or close interest communities.
 
 Post a welcome note in _Admin → Announcements_: it appears at the top of every member's Home. (An announcement can also go to one community only — pick it under _Who can see it_.)
 
@@ -95,6 +95,8 @@ Post a welcome note in _Admin → Announcements_: it appears at the top of every
 - [ ] Tester joins with a code and lands in that code's community; _Communities_ shows it under "My communities" and the others locked.
 - [ ] Tester joins _Lounge_, comments (posting unlocks after 3 days).
 - [ ] Report a comment → it appears under _Admin → Open reports_.
+- [ ] Approve a test application → the applicant's bell shows a notification that opens the right page.
+- [ ] Settings → Appearance → _Neutral_ → community pages show no flags or colours on that device.
 - [ ] Settings → _Sign out other devices_ works; deleting a test account shows the goodbye page.
 - [ ] Requesting 4+ sign-in codes within a minute gets "too many requests".
 

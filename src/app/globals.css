@@ -111,3 +111,138 @@ p {
     padding-bottom: 2rem;
   }
 }
+
+/*
+ * LGBTQ community flags. Each identity community page tints the whole page
+ * with its flag's colours (set on <body> by <FlagTheme>), and cards show a
+ * small flag. "Neutral appearance" (a per-device setting) turns all of it off:
+ * the server doesn't render flags, and this rule hides any left in cached pages.
+ */
+[data-flag="lesbian"] {
+  --flag: linear-gradient(
+    to bottom,
+    #d52d00 0 14.29%,
+    #ef7627 0 28.57%,
+    #ff9a56 0 42.86%,
+    #fff 0 57.14%,
+    #d162a4 0 71.43%,
+    #b55690 0 85.71%,
+    #a30262 0
+  );
+  --flag-accent: #953653;
+  --flag-tint: #e77459;
+}
+[data-flag="gay"] {
+  --flag: linear-gradient(
+    to bottom,
+    #078d70 0 14.29%,
+    #26ceaa 0 28.57%,
+    #98e8c1 0 42.86%,
+    #fff 0 57.14%,
+    #7bade2 0 71.43%,
+    #5049cc 0 85.71%,
+    #3d1a78 0
+  );
+  --flag-accent: #126957;
+  --flag-tint: #54bcb0;
+}
+[data-flag="bi"] {
+  --flag: linear-gradient(to bottom, #d60270 0 40%, #9b4f96 0 60%, #0038a8 0);
+  --flag-accent: #89356d;
+  --flag-tint: #bd64b4;
+}
+[data-flag="trans"] {
+  --flag: linear-gradient(to bottom, #5bcefa 0 20%, #f5a9b8 0 40%, #fff 0 60%, #f5a9b8 0 80%, #5bcefa 0);
+  --flag-accent: #246079;
+  --flag-tint: #87c9e9;
+}
+[data-flag="queer"] {
+  --flag: linear-gradient(
+    to bottom,
+    #e40303 0 16.67%,
+    #ff8c00 0 33.33%,
+    #ffed00 0 50%,
+    #008026 0 66.67%,
+    #004dff 0 83.33%,
+    #750787 0
+  );
+  --flag-accent: #623e87;
+  --flag-tint: #a685cd;
+}
+@media (prefers-color-scheme: dark) {
+  [data-flag="lesbian"] {
+    --flag-accent: #ffa9be;
+  }
+  [data-flag="gay"] {
+    --flag-accent: #86dfbc;
+  }
+  [data-flag="bi"] {
+    --flag-accent: #f5a9d7;
+  }
+  [data-flag="trans"] {
+    --flag-accent: #9cdcf8;
+  }
+  [data-flag="queer"] {
+    --flag-accent: #d6b4fb;
+  }
+}
+
+body[data-flag] {
+  --bg: color-mix(in srgb, var(--flag-tint) 8%, #f7f3ee);
+  --surface-2: color-mix(in srgb, var(--flag-tint) 11%, #fffdfa);
+  --line: color-mix(in srgb, var(--flag-tint) 18%, #e6ddd2);
+  --accent: var(--flag-accent);
+  --accent-strong: color-mix(in srgb, var(--flag-accent) 82%, #000);
+  --accent-soft: color-mix(in srgb, var(--flag-tint) 18%, #fffdfa);
+}
+@media (prefers-color-scheme: dark) {
+  body[data-flag] {
+    --bg: color-mix(in srgb, var(--flag-tint) 6%, #171514);
+    --surface-2: color-mix(in srgb, var(--flag-tint) 9%, #211e1c);
+    --line: color-mix(in srgb, var(--flag-tint) 16%, #37312d);
+    --accent-strong: color-mix(in srgb, var(--flag-accent) 82%, #fff);
+    --accent-soft: color-mix(in srgb, var(--flag-tint) 16%, #211e1c);
+  }
+}
+
+.flag-mark {
+  display: inline-block;
+  flex: none;
+  width: 1.75rem;
+  height: 1.2rem;
+  border-radius: 3px;
+  background: var(--flag);
+  box-shadow: inset 0 0 0 1px rgb(38 32 36 / 0.1);
+}
+.flag-mark[data-size="sm"] {
+  width: 1.3rem;
+  height: 0.9rem;
+}
+/* The big flag in a community's header, only while its page is themed. */
+.flag-head {
+  position: relative;
+}
+body[data-flag] .flag-head {
+  padding: 1.25rem clamp(6.5rem, 24vw, 10rem) 1.25rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: linear-gradient(105deg, var(--surface) 35%, var(--accent-soft));
+  box-shadow: var(--shadow);
+}
+body[data-flag] .flag-head::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: clamp(1rem, 4vw, 2rem);
+  width: clamp(4.5rem, 15vw, 7rem);
+  aspect-ratio: 3 / 2;
+  border-radius: 4px;
+  transform: translateY(-50%) rotate(-6deg);
+  background: linear-gradient(108deg, #fff2, transparent 36%, #0001 64%, #fff2), var(--flag);
+  box-shadow:
+    0 0 0 1px rgb(28 23 34 / 0.08),
+    0 7px 15px rgb(33 20 43 / 0.11);
+}
+[data-appearance="neutral"] .flag-mark {
+  display: none;
+}

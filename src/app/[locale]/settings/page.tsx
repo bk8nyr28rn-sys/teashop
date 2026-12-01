@@ -4,6 +4,7 @@ import { Handle } from "@/components/handle";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { isFreshSession, requireViewer } from "@/lib/dal";
 import { LanguagePicker } from "@/components/locale-switcher";
+import { AppearanceSwitch } from "@/components/appearance-switch";
 import { ui } from "@/components/ui";
 import { DeleteAccountForm, SignOutOthersForm } from "./forms";
 
@@ -54,6 +55,11 @@ async function Settings() {
           <p>{t.translateTip}</p>
           <p className="text-xs text-muted">{t.translatePrivacy}</p>
         </div>
+      </section>
+
+      <section className={`${ui.card} space-y-3`} data-testid="appearance-settings">
+        <h2 className={ui.h2}>{dict.appearance.title}</h2>
+        <AppearanceSwitch t={dict.appearance} compact />
       </section>
 
       <section className={`${ui.card} space-y-2`}>

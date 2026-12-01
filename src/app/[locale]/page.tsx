@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { Icon, type IconName } from "@/components/icons";
 import { LogoMark } from "@/components/logo";
+import { AppearanceSwitch } from "@/components/appearance-switch";
 import { ui } from "@/components/ui";
 
 const FEATURE_ICONS: IconName[] = ["circles", "ask", "lock"];
@@ -67,6 +68,10 @@ export default async function LandingPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className={ui.card}>
+        <AppearanceSwitch t={dict.appearance} />
       </section>
     </div>
   );

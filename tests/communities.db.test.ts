@@ -21,10 +21,13 @@ import {
   joinInterestCommunity,
   leaveInterestCommunity,
   listCommunityApplications,
+  moderatesAnything,
+  moderatedCommunityIds,
   redeemCommunityInvite,
   setCommunityModerator,
 } from "@/lib/communities";
-import { listFeed, loadPost } from "@/lib/community";
+import { createReport, listFeed, loadCircle, loadPost, resolveReport } from "@/lib/community";
+import { listNotifications, markAllRead, openNotification, unreadCount } from "@/lib/notifications";
 import { createInvite, decideApplication, ensureProfile, redeemInvite, submitApplication } from "@/lib/membership";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -239,13 +242,34 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect(await communitiesOf(applicant)).toEqual(["lesbian"]);
     const [row] = await db.select().from(communityApplication).where(eq(communityApplication.id, app.id));
     expect(row).toMatchObject({ status: "approved", answer: null, reviewerId: modLes });
+
+    // The applicant gets a neutral notification that opens the community page; only they can open it.
+    const [n] = await listNotifications(db, applicant);
+    expect(n).toMatchObject({ kind: "community-application", outcome: "approved", href: "/communities/lesbian" });
+    expect(await unreadCount(db, applicant)).toBe(1);
+    expect(await openNotification(db, modLes, n.id)).toBeNull();
+    expect(await openNotification(db, applicant, n.id)).toBe("/communities/lesbian");
+    expect(await unreadCount(db, applicant)).toBe(0);
+    await markAllRead(db, applicant);
+    expect(await listNotifications(db, modLes)).toEqual([]);
   });
 
   it("asking to join a second LGBTQ community is a switch: approval leaves the old one", async () => {
     const m = await member();
     await join(m, "gay");
     const a = await actor(m);
+    // They must confirm they understand the switch leaves their current community.
     expect(await applyToCommunity(db, a, { communityId: ids.bi, answer: "I've realised I'm bi, not gay." })).toEqual({
+      ok: false,
+      error: "confirm-leave",
+    });
+    expect(
+      await applyToCommunity(db, a, {
+        communityId: ids.bi,
+        answer: "I've realised I'm bi, not gay.",
+        confirmLeave: true,
+      }),
+    ).toEqual({
       ok: true,
     });
     expect(
@@ -334,6 +358,49 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect(await communitiesOf(u)).toEqual(["trans"]);
     const [after] = await db.select().from(application).where(eq(application.id, app.id));
     expect(after).toMatchObject({ answers: null, communityIds: null });
+  });
+
+  it("moderators (who need two-step verification) only reach their own community's queues", async () => {
+    const plain = await member();
+    await join(plain, "gay");
+    expect(await moderatesAnything(db, plain)).toBe(false);
+    const modGay = await member();
+    await join(modGay, "gay", "moderator");
+    expect(await moderatesAnything(db, modGay)).toBe(true);
+    expect(await moderatedCommunityIds(db, modGay)).toEqual([ids.gay]);
+    // A circle moderator alone also counts.
+    const circleMod = await member();
+    await db
+      .insert(circleMember)
+      .values({ circleId: topics.bi, userId: circleMod, status: "active", role: "moderator" });
+    expect(await moderatesAnything(db, circleMod)).toBe(true);
+
+    // A report in the lesbian topic is out of reach for the gay moderator.
+    const author = await member();
+    await join(author, "lesbian");
+    const reporter = await member();
+    await join(reporter, "lesbian");
+    const postId = randomUUID();
+    await db
+      .insert(post)
+      .values({ id: postId, circleId: topics.lesbian, authorId: author, title: "Hi", body: "Hello there" });
+    expect(
+      await createReport(db, await actor(reporter), { targetType: "post", targetId: postId, reason: "harassment" }),
+    ).toEqual({ ok: true });
+    const [{ id: reportId }] = await db.execute<{ id: string }>(sql`select id from report limit 1`);
+    const lesTopic = await loadCircle(db, await actor(modGay), { id: topics.lesbian });
+    expect(lesTopic?.access.isModerator ?? false).toBe(false);
+    expect(await resolveReport(db, await actor(modGay), { reportId, decision: "upheld" })).toEqual({
+      ok: false,
+      error: "forbidden",
+    });
+    const modLes = await member();
+    await join(modLes, "lesbian", "moderator");
+    await db
+      .update(circleMember)
+      .set({ role: "moderator" })
+      .where(and(eq(circleMember.circleId, topics.lesbian), eq(circleMember.userId, modLes)));
+    expect(await resolveReport(db, await actor(modLes), { reportId, decision: "dismissed" })).toEqual({ ok: true });
   });
 
   it("moderators are only shown to members; only admins appoint them", async () => {

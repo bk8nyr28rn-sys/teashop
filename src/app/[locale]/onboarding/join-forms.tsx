@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { FlagMark } from "@/components/flag";
 import { ui } from "@/components/ui";
 import { ANSWER_MAX, ANSWER_MIN, APPLICATION_QUESTIONS } from "@/lib/application-questions";
 import { siteConfig } from "@/config/site";
@@ -74,7 +75,14 @@ export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T;
   );
 }
 
-export type CommunityChoice = { id: string; kind: "identity" | "interest"; name: string; description: string };
+export type CommunityChoice = {
+  id: string;
+  kind: "identity" | "interest";
+  name: string;
+  description: string;
+  /** Flag to show, or null (no flag, or neutral appearance on this device). */
+  flag: string | null;
+};
 
 /** Exactly one LGBTQ (identity) community. Interest communities are joined freely after approval. */
 function CommunityPicker({ t, communities, values }: { t: T; communities: CommunityChoice[]; values: Values }) {
@@ -94,6 +102,7 @@ function CommunityPicker({ t, communities, values }: { t: T; communities: Commun
               defaultChecked={values?.identity === c.id}
               className="mt-1"
             />
+            {c.flag && <FlagMark slug={c.flag} size="sm" />}
             <span>
               <span className="font-medium">{c.name}</span> <span className="text-muted">{c.description}</span>
             </span>

@@ -8,7 +8,14 @@
     "comingSoon": "Coming soon",
     "notFoundTitle": "Page not found",
     "notFoundBody": "It may have been closed or removed, or you don't have access to it.",
-    "backHome": "Back to Home"
+    "backHome": "Back to Home",
+    "modGate": {
+      "title": "Two-step verification first",
+      "setup": "As a moderator you can read application answers and reports. To protect the people who wrote them, turn on two-step verification before you see them.",
+      "verify": "Confirm it's you before you see applications and reports.",
+      "setupCta": "Turn on two-step verification",
+      "verifyCta": "Verify"
+    }
   },
   "nav": {
     "home": "Home",
@@ -275,8 +282,8 @@
   },
   "security": {
     "title": "Two-factor authentication",
-    "intro": "Staff accounts (admins and responders) must use an authenticator app. Until you verify, you only have regular member access.",
-    "notStaff": "Two-factor authentication is currently required for staff accounts only.",
+    "intro": "Admins, responders and moderators must use an authenticator app. Moderators read applications and reports, so they need the second step too.",
+    "notStaff": "Two-step verification is required only for staff and moderators for now.",
     "setupTitle": "Set up your authenticator",
     "setupSteps": "Scan the QR code with an authenticator app (for example 1Password, Google Authenticator or Authy), then enter the 6-digit code it shows.",
     "manualKey": "Can't scan? Enter this key manually:",
@@ -765,7 +772,8 @@
       "self-review": "You can't review your own application.",
       "identity-taken": "You're already in an LGBTQ community — ask to switch from its page instead.",
       "identity-pending": "Wait for your other LGBTQ community application first.",
-      "not-identity": "Interest communities don't need an application — just join."
+      "not-identity": "Interest communities don't need an application — just join.",
+      "confirm-leave": "Please confirm you understand you'll leave your current community."
     },
     "identityRule": "LGBTQ communities (lesbian, gay, bi, trans, queer) are one per person; interest communities are free to join, as many as you like.",
     "identityTaken": "You're in {name}. LGBTQ communities are one per person — you can ask to switch. If it's approved you move here and leave {name}.",
@@ -799,7 +807,9 @@
       "invalid-description": "Descriptions are 4–200 characters.",
       "invalid-reason": "Please explain in 10–1000 characters.",
       "not-interest": "LGBTQ communities can't be closed."
-    }
+    },
+    "confirmLeave": "I understand: if approved I'll leave “{name}” and won't see its topics and posts any more.",
+    "switchSubmit": "Ask to switch (leaves {name})"
   },
   "announcements": {
     "title": "Announcements",
@@ -808,5 +818,33 @@
     "empty": "No announcements right now.",
     "pinned": "Pinned",
     "new": "New"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Short notes that something happened — open one to see the details. Nothing is emailed or shown on your lock screen.",
+    "empty": "No notifications yet.",
+    "markAll": "Mark all as read",
+    "unread": "New",
+    "fallback": "There's an update.",
+    "text": {
+      "application.approved": "Your application was approved — welcome!",
+      "community-application.approved": "Your community application was approved.",
+      "community-application.rejected": "Your community application wasn't approved.",
+      "proposal.approved": "Your proposed interest community was approved — you're its moderator.",
+      "proposal.rejected": "Your proposed interest community wasn't approved.",
+      "responder-application.approved": "Your responder application was approved. Set up two-step verification first, then payouts.",
+      "responder-application.rejected": "Your responder application wasn't approved this time.",
+      "question.answered": "Your question has an answer.",
+      "question.expired": "Your question wasn't answered in time. The hold on your card was released — you weren't charged.",
+      "dispute.refunded": "Your review request is decided: fully refunded.",
+      "dispute.partial": "Your review request is decided: partly refunded.",
+      "dispute.rejected": "Your review request is decided: no refund this time."
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "flags": "Community flags",
+    "neutral": "Neutral",
+    "hint": "Neutral hides flags and community colours — handy in public. Applies to this device only."
   }
 }

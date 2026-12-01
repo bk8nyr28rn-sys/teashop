@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
 import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
-import { requireArea } from "@/lib/dal";
+import { moderationLock, requireArea } from "@/lib/dal";
+import { flagFor } from "@/lib/appearance-server";
+import { FlagTheme } from "@/components/flag-theme";
 import {
   COMMUNITY_ANSWER_MAX,
   COMMUNITY_ANSWER_MIN,
@@ -17,6 +19,7 @@ import { can } from "@/lib/permissions";
 import { Avatar } from "@/components/avatar";
 import { Handle } from "@/components/handle";
 import { Icon } from "@/components/icons";
+import { ModGate } from "@/components/mod-gate";
 import { PostCard } from "@/components/post-card";
 import { ui } from "@/components/ui";
 import { decideCommunityAppAction, joinInterestAction, leaveInterestAction } from "../actions";
@@ -42,9 +45,11 @@ async function CommunityView({ params }: Pick<Props, "params">) {
   const { community: c } = view;
   const t = dict.communities;
   const name = c.name[locale] ?? c.name.en;
+  const flag = await flagFor(c.slug);
 
   const header = (
-    <header className="space-y-2">
+    <header className="flag-head space-y-2" data-testid="community-head">
+      {flag && <FlagTheme slug={flag} />}
       <Link href={`/${locale}/circles`} className="text-sm text-muted hover:text-ink">
         ← {t.back}
       </Link>
@@ -94,7 +99,7 @@ async function CommunityView({ params }: Pick<Props, "params">) {
                 locale={locale}
                 communityId={c.id}
                 t={t}
-                isSwitch={!!conflict}
+                leaving={conflict ? conflictName : null}
                 hint={format(t.applyHint, { min: COMMUNITY_ANSWER_MIN, max: COMMUNITY_ANSWER_MAX })}
               />
             </>
@@ -107,10 +112,12 @@ async function CommunityView({ params }: Pick<Props, "params">) {
     );
   }
 
+  const lock = view.isModerator ? moderationLock(viewer) : null;
   const [topics, posts, applications] = await Promise.all([
     listCommunityCircles(db, c.id),
     listCommunityPosts(db, c.id),
-    view.isModerator ? listCommunityApplications(db, { communityIds: [c.id] }) : Promise.resolve([]),
+    // Moderators see applications only after two-step verification in this session.
+    view.isModerator && !lock ? listCommunityApplications(db, { communityIds: [c.id] }) : Promise.resolve([]),
   ]);
   const canInvite = viewer.profile.role === "admin" || (!!view.role && can(viewer.profile, "createInvite"));
   const dt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
@@ -134,7 +141,10 @@ async function CommunityView({ params }: Pick<Props, "params">) {
         {format(t.membersOnly, { name })}
       </p>
 
-      {view.isModerator && (
+      {view.isModerator && lock && (
+        <ModGate lock={lock} locale={locale} next={`/${locale}/communities/${c.slug}`} t={dict.common.modGate} />
+      )}
+      {view.isModerator && !lock && (
         <section className="space-y-3" data-testid="community-review">
           <h2 className={ui.h2}>{t.reviewTitle}</h2>
           {applications.length === 0 ? (

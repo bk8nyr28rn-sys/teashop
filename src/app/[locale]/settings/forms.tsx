@@ -102,8 +102,8 @@ export function ConfirmSetupForm({ locale, t, next }: { locale: string; t: Secur
   );
 }
 
-export function VerifyForm({ locale, t }: { locale: string; t: SecurityT }) {
-  const [state, action, pending] = useActionState(verifyMfaAction.bind(null, locale), undefined);
+export function VerifyForm({ locale, t, next }: { locale: string; t: SecurityT; next: string | null }) {
+  const [state, action, pending] = useActionState(verifyMfaAction.bind(null, locale, next), undefined);
   return (
     <form action={action} className="space-y-3">
       <CodeInput t={t} />

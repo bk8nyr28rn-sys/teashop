@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { isUniqueViolation } from "./db-errors";
 import { normalizeInviteCode } from "./invite-code";
+import { notify } from "./notifications";
 import { canEnterMemberArea, type Viewer } from "./permissions";
 
 /**
@@ -44,7 +45,8 @@ export type CommunityError =
   | "identity-pending"
   | "invalid-answer"
   | "invalid-invite"
-  | "self-review";
+  | "self-review"
+  | "confirm-leave";
 
 type Fail = { ok: false; error: CommunityError };
 export type CommunityResult<T = object> = ({ ok: true } & T) | Fail;
@@ -314,7 +316,7 @@ export async function consumeInvite(tx: Tx, code: string, redeemerId: string) {
 export async function applyToCommunity(
   db: Db,
   actor: Actor,
-  input: { communityId: string; answer: string },
+  input: { communityId: string; answer: string; confirmLeave?: boolean },
 ): Promise<CommunityResult> {
   if (!canEnterMemberArea(actor.profile)) return fail("forbidden");
   const answer = input.answer.trim();
@@ -328,6 +330,8 @@ export async function applyToCommunity(
     const o = await identityOf(db, actor.userId);
     if (o.pending && o.pending !== c.id) return fail("identity-pending");
     switchFromId = o.member;
+    // A switch leaves the current LGBTQ community on approval: they must say they understand.
+    if (switchFromId && !input.confirmLeave) return fail("confirm-leave");
   }
   try {
     await db.insert(communityApplication).values({
@@ -371,6 +375,16 @@ export async function decideCommunityApplication(
         if (app.switchFromId) await leaveCommunityTx(tx, app.switchFromId, app.userId);
         await joinCommunityTx(tx, { communityId: app.communityId, userId: app.userId });
       }
+      const [target] = await tx
+        .select({ slug: community.slug })
+        .from(community)
+        .where(eq(community.id, app.communityId));
+      await notify(tx, {
+        userId: app.userId,
+        kind: "community-application",
+        outcome: input.decision,
+        href: `/communities/${target?.slug ?? ""}`,
+      });
       await audit(tx, actor.userId, `community.application-${input.decision}`, app.communityId, {
         applicationId: app.id,
         switchFromId: app.switchFromId,
@@ -413,6 +427,32 @@ export async function listCommunityApplications(db: Db, scope: { communityIds: s
 }
 
 /** Communities this person moderates. */
+/** A community's slug (for links and its flag), or null. */
+export async function communitySlug(db: Db, communityId: string | null): Promise<string | null> {
+  if (!communityId) return null;
+  const [row] = await db.select({ slug: community.slug }).from(community).where(eq(community.id, communityId));
+  return row?.slug ?? null;
+}
+
+/**
+ * Whether the person moderates any community or circle. Moderators read
+ * applications and reports, so they need the same second factor as staff.
+ */
+export async function moderatesAnything(db: Db, userId: string): Promise<boolean> {
+  const [inCommunity] = await db
+    .select({ one: sql<number>`1` })
+    .from(communityMember)
+    .where(and(eq(communityMember.userId, userId), eq(communityMember.role, "moderator")))
+    .limit(1);
+  if (inCommunity) return true;
+  const [inCircle] = await db
+    .select({ one: sql<number>`1` })
+    .from(circleMember)
+    .where(and(eq(circleMember.userId, userId), eq(circleMember.role, "moderator"), eq(circleMember.status, "active")))
+    .limit(1);
+  return !!inCircle;
+}
+
 export async function moderatedCommunityIds(db: Db, userId: string): Promise<string[]> {
   const rows = await db
     .select({ id: communityMember.communityId })

@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { joinCommunityTx } from "./communities";
 import { isUniqueViolation } from "./db-errors";
+import { notify } from "./notifications";
 import { can, canEnterMemberArea, type Viewer } from "./permissions";
 
 /**
@@ -216,6 +217,12 @@ export async function decideProposal(
         decidedAt: new Date(),
       })
       .where(eq(communityProposal.id, p.id));
+    await notify(tx, {
+      userId: p.userId,
+      kind: "proposal",
+      outcome: input.decision,
+      href: created ? `/communities/${created.slug}` : "/circles",
+    });
     await audit(tx, actor.userId, `community.proposal-${input.decision}`, created?.id ?? p.id);
     return { ok: true as const, slug: created?.slug };
   });

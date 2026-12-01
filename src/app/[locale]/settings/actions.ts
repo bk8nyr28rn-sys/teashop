@@ -8,6 +8,7 @@ import { deleteAccount, signOutOtherSessions } from "@/lib/accounts";
 import { getAuth } from "@/lib/auth";
 import { getViewer, isFreshSession } from "@/lib/dal";
 import { confirmSetup, verifyStepUp, type MfaError } from "@/lib/mfa";
+import { safeNext } from "@/lib/safe-next";
 
 async function viewerOrSignIn(locale: string) {
   if (!hasLocale(locale)) throw new Error("Unsupported locale");
@@ -74,7 +75,18 @@ export async function confirmMfaSetupAction(locale: string, _prev: MfaFormState,
   return res.ok ? { backupCodes: res.backupCodes } : { error: res.error };
 }
 
-export async function verifyMfaAction(locale: string, _prev: MfaFormState, fd: FormData): Promise<MfaFormState> {
+/** Where to go once verified: the page that asked for it, or the person's own workspace. */
+function afterVerify(locale: string, viewer: Awaited<ReturnType<typeof viewerOrSignIn>>, next: string | null) {
+  const home = viewer.realRole === "admin" ? "admin" : viewer.realRole === "responder" ? "responder" : "circles";
+  return safeNext(locale, next) ?? `/${locale}/${home}`;
+}
+
+export async function verifyMfaAction(
+  locale: string,
+  next: string | null,
+  _prev: MfaFormState,
+  fd: FormData,
+): Promise<MfaFormState> {
   const viewer = await viewerOrSignIn(locale);
   if (!isStaff(viewer)) redirect(`/${locale}/settings`);
   const res = await verifyStepUp(getDb(), {
@@ -83,5 +95,5 @@ export async function verifyMfaAction(locale: string, _prev: MfaFormState, fd: F
     code: String(fd.get("code") ?? ""),
   });
   if (!res.ok) return { error: res.error };
-  redirect(`/${locale}/${viewer.realRole === "admin" ? "admin" : "responder"}`);
+  redirect(afterVerify(locale, viewer, next));
 }

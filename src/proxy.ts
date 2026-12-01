@@ -17,6 +17,7 @@ const PROTECTED = [
   "circles",
   "communities",
   "announcements",
+  "notifications",
   "me",
   "ask",
   "questions",

@@ -4,11 +4,14 @@ import { getDb } from "@/db";
 import { siteConfig } from "@/config/site";
 import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireViewer } from "@/lib/dal";
+import { safeNext } from "@/lib/safe-next";
 import { backupCodesLeft, beginSetup } from "@/lib/mfa";
 import { ui } from "@/components/ui";
 import { ConfirmSetupForm, VerifyForm } from "../forms";
 
-export default async function SecurityPage() {
+type Props = PageProps<"/[locale]/settings/security">;
+
+export default async function SecurityPage({ searchParams }: Props) {
   const dict = await getDictionary();
   return (
     <div className="space-y-6">
@@ -17,17 +20,19 @@ export default async function SecurityPage() {
         <p className={ui.muted}>{dict.security.intro}</p>
       </header>
       <Suspense fallback={<p className={ui.muted}>{dict.common.loading}</p>}>
-        <Security />
+        <Security searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Security() {
-  const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
+async function Security({ searchParams }: Pick<Props, "searchParams">) {
+  const [locale, dict, sp] = await Promise.all([getLocale(), getDictionary(), searchParams]);
   const viewer = await requireViewer(locale);
   const t = dict.security;
-  const next = `/${locale}/${viewer.realRole === "admin" ? "admin" : "responder"}`;
+  const asked = safeNext(locale, sp.next);
+  const home = viewer.realRole === "admin" ? "admin" : viewer.realRole === "responder" ? "responder" : "circles";
+  const next = asked ?? `/${locale}/${home}`;
 
   if (viewer.staffMfa === null) return <p className={ui.card}>{t.notStaff}</p>;
 
@@ -46,7 +51,7 @@ async function Security() {
       <section className={`${ui.card} space-y-3`}>
         <h2 className={ui.h2}>{t.verifyTitle}</h2>
         <p className={ui.muted}>{t.verifyBody}</p>
-        <VerifyForm locale={locale} t={t} />
+        <VerifyForm locale={locale} t={t} next={asked} />
         <p className="text-xs text-muted">{t.lostDevice}</p>
       </section>
     );

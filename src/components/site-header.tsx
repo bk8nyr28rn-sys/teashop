@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { hasLocale } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
+import { getDb } from "@/db";
 import { getViewer } from "@/lib/dal";
+import { unreadCount } from "@/lib/notifications";
+import { Icon } from "./icons";
 import { canEnterMemberArea } from "@/lib/permissions";
 import { LocaleCookieSync, LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
@@ -22,6 +25,7 @@ export async function SiteHeader() {
       ]
     : [];
   const needsMfa = viewer?.staffMfa === "setup" || viewer?.staffMfa === "verify";
+  const unread = member && viewer ? await unreadCount(getDb(), viewer.userId) : 0;
   const savedLocale = viewer?.profile.locale;
 
   return (
@@ -36,6 +40,21 @@ export async function SiteHeader() {
             {needsMfa && (
               <Link className={ui.badgeDanger} href={`/${locale}/settings/security`}>
                 {viewer.staffMfa === "setup" ? dict.nav.mfaSetup : dict.nav.mfaVerify}
+              </Link>
+            )}
+            {member && (
+              <Link
+                href={`/${locale}/notifications`}
+                className="relative inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+                aria-label={unread ? `${dict.notifications.title} (${unread})` : dict.notifications.title}
+                data-testid="notification-bell"
+              >
+                <Icon name="bell" className="size-5" />
+                {unread > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] leading-4 font-semibold text-white">
+                    {unread > 9 ? "9+" : unread}
+                  </span>
+                )}
               </Link>
             )}
             <LocaleSwitcher current={locale} label={dict.common.language} signedIn={!!viewer} />

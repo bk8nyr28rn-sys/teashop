@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import { auditLog, profile, qaSettings, question, responderProfile, type QaSettings, type Question } from "@/db/schema";
 import { platformFee, qaConfig } from "@/config/qa";
 import { hasCrisisLanguage } from "./crisis";
+import { notify } from "./notifications";
 import { PaymentError, type PaymentProvider } from "./payments/types";
 import { canEnterMemberArea, type Viewer } from "./permissions";
 
@@ -323,6 +324,8 @@ export async function answerQuestion(
       .update(question)
       .set({ status: "answered", answer, answeredAt: now, closedAt: now })
       .where(eq(question.id, q.id));
+    if (q.askerId)
+      await notify(tx, { userId: q.askerId, kind: "question", outcome: "answered", href: `/questions/${q.id}` });
     return { ok: true } as const;
   });
 }
@@ -352,6 +355,7 @@ export async function expireOverdue(db: Db, provider: PaymentProvider, now = new
   const overdue = await db
     .select({
       id: question.id,
+      askerId: question.askerId,
       paymentRef: question.paymentRef,
       responderId: question.responderId,
       authorizedAt: question.authorizedAt,
@@ -377,6 +381,9 @@ export async function expireOverdue(db: Db, provider: PaymentProvider, now = new
         .where(and(eq(question.id, q.id), eq(question.status, "open")))
         .returning({ id: question.id });
       expired += rows.length;
+      // The hold was released, nothing charged: tell the asker so they aren't left wondering.
+      if (rows.length && q.askerId)
+        await notify(db, { userId: q.askerId, kind: "question", outcome: "expired", href: `/questions/${q.id}` });
       if (rows.length && reason === "deadline" && q.responderId) missedBy.add(q.responderId);
     } catch (e) {
       console.error("[qa] failed to expire", q.id, e);
@@ -561,6 +568,13 @@ export async function resolveDispute(
       targetId: q.id,
       meta: { refundCents, ...(input.note?.trim() ? { note: input.note.trim().slice(0, 500) } : {}) },
     });
+    if (q.askerId)
+      await notify(tx, {
+        userId: q.askerId,
+        kind: "dispute",
+        outcome: refundCents === 0 ? "rejected" : refunded === q.priceCents ? "refunded" : "partial",
+        href: `/questions/${q.id}`,
+      });
     return { ok: true } as const;
   });
 }

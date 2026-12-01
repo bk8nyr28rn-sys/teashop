@@ -5,6 +5,7 @@ import { siteConfig } from "@/config/site";
 import { htmlLang, locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import Link from "next/link";
+import { AppearanceSync } from "@/components/appearance-switch";
 import { SiteHeader } from "@/components/site-header";
 import { Icon } from "@/components/icons";
 import { TranslationGuard } from "@/components/translation-guard";
@@ -37,6 +38,7 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
     <html lang={htmlLang(locale)} className="h-full">
       <body className="flex min-h-full flex-col">
         <TranslationGuard />
+        <AppearanceSync />
         <Suspense fallback={<div className="h-14 border-b border-line/70" />}>
           <SiteHeader />
         </Suspense>

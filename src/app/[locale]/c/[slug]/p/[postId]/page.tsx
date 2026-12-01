@@ -6,6 +6,9 @@ import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { listComments, loadPost } from "@/lib/community";
 import { ui } from "@/components/ui";
+import { flagFor } from "@/lib/appearance-server";
+import { communitySlug } from "@/lib/communities";
+import { FlagTheme } from "@/components/flag-theme";
 import { Avatar } from "@/components/avatar";
 import { deleteOwnAction, moderatorRemoveAction } from "../../../actions";
 import { CommentForm, ReportForm } from "../../../forms";
@@ -34,13 +37,15 @@ async function PostView({ params }: Pick<Props, "params">) {
   if (!loaded || loaded.circle.slug !== slug) notFound();
   const { post: p, circle: c, access, authorHandle } = loaded;
   const t = dict.post;
-  const comments = await listComments(db, p.id, true);
+  const [comments, parentSlug] = await Promise.all([listComments(db, p.id, true), communitySlug(db, c.communityId)]);
+  const flag = await flagFor(parentSlug);
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const mine = p.authorId === viewer.userId;
   const postLang = ugc(p.title, p.body);
 
   return (
     <div className="space-y-6">
+      {flag && <FlagTheme slug={flag} />}
       <Link href={`/${locale}/c/${c.slug}`} className={small}>
         ← {format(t.back, { circle: c.name[locale] ?? c.name.en })}
       </Link>
