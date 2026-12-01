@@ -137,11 +137,14 @@ export type LocalizedText = { en: string; zh?: string };
 /* ------------------------------------------------------------------ */
 
 /**
- * identity – the LGBTQ letters (lesbian, gay, bi, trans, queer): one per person,
- *            joined by invite code or reviewed application (enforced by an index)
+ * identity – sexual orientation (lesbian, gay, bi, queer & questioning): one per
+ *            person, joined by invite code or reviewed application (enforced by an index)
+ * gender   – gender identity (trans & non-binary): joined the same protected way,
+ *            but on its own axis — a bi trans woman belongs in both, and a straight
+ *            trans person may join only this one
  * interest – hobbies (books, sport, games…): join and leave freely, any number
  */
-export const communityKindEnum = pgEnum("community_kind", ["identity", "interest"]);
+export const communityKindEnum = pgEnum("community_kind", ["identity", "gender", "interest"]);
 
 export const community = pgTable("community", {
   id: text("id").primaryKey(),
@@ -389,6 +392,7 @@ export const reportReasonEnum = pgEnum("report_reason", [
   "harassment",
   "hate",
   "outing", // revealing someone's identity, doxxing, sharing screenshots
+  "misgendering", // deliberately using the wrong gender, pronouns or a former name
   "sexual",
   "spam",
   "self_harm",

@@ -407,7 +407,16 @@ export async function moderatorRemove(db: Db, actor: Actor, target: ReportTarget
 
 /* ------------------------------- Reports -------------------------------- */
 
-export const REPORT_REASONS: ReportReason[] = ["harassment", "hate", "outing", "sexual", "spam", "self_harm", "other"];
+export const REPORT_REASONS: ReportReason[] = [
+  "harassment",
+  "hate",
+  "outing",
+  "misgendering",
+  "sexual",
+  "spam",
+  "self_harm",
+  "other",
+];
 
 export async function createReport(
   db: Db,

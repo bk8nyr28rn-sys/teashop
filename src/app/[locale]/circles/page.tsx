@@ -47,7 +47,8 @@ async function Overview() {
   ]);
   const proposal = await latestProposal(db, userId);
   const mine = communities.filter((c) => c.role);
-  const identityOthers = communities.filter((c) => !c.role && c.kind === "identity");
+  // LGBTQ communities: the four orientation ones (one each) and trans & non-binary (in addition).
+  const identityOthers = communities.filter((c) => !c.role && (c.kind === "identity" || c.kind === "gender"));
   const interestOthers = communities.filter((c) => !c.role && c.kind === "interest");
   const identityTaken = communities.some((c) => c.kind === "identity" && (c.role || c.pending));
   // Flags on LGBTQ community cards, unless this device uses the neutral appearance.
@@ -61,7 +62,7 @@ async function Overview() {
         ? [t.pending, ui.badgeAccent]
         : c.kind === "interest"
           ? [t.join, ui.badgeAccent]
-          : identityTaken
+          : c.kind === "identity" && identityTaken
             ? [t.oneOnly, ui.badge]
             : [t.apply, ui.badge];
     return (
@@ -77,7 +78,7 @@ async function Overview() {
               {name(c)}
             </h3>
             <span className={`${badge[1]} inline-flex items-center gap-1`}>
-              {!c.role && c.kind === "identity" && <Icon name="lock" className="size-3" />}
+              {!c.role && c.kind !== "interest" && <Icon name="lock" className="size-3" />}
               {badge[0]}
             </span>
           </div>

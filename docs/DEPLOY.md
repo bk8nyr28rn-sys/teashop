@@ -82,7 +82,7 @@ Migrations create all tables and the starter circles (once — later edits by ad
 
 ## 9. Invite testers
 
-Home → _Invite someone_ → pick the community → _Create invite code_ (single-use, valid 7 days). Each code opens exactly one LGBTQ community (lesbian, gay, bi+, trans, queer — one per person), and the tester lands straight in it. Interest communities (books, sport…) need no code. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
+Home → _Invite someone_ → pick the community → _Create invite code_ (single-use, valid 7 days). Each code opens exactly one LGBTQ community, and the tester lands straight in it. Orientation communities (lesbian, gay, bi+, queer) are one per person; the trans & non-binary community can be joined in addition. Interest communities (books, sport…) need no code. Send each code privately (not in a group chat). Testers sign in with their email and paste the code.
 
 Once a community has a few trusted members, make one of them its moderator in _Admin → Communities_ so they can review applications to it. Tell them they'll need an authenticator app (1Password, Google Authenticator, Authy…): moderators must set up two-step verification before they can see applications or reports. The same page is where members' proposals for new interest communities arrive, and where you create, rename or close interest communities.
 

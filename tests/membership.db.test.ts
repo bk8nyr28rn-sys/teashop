@@ -17,7 +17,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
   let close: () => Promise<void>;
   /** Invite codes belong to a community; the inviters below are members of "trans". */
   let trans: string;
-  const addTo = (userId: string) => db.insert(communityMember).values({ communityId: trans, userId, kind: "identity" });
+  const addTo = (userId: string) => db.insert(communityMember).values({ communityId: trans, userId, kind: "gender" });
 
   beforeAll(async () => {
     const conn = createDb(url!);

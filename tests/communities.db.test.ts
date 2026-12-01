@@ -104,13 +104,9 @@ describe.skipIf(!url)("communities (postgres)", () => {
       .select({ slug: community.slug, kind: community.kind })
       .from(community)
       .orderBy(community.sortOrder);
-    expect(rows.filter((r) => r.kind === "identity").map((r) => r.slug)).toEqual([
-      "lesbian",
-      "gay",
-      "bi",
-      "trans",
-      "queer",
-    ]);
+    expect(rows.filter((r) => r.kind === "identity").map((r) => r.slug)).toEqual(["lesbian", "gay", "bi", "queer"]);
+    // Gender identity is its own axis: trans & non-binary sits beside the orientation communities.
+    expect(rows.filter((r) => r.kind === "gender").map((r) => r.slug)).toEqual(["trans"]);
     expect(
       rows
         .filter((r) => r.kind === "interest")
@@ -180,7 +176,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
     const m = await member();
     await join(m, "gay");
     const a = await actor(m);
-    for (const slug of ["lesbian", "trans", "queer"]) {
+    for (const slug of ["lesbian", "queer"]) {
       expect(await redeemCommunityInvite(db, a, await code(slug))).toEqual({ ok: false, error: "identity-taken" });
     }
     expect(await redeemCommunityInvite(db, a, await code("gay"))).toEqual({ ok: false, error: "already-member" });
@@ -195,10 +191,13 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect(await leaveInterestCommunity(db, a, ids.books)).toEqual({ ok: true });
     expect(await leaveInterestCommunity(db, a, ids.gay)).toEqual({ ok: false, error: "forbidden" });
     expect(await communitiesOf(m)).toEqual(["games", "gay"]);
-    // The database enforces the LGBTQ rule too.
+    // The database enforces the one-orientation rule too.
     await expect(
-      db.insert(communityMember).values({ communityId: ids.trans, userId: m, kind: "identity" }),
+      db.insert(communityMember).values({ communityId: ids.lesbian, userId: m, kind: "identity" }),
     ).rejects.toThrow();
+    // …but trans & non-binary is joined in addition (still by code or review, never freely).
+    expect(await redeemCommunityInvite(db, a, await code("trans"))).toMatchObject({ ok: true, slug: "trans" });
+    expect(await communitiesOf(m)).toEqual(["games", "gay", "trans"]);
   });
 
   it("applications are decided by that community's moderators or admins; answers are deleted", async () => {
@@ -317,7 +316,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect((await listFeed(db, insider)).map((p) => p.id)).toEqual([postId]);
   });
 
-  it("sign-up applications pick exactly one LGBTQ community, joined on approval", async () => {
+  it("sign-up picks one orientation community and/or trans, joined on approval", async () => {
     const u = await newUser({ handle: null });
     expect(
       await submitApplication(db, {
@@ -349,13 +348,35 @@ describe.skipIf(!url)("communities (postgres)", () => {
         handle: "applicant",
         ageConfirmed: true,
         answers,
-        communityIds: [ids.trans],
+        communityIds: [ids.trans, ids.books],
+      }),
+    ).toEqual({ ok: false, error: "invalid-communities" });
+    expect(
+      await submitApplication(db, {
+        userId: u,
+        handle: "applicant",
+        ageConfirmed: true,
+        answers,
+        communityIds: [ids.bi, ids.trans],
       }),
     ).toEqual({ ok: true });
     const admin = await member({ role: "admin", trustLevel: 3 });
     const [app] = await db.select().from(application).where(eq(application.userId, u));
     await decideApplication(db, { applicationId: app.id, reviewerId: admin, decision: "approved" });
-    expect(await communitiesOf(u)).toEqual(["trans"]);
+    // A bi trans woman belongs in both.
+    expect(await communitiesOf(u)).toEqual(["bi", "trans"]);
+
+    // A straight trans person can join with only the trans community.
+    const v = await newUser({ handle: null });
+    expect(
+      await submitApplication(db, {
+        userId: v,
+        handle: "applicant2",
+        ageConfirmed: true,
+        answers,
+        communityIds: [ids.trans],
+      }),
+    ).toEqual({ ok: true });
     const [after] = await db.select().from(application).where(eq(application.id, app.id));
     expect(after).toMatchObject({ answers: null, communityIds: null });
   });
@@ -385,7 +406,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
       .insert(post)
       .values({ id: postId, circleId: topics.lesbian, authorId: author, title: "Hi", body: "Hello there" });
     expect(
-      await createReport(db, await actor(reporter), { targetType: "post", targetId: postId, reason: "harassment" }),
+      await createReport(db, await actor(reporter), { targetType: "post", targetId: postId, reason: "misgendering" }),
     ).toEqual({ ok: true });
     const [{ id: reportId }] = await db.execute<{ id: string }>(sql`select id from report limit 1`);
     const lesTopic = await loadCircle(db, await actor(modGay), { id: topics.lesbian });

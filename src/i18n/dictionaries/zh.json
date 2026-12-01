@@ -95,13 +95,15 @@
       "invalid-invite": "邀请码无效、已用完或已过期。",
       "invalid-answers": "请回答所有问题，并注意字数要求。",
       "not-allowed": "当前无法进行这个操作。",
-      "invalid-communities": "请选择一个 LGBTQ 社区。"
+      "invalid-communities": "请至少选择一个 LGBTQ 社区：一个性取向社区，和/或跨性别社区。"
     },
     "inviteOnlyNote": "目前是内测阶段，暂时只能通过邀请码加入。",
     "communitiesTitle": "你属于哪个 LGBTQ 社区？",
-    "communitiesIntro": "选一个（只能选一个）。只有审核你申请的人能看到你的选择。兴趣社区可以在加入后随意添加。",
+    "communitiesIntro": "性取向社区选一个；如果你是跨性别或非二元，可以另外勾选跨性别社区，只选它也可以。只有审核你申请的人能看到你的选择。兴趣社区可以在加入后随意添加。",
     "inviteNote": "邀请码会直接带你进入它对应的社区。",
-    "identityLegend": "LGBTQ 社区（只能选一个）"
+    "identityLegend": "LGBTQ 社区（只能选一个）",
+    "orientationLabel": "性取向（选一个）",
+    "genderLabel": "性别认同（可以另外勾选）"
   },
   "pending": {
     "title": "谢谢，你的申请正在审核中",
@@ -219,6 +221,7 @@
       "harassment": "骚扰或霸凌",
       "hate": "仇恨或歧视",
       "outing": "曝光他人身份或隐私（出柜、截图等）",
+      "misgendering": "故意称错性别、用旧名或错误的代称",
       "sexual": "不受欢迎的色情内容",
       "spam": "垃圾信息或诈骗",
       "self_harm": "自伤或有人处于危机中",
@@ -766,16 +769,16 @@
       "invalid-answer": "请写 10 到 1000 个字。",
       "invalid-invite": "邀请码无效、已用完或已过期。",
       "self-review": "不能审核自己的申请。",
-      "identity-taken": "你已经在一个 LGBTQ 社区里了，请在该社区页面申请更换。",
+      "identity-taken": "你已经在一个性取向社区里了，请在该社区页面申请更换。",
       "identity-pending": "请先等你的另一个 LGBTQ 社区申请有结果。",
       "not-identity": "兴趣社区不用申请，直接加入就行。",
       "confirm-leave": "请先确认你了解更换后会退出原来的社区。"
     },
     "identityRule": "LGBTQ 社区（女同、男同、双性恋、跨性别、酷儿）每人只能加入一个；兴趣社区可以随意加入多个。",
-    "identityTaken": "你已经在{name}了。LGBTQ 社区每人只能加入一个；你可以申请更换，通过后会移到这里并退出{name}。",
+    "identityTaken": "你已经在{name}了。性取向社区每人只能加入一个；你可以申请更换，通过后会移到这里并退出{name}。",
     "identityPending": "你已经申请了{name}，审核结果出来前不能再申请别的 LGBTQ 社区。",
     "identityTitle": "LGBTQ 社区",
-    "identityBody": "每人只能加入一个。",
+    "identityBody": "性取向社区（女同、男同、双性恋、酷儿）每人一个；跨性别社区可以另外加入。",
     "interestTitle": "兴趣社区",
     "interestBody": "随时加入、随时退出，可以加多个。",
     "join": "加入",

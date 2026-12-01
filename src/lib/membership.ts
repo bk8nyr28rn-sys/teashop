@@ -3,7 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/db";
 import { application, auditLog, community, invite, profile, type ApplicationAnswers } from "@/db/schema";
 import { ANSWER_MAX, ANSWER_MIN, APPLICATION_QUESTIONS } from "./application-questions";
-import { consumeInvite, joinCommunityTx, membershipIn } from "./communities";
+import { consumeInvite, isProtectedKind, joinCommunityTx, membershipIn } from "./communities";
 import { isUniqueViolation } from "./db-errors";
 import { generateInviteCode, normalizeInviteCode } from "./invite-code";
 import { notify } from "./notifications";
@@ -104,14 +104,19 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
 }
 
 /**
- * Sign-up applications pick exactly one identity community (one of the LGBTQ
- * letters). Interest communities are joined freely after approval.
+ * Sign-up applications pick at most one orientation community (L, G, B, Q) and,
+ * optionally, the trans & non-binary community — at least one of the two, so a
+ * straight trans person can join with just that one. Interest communities are
+ * joined freely after approval.
  */
 async function validCommunityChoice(db: Db, ids: string[]): Promise<string[] | null> {
   const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length !== 1) return null;
-  const [row] = await db.select({ kind: community.kind }).from(community).where(eq(community.id, unique[0]));
-  return row?.kind === "identity" ? unique : null;
+  if (unique.length === 0 || unique.length > 2) return null;
+  const rows = await db.select({ kind: community.kind }).from(community).where(inArray(community.id, unique));
+  if (rows.length !== unique.length) return null;
+  const orientation = rows.filter((r) => r.kind === "identity").length;
+  const gender = rows.filter((r) => r.kind === "gender").length;
+  return orientation <= 1 && gender <= 1 && orientation + gender === unique.length ? unique : null;
 }
 
 export async function submitApplication(
@@ -250,7 +255,7 @@ export async function createInvite(
       .from(community)
       .where(eq(community.id, input.communityId));
     // Codes open identity communities only; interest communities are free to join.
-    if (!c || c.kind !== "identity") return { ok: false, error: "not-allowed" };
+    if (!c || !isProtectedKind(c.kind)) return { ok: false, error: "not-allowed" };
     if (!admin && !(await membershipIn(db, c.id, input.inviterId))) return { ok: false, error: "not-allowed" };
   } else if (!admin) {
     return { ok: false, error: "not-allowed" };

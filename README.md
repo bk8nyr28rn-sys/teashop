@@ -62,14 +62,16 @@ sign in (email code) → onboarding ─┬─ invite code ───────�
 
 - **Public square:** circles every approved member can read (Lounge, Questioning, Coming Out Support).
 - **Communities** (`lib/communities.ts`) are members-only spaces with their own topics (circles), moderators and feed. Two kinds:
-  - **LGBTQ (identity):** lesbian, gay, bi+, trans & non-binary, queer & questioning — **one per person**, enforced by a unique index (`community_member_one_identity`). Joined by invite code or a reviewed application; asking for another one is a switch request that leaves the old community on approval.
+  - **LGBTQ, orientation (`identity`):** lesbian, gay, bi+, queer & questioning — **one per person**, enforced by a unique index (`community_member_one_identity`). Asking for another one is a switch request that leaves the old community on approval (the form says which one and needs a confirmation).
+  - **LGBTQ, gender identity (`gender`):** trans & non-binary — its own axis, joined **in addition** to an orientation community (a bi trans woman belongs in both) or on its own (a straight trans person). Same protection as the others.
+  - All LGBTQ communities are joined only by invite code or a reviewed application, and membership stays private.
   - **Interest:** books, sport, gaming, travel, music, film — join and leave with one click, as many as you like. No codes, no review.
 - **Managing communities** (`lib/community-admin.ts`, _Admin → Communities_):
   - Members (trust 1+) can **propose a new interest community** (name, one-line description, reason; one open proposal at a time). Admins can adjust the name and description — adding the other language — before approving. Approval creates the community with a _Chat_ topic and makes the proposer its moderator. The reason is deleted after the decision.
   - Admins can also create interest communities directly, rename or re-describe any community, and **close** an interest community: it disappears and its posts can't be opened, but nothing is deleted and it can be reopened. The five LGBTQ communities can be renamed but not created or closed.
 - Non-members see only a community's name and description; topic links lead to its gate and posts 404.
 - **Invite codes belong to an LGBTQ community.** Redeeming one at sign-up approves the member and puts them straight in; existing members can redeem codes from _Communities_. Members (trust 2+) can only create codes for their own community; codes stop working if the inviter leaves. Community-less codes are admin-only.
-- **Without a code:** the sign-up application picks exactly one LGBTQ community (reviewed by admins); later applications and switches are reviewed by that community's moderators or admins. Answers and the picked community are deleted after the decision.
+- **Without a code:** the sign-up application picks one orientation community and/or the trans community — at least one (reviewed by admins); later applications and switches are reviewed by that community's moderators or admins. Answers and the picked community are deleted after the decision.
 - **Who is in an LGBTQ community is sensitive:** only fellow members, that community's moderators and admins can see it. Moderators' names are shown to members only; admins see counts, not member lists. Community moderators also moderate its topics, so reports there reach them.
 
 ## Announcements

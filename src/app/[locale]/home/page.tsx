@@ -34,7 +34,7 @@ async function Home() {
   ]);
   // Codes open a community the inviter is in; admins may invite to any.
   const invitable = communities
-    .filter((c) => c.kind === "identity" && (c.role || profile.role === "admin"))
+    .filter((c) => c.kind !== "interest" && (c.role || profile.role === "admin"))
     .map((c) => ({ id: c.id, name: c.name[locale] ?? c.name.en }));
   const name = profile.displayName ?? profile.handle ?? "";
 

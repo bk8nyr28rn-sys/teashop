@@ -80,7 +80,14 @@ export async function membershipIn(db: DbOrTx, communityId: string, userId: stri
   return m ?? null;
 }
 
-/** The user's identity community, and any pending identity application. */
+/**
+ * LGBTQ communities (orientation + gender identity) are protected: joined only
+ * by invite code or a reviewed application, and membership stays private.
+ * Only orientation ("identity") communities are limited to one per person.
+ */
+export const isProtectedKind = (kind: string) => kind === "identity" || kind === "gender";
+
+/** The user's orientation community, and any pending application to one. */
 async function identityOf(db: DbOrTx, userId: string) {
   const [member] = await db
     .select({ communityId: communityMember.communityId })
@@ -253,8 +260,8 @@ export async function redeemCommunityInvite(
         .from(invite)
         .innerJoin(community, eq(community.id, invite.communityId))
         .where(eq(invite.code, code));
-      // Codes only exist for identity communities; interest ones are free to join.
-      if (!target || target.kind !== "identity") return fail("invalid-invite");
+      // Codes only exist for LGBTQ communities; interest ones are free to join.
+      if (!target || !isProtectedKind(target.kind)) return fail("invalid-invite");
       if (await membershipIn(tx, target.id, actor.userId)) return fail("already-member");
       if (target.kind === "identity") {
         const o = await identityOf(tx, actor.userId);
@@ -323,7 +330,7 @@ export async function applyToCommunity(
   if (answer.length < COMMUNITY_ANSWER_MIN || answer.length > COMMUNITY_ANSWER_MAX) return fail("invalid-answer");
   const [c] = await db.select().from(community).where(eq(community.id, input.communityId));
   if (!c) return fail("not-found");
-  if (c.kind !== "identity") return fail("not-identity");
+  if (!isProtectedKind(c.kind)) return fail("not-identity");
   if (await membershipIn(db, c.id, actor.userId)) return fail("already-member");
   let switchFromId: string | null = null;
   if (c.kind === "identity") {

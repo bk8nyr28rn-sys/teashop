@@ -55,7 +55,8 @@ export async function submitApplicationAction(
     handle: String(formData.get("handle") ?? ""),
     ageConfirmed: formData.get("ageConfirmed") === "on",
     answers,
-    communityIds: [String(formData.get("identity") ?? "")].filter(Boolean),
+    // One orientation community and/or the trans & non-binary community.
+    communityIds: [String(formData.get("identity") ?? ""), String(formData.get("gender") ?? "")].filter(Boolean),
   });
   if (!result.ok) return { error: result.error, values: echo(formData) };
   redirect(`/${locale}/pending`);

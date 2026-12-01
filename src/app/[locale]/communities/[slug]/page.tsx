@@ -222,7 +222,7 @@ async function CommunityView({ params }: Pick<Props, "params">) {
         </form>
       )}
 
-      {view.role && c.kind === "identity" && (
+      {view.role && c.kind !== "interest" && (
         <section className={`${ui.card} space-y-2`} data-testid="community-invite">
           <h2 className={ui.h2}>{format(t.inviteTitle, { name })}</h2>
           <p className={ui.muted}>{format(t.inviteBody, { name })}</p>

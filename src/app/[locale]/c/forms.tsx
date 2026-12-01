@@ -88,7 +88,16 @@ export function CommentForm(props: { locale: string; postId: string; t: Dictiona
   );
 }
 
-const REASONS: ReportReason[] = ["harassment", "hate", "outing", "sexual", "spam", "self_harm", "other"];
+const REASONS: ReportReason[] = [
+  "harassment",
+  "hate",
+  "outing",
+  "misgendering",
+  "sexual",
+  "spam",
+  "self_harm",
+  "other",
+];
 
 /** Collapsed by default so it doesn't clutter threads; works without extra JS for the toggle. */
 export function ReportForm(props: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { FlagMark } from "@/components/flag";
 import { ui } from "@/components/ui";
@@ -77,37 +77,63 @@ export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T;
 
 export type CommunityChoice = {
   id: string;
-  kind: "identity" | "interest";
+  kind: "identity" | "gender" | "interest";
   name: string;
   description: string;
   /** Flag to show, or null (no flag, or neutral appearance on this device). */
   flag: string | null;
 };
 
-/** Exactly one LGBTQ (identity) community. Interest communities are joined freely after approval. */
+/**
+ * At most one orientation community, plus the trans & non-binary community if it
+ * fits — at least one in total (checked on the server). Interest communities are
+ * joined freely after approval.
+ */
 function CommunityPicker({ t, communities, values }: { t: T; communities: CommunityChoice[]; values: Values }) {
+  const label = (c: CommunityChoice, input: ReactNode) => (
+    <label key={c.id} className="flex items-start gap-2 text-sm">
+      {input}
+      {c.flag && <FlagMark slug={c.flag} size="sm" />}
+      <span>
+        <span className="font-medium">{c.name}</span> <span className="text-muted">{c.description}</span>
+      </span>
+    </label>
+  );
   return (
     <fieldset className="space-y-2" data-testid="community-picker">
       <legend className="font-semibold">{t.communitiesTitle}</legend>
       <p className={ui.muted}>{t.communitiesIntro}</p>
+      <p className="text-sm font-medium">{t.orientationLabel}</p>
       {communities
         .filter((c) => c.kind === "identity")
-        .map((c) => (
-          <label key={c.id} className="flex items-start gap-2 text-sm">
+        .map((c) =>
+          label(
+            c,
             <input
               type="radio"
               name="identity"
               value={c.id}
-              required
               defaultChecked={values?.identity === c.id}
               className="mt-1"
-            />
-            {c.flag && <FlagMark slug={c.flag} size="sm" />}
-            <span>
-              <span className="font-medium">{c.name}</span> <span className="text-muted">{c.description}</span>
-            </span>
-          </label>
-        ))}
+            />,
+          ),
+        )}
+      <p className="pt-2 text-sm font-medium">{t.genderLabel}</p>
+      {communities
+        .filter((c) => c.kind === "gender")
+        .map((c) =>
+          label(
+            c,
+            <input
+              type="checkbox"
+              name="gender"
+              value={c.id}
+              defaultChecked={values?.gender === c.id}
+              className="mt-1"
+              data-testid="gender-choice"
+            />,
+          ),
+        )}
     </fieldset>
   );
 }

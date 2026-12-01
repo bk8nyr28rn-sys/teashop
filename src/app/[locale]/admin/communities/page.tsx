@@ -155,8 +155,8 @@ async function AllCommunities() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="flex flex-wrap items-center gap-2 font-semibold">
                   {name(c.name)}
-                  <span className={c.kind === "identity" ? ui.badgeAccent : ui.badge}>
-                    {c.kind === "identity" ? t.lgbtqBadge : t.interestBadge}
+                  <span className={c.kind !== "interest" ? ui.badgeAccent : ui.badge}>
+                    {c.kind !== "interest" ? t.lgbtqBadge : t.interestBadge}
                   </span>
                   {c.archivedAt && <span className={ui.badge}>{t.closedBadge}</span>}
                 </h3>
