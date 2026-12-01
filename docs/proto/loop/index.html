@@ -357,6 +357,14 @@ INSPIRE.push(
   ['海岸来客', { ...EVERYDAY, earShape: 'fin', skin: '#B1D7C2', splitEyes: true, eyeColor: '#315C78', secondEyeColor: '#AD692D', top: 'jacket', hairBack: 'long', hairColor: '#30525E' }],
   ['星图绘师', { ...EVERYDAY, earShape: 'point', top: 'jacket', topColor: '#465073', trimColor: '#E7BC74', glasses: 'round', hairColor: '#ADB8D3', bottom: 'skirt' }]
 );
+// 世界还是武侠（12-01 定）：现代、奇幻的部件只给玩家自己捏；游戏里电脑随机生成的路人、鬼、NPC 不用。
+// 捏人台再加这类部件，记得加进这里
+const NOT_IN_WORLD = {
+  top: ['hoodie', 'jacket'], head: ['phones'], shoes: ['sneakers'], earShape: ['point', 'fin'],
+  skin: ['#B1D7C2', '#ABBDE7', '#C7ACD8'],
+};
+function worldOpts(k) { return OPT[k].filter(([v]) => !(NOT_IN_WORLD[k] || []).includes(v)); }
+function worldSkins() { return PRESETS.skin.filter(c => !NOT_IN_WORLD.skin.includes(c)); }
 
 // ---------------- 表情：不画死，用五官状态组合 ----------------
 // eye: open（用玩家选的眼睛）| wide | arc | closed | half | cry | star
@@ -1040,10 +1048,11 @@ function balanceAge(day) { const f = (day - 1) / Math.max(1, CFG.lifeDays - 1); 
 function lookOf(o) { return { ...DEFAULT, ...(o || {}), draw: normDraw(o && o.draw) }; }
 function loadLook() { try { const r = localStorage.getItem('wulin-loop-look'); if (r) return validatedLook(JSON.parse(r)); } catch (e) {} return lookOf(EVERYDAY); }
 let ME = loadLook();
+// 电脑随机生成的人只用武侠的部件和正常肤色（NOT_IN_WORLD 在捏人台的画人代码里）
 function randomLook() {
   const o = { ...DEFAULT };
-  for (const k of ['faceShape', 'eyes', 'brows', 'mouth', 'hairFront', 'hairBack', 'top', 'bottom', 'head', 'beard']) o[k] = pick(OPT[k])[0];
-  o.hairColor = pick(PRESETS.hair); o.topColor = pick(PRESETS.cloth); o.skin = pick(PRESETS.skin); o.headColor = pick(PRESETS.accent);
+  for (const k of ['faceShape', 'eyes', 'brows', 'mouth', 'hairFront', 'hairBack', 'top', 'bottom', 'head', 'beard']) o[k] = pick(worldOpts(k))[0];
+  o.hairColor = pick(PRESETS.hair); o.topColor = pick(PRESETS.cloth); o.skin = pick(worldSkins()); o.headColor = pick(PRESETS.accent);
   o.heads = rnd(0.25, 0.7); o.build = rnd(0.2, 0.8); o.weapon = 'none'; o.cape = 'none';
   return lookOf(o);
 }
