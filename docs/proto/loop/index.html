@@ -268,7 +268,7 @@ body:has(#avatar-dialog[open]) { overflow: hidden; }
 </div>
 <div class="sheet" id="sheet" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
-<dialog id="avatar-dialog" aria-label="武林捏人台" data-editor="../../art/creator/index.html?embed=1"></dialog>
+<dialog id="avatar-dialog" aria-label="自由捏人台" data-editor="../../art/creator/index.html?embed=1"></dialog>
 <section id="game-expressions" popover="auto" aria-label="表情栏"><h2>表情</h2><div class="choices"></div></section>
 
 <script>
@@ -288,7 +288,7 @@ function hex2hsl(hex) {
   return { h: Math.round(h), s: Math.round(d ? (d / (1 - Math.abs(2 * l - 1))) * 100 : 0), l: Math.round(l * 100) };
 }
 const PRESETS = {
-  skin: ['#FBE3D3', '#F6D2BA', '#E9B996', '#D29A73', '#A9724D', '#7A4E33'],
+  skin: ['#FBE3D3', '#F6D2BA', '#E9B996', '#D29A73', '#A9724D', '#7A4E33', '#573A31', '#B1D7C2', '#ABBDE7', '#C7ACD8'],
   hair: ['#1F1A22', '#4A3125', '#8A5A36', '#C9A066', '#9AA0B8', '#E6E4DE', '#A33A33', '#3E5C86'],
   cloth: ['#3E6E8E', '#C8402E', '#7FA36B', '#E3A33B', '#E9ECF2', '#2A2D36', '#9B5DA8', '#D97A8E', '#5A3A2E', '#7FC4C9'],
   eye: ['#2B2233', '#5A3A2E', '#3E6E8E', '#7FA36B', '#B8402F', '#9B5DA8', '#C9A066'],
@@ -298,6 +298,7 @@ const PRESETS = {
 
 // ---------------- 部件和参数 ----------------
 const OPT = {
+  earShape: [['classic', '基础'], ['point', '尖耳'], ['fin', '鳍耳']],
   faceShape: [['round', '圆脸'], ['oval', '鹅蛋'], ['square', '方脸'], ['pointed', '尖脸']],
   eyes: [['round', '圆眼'], ['almond', '杏眼'], ['phoenix', '丹凤眼'], ['droopy', '下垂眼'], ['smile', '笑眼'], ['sleepy', '慵懒眼'], ['cat', '猫眼'], ['sparkle', '星星眼']],
   brows: [['sword', '剑眉'], ['willow', '柳叶眉'], ['flat', '平眉'], ['thick', '一字眉'], ['droopy', '八字眉'], ['short', '短眉']],
@@ -309,13 +310,13 @@ const OPT = {
   hairFront: [['qi', '齐刘海'], ['middle', '中分'], ['side', '偏分'], ['messy', '碎发'], ['air', '空气刘海'], ['bare', '无刘海'], ['longside', '长侧刘海'], ['curly', '卷刘海']],
   hairBack: [['highpony', '高马尾'], ['lowpony', '低马尾'], ['long', '长直发'], ['buns', '双髻'], ['topknot', '道髻'], ['short', '短发'], ['twintails', '双马尾'], ['halfup', '半扎发']],
   streak: [['none', '无'], ['left', '左边挑染'], ['right', '右边挑染'], ['tips', '发梢挑染']],
-  top: [['jin', '劲装'], ['changshan', '长衫'], ['duangua', '短褂'], ['daopao', '广袖袍'], ['vest', '背心短打'], ['ru', '上襦'], ['armor', '轻甲'], ['yuanling', '圆领袍']],
+  top: [['hoodie', '连帽衫'], ['jacket', '拉链夹克'], ['jin', '劲装'], ['changshan', '长衫'], ['duangua', '短褂'], ['daopao', '广袖袍'], ['vest', '背心短打'], ['ru', '上襦'], ['armor', '轻甲'], ['yuanling', '圆领袍']],
   sleeve: [['narrow', '窄袖'], ['wide', '广袖']],
   pattern: [['none', '无'], ['cloud', '云纹'], ['check', '格纹'], ['floral', '碎花'], ['dots', '圆点'], ['custom', '手绘花纹']],
   bottom: [['pants', '长裤'], ['wrap', '绑腿裤'], ['skirt', '长裙'], ['pleat', '马面裙']],
-  shoes: [['cloth', '布鞋'], ['boots', '靴子'], ['straw', '草鞋']],
+  shoes: [['cloth', '布鞋'], ['boots', '靴子'], ['straw', '草鞋'], ['sneakers', '运动鞋']],
   cape: [['none', '无'], ['short', '短披风'], ['long', '长披风']],
-  head: [['none', '无'], ['band', '发带'], ['pin', '发簪'], ['crown', '发冠'], ['hat', '斗笠'], ['veil', '面纱'], ['flower', '簪花']],
+  head: [['none', '无'], ['phones', '头戴耳机'], ['band', '发带'], ['pin', '发簪'], ['crown', '发冠'], ['hat', '斗笠'], ['veil', '面纱'], ['flower', '簪花']],
   ear: [['none', '无'], ['stud', '耳钉'], ['drop', '耳坠']],
   neck: [['none', '无'], ['scarf', '围巾'], ['pendant', '玉佩项链']],
   weapon: [['none', '无'], ['sword', '剑'], ['saber', '刀'], ['fan', '折扇'], ['umbrella', '油纸伞'], ['gourd', '葫芦'], ['flute', '竹笛'], ['bow', '弓']],
@@ -323,6 +324,7 @@ const OPT = {
 };
 
 const DEFAULT = {
+  earShape: 'classic', splitEyes: false, secondEyeColor: '#7FA36B',
   heads: 0.45, build: 0.35, height: 0.5, skin: '#F6D2BA',
   faceShape: 'oval', faceWidth: 0.45, eyes: 'almond', eyeSize: 0.5, eyeGap: 0.45, eyeY: 0.5, eyeColor: '#2B2233',
   brows: 'sword', browThick: 0.45, browTilt: 0.15, browFollow: true, browColor: '#1F1A22',
@@ -339,6 +341,7 @@ const DEFAULT = {
   brushColor: '#2B2233', brushSize: 0.05, tileSize: 0.5,
 };
 
+const EVERYDAY = { top: 'hoodie', topColor: '#578984', trimColor: '#F2DFC2', hairBack: 'short', brows: 'flat', head: 'none', shoes: 'sneakers', weapon: 'none' };
 const INSPIRE = [
   ['剑客', {}],
   ['书生', { top: 'changshan', topColor: '#E9ECF2', trimColor: '#3E6E8E', hairBack: 'topknot', hairFront: 'bare', head: 'pin', headColor: '#3E6E8E', weapon: 'fan', weaponPos: 'hand', eyes: 'round', brows: 'willow', mouth: 'smile', pattern: 'cloud', patternColor: '#9AB4C8', shoes: 'cloth', build: 0.2 }],
@@ -347,6 +350,13 @@ const INSPIRE = [
   ['侠女', { top: 'jin', topColor: '#9B5DA8', trimColor: '#E9ECF2', bottom: 'pleat', bottomColor: '#3A2C46', hairBack: 'twintails', hairFront: 'longside', hairColor: '#4A3125', head: 'veil', headColor: '#E9ECF2', weapon: 'umbrella', weaponPos: 'hand', eyes: 'cat', brows: 'sword', cape: 'short', capeColor: '#E9ECF2', ear: 'drop' }],
   ['小乞儿', { top: 'vest', topColor: '#8A6A4C', trimColor: '#5A3A2E', bottom: 'wrap', bottomColor: '#6B5A48', shoes: 'straw', hairBack: 'buns', hairFront: 'messy', head: 'none', weapon: 'flute', weaponPos: 'hand', eyes: 'sparkle', mouth: 'grin', mark: 'freckles', markColor: '#A9724D', heads: 0.15 }],
 ];
+
+// 游戏中部分人物按序号引用前六套外观，新造型追加在后面。
+INSPIRE.push(
+  ['街头乐手', { ...EVERYDAY, head: 'phones', headColor: '#EB9958', hairFront: 'curly', skin: '#7A4E33' }],
+  ['海岸来客', { ...EVERYDAY, earShape: 'fin', skin: '#B1D7C2', splitEyes: true, eyeColor: '#315C78', secondEyeColor: '#AD692D', top: 'jacket', hairBack: 'long', hairColor: '#30525E' }],
+  ['星图绘师', { ...EVERYDAY, earShape: 'point', top: 'jacket', topColor: '#465073', trimColor: '#E7BC74', glasses: 'round', hairColor: '#ADB8D3', bottom: 'skirt' }]
+);
 
 // ---------------- 表情：不画死，用五官状态组合 ----------------
 // eye: open（用玩家选的眼睛）| wide | arc | closed | half | cry | star
@@ -506,6 +516,7 @@ function drawPerson(s0, expr, age, opt = {}) {
   const skirt = !only.bottom && ['skirt', 'pleat'].includes(s.bottom);
   const shoe = (x) => {
     const c = s.shoeColor;
+    if (s.shoes === 'sneakers') return `<g transform="translate(${x} ${legBot})"><path d="M-2 -6 Q4 -10 ${legW} -6 L${legW + 6} 0 Q${legW + 11} 1 ${legW + 9} 6 H-3 Z" fill="${c}"/><path d="M-2 6 H${legW + 8} M${legW - 5} -4 l4 2" fill="none" stroke="${s.trimColor}" stroke-width="3" stroke-linecap="round"/></g>`;
     if (s.shoes === 'boots') return `<path d="M${x - 1} ${legBot - 14} h${legW + 2} v10 q8 2 8 9 h-${legW + 10} Z" fill="${c}"/>`;
     if (s.shoes === 'straw') return `<ellipse cx="${x + legW / 2 + 2}" cy="${legBot + 5}" rx="${legW / 2 + 6}" ry="5" fill="#C9A86A"/><path d="M${x + 2} ${legBot + 1} L${x + legW} ${legBot - 6}" stroke="#8A6A3C" stroke-width="2"/>`;
     return `<ellipse cx="${x + legW / 2 + 2}" cy="${legBot + 4}" rx="${legW / 2 + 5}" ry="6" fill="${c}"/>`;
@@ -568,7 +579,11 @@ function drawPerson(s0, expr, age, opt = {}) {
   } else if (!only.top && !only.cloth && s.pattern !== 'custom' && s.pattern !== 'none') body.push(`<clipPath id="tc${U}"><path d="${torsoPath}"/></clipPath><g clip-path="url(#tc${U})" opacity="0.55">${pattern(s.pattern, s.patternColor, cx - hw - 30, shoulderY - 10, (hw + 30) * 2, topBottom - shoulderY + 20)}</g>`);
   // 领口
   if (!only.top) {
-    if (s.top === 'yuanling') body.push(`<path d="M${cx - 16} ${shoulderY + 2} Q${cx} ${shoulderY + 18} ${cx + 16} ${shoulderY + 2}" stroke="${s.trimColor}" stroke-width="5" fill="none"/>`);
+    if (s.top === 'hoodie') {
+      body.push(`<g transform="translate(${cx} ${shoulderY})"><path d="M-21 5 Q-17 -10 0 -7 Q17 -10 21 5 L9 16 Q0 21 -9 16 Z" fill="${shade(s.topColor, -22)}"/><path d="M-7 11 l-2 17 M7 11 l2 14" stroke="${s.trimColor}" stroke-width="2.5"/></g><path d="M${cx - 16} ${topBottom - 8} l5 -14 h22 l5 14 Z" fill="${shade(s.topColor, -14)}"/>`);
+    } else if (s.top === 'jacket') {
+      body.push(`<g stroke="${s.trimColor}" fill="none"><path d="M${cx} ${shoulderY + 6} V${topBottom}" stroke-width="2.5"/><path d="M${cx - 18} ${waistY + 9} l9 -6 M${cx + 18} ${waistY + 9} l-9 -6" stroke-width="3"/></g><path d="M${cx - 16} ${shoulderY + 2} l6 13 10 -9 10 9 6 -13" fill="${shade(s.topColor, -25)}"/>`);
+    } else if (s.top === 'yuanling') body.push(`<path d="M${cx - 16} ${shoulderY + 2} Q${cx} ${shoulderY + 18} ${cx + 16} ${shoulderY + 2}" stroke="${s.trimColor}" stroke-width="5" fill="none"/>`);
     else if (s.top === 'duangua') body.push(`<path d="M${cx} ${shoulderY + 4} V${topBottom}" stroke="${s.trimColor}" stroke-width="3"/>${[0.35, 0.55, 0.75].map((t) => `<rect x="${cx - 7}" y="${lerp(shoulderY, topBottom, t)}" width="14" height="4" rx="2" fill="${s.trimColor}"/>`).join('')}`);
     else if (s.top === 'vest') body.push(`<path d="M${cx - 10} ${shoulderY + 2} L${cx} ${hipY - 6} L${cx + 10} ${shoulderY + 2}" fill="${lighten(s.topColor, 0.55)}"/><path d="M${cx - 10} ${shoulderY + 2} L${cx} ${hipY - 6} L${cx + 10} ${shoulderY + 2}" stroke="${s.trimColor}" stroke-width="3" fill="none"/>`);
     else body.push(`<path d="M${cx - 12} ${shoulderY + 2} L${cx + 10} ${lerp(shoulderY, waistY, 0.95)}" stroke="#F4ECDD" stroke-width="6" stroke-linecap="round"/><path d="M${cx + 12} ${shoulderY + 2} L${cx - 1} ${lerp(shoulderY, waistY, 0.55)}" stroke="#F4ECDD" stroke-width="6" stroke-linecap="round"/><path d="M${cx - 12} ${shoulderY + 2} L${cx + 10} ${lerp(shoulderY, waistY, 0.95)}" stroke="${s.trimColor}" stroke-width="2" stroke-linecap="round"/>`);
@@ -578,7 +593,7 @@ function drawPerson(s0, expr, age, opt = {}) {
       body.push(`<ellipse cx="${cx - sw}" cy="${shoulderY + 10}" rx="14" ry="9" fill="${s.trimColor}"/><ellipse cx="${cx + sw}" cy="${shoulderY + 10}" rx="14" ry="9" fill="${s.trimColor}"/>`);
     }
     // 腰带
-    if (s.top !== 'duangua' && s.top !== 'vest') body.push(`<rect x="${cx - hw - (longRobe ? 4 : 2)}" y="${waistY - 5}" width="${(hw + (longRobe ? 4 : 2)) * 2}" height="10" rx="4" fill="${s.beltColor}"/>`);
+    if (!['duangua', 'vest', 'hoodie', 'jacket'].includes(s.top)) body.push(`<rect x="${cx - hw - (longRobe ? 4 : 2)}" y="${waistY - 5}" width="${(hw + (longRobe ? 4 : 2)) * 2}" height="10" rx="4" fill="${s.beltColor}"/>`);
   }
   const customTop = inkLayer('top');
   if (customTop && customPattern) {
@@ -632,6 +647,11 @@ function drawPerson(s0, expr, age, opt = {}) {
     }
   })();
   headParts.unshift(`<path d="${facePath}" fill="${s.skin}"/>`);
+  if (!only.face && ['point', 'fin'].includes(s.earShape)) {
+    const fin = s.earShape === 'fin';
+    const edge = fin ? 'M0 0 L23 -14 L19 -2 L25 2 L15 7 L18 12 Q7 16 0 12 Z' : 'M0 0 L25 -17 Q19 6 3 12 Z';
+    for (const side of [-1, 1]) headParts.unshift(`<g transform="translate(${cx + side * rx * .94} ${hcy}) scale(${side * ry / 50} ${ry / 50})"><path d="${edge}" fill="${s.skin}" stroke="${shade(s.skin, -25)}" stroke-width="1.5"/><path d="M3 6 L16 -4" fill="none" stroke="${shade(s.skin, -28)}" stroke-width="2"/></g>`);
+  }
 
   // 表情
   const X = typeof expr === 'string' ? exprOf(expr, D) : expr;
@@ -660,7 +680,10 @@ function drawPerson(s0, expr, age, opt = {}) {
   if (s.mark === 'paint') for (const sd of [-1, 1]) headParts.push(`<path d="M${cx + sd * (egap + 2)} ${ey + 14 * es} l${sd * 14} -4 M${cx + sd * (egap + 2)} ${ey + 20 * es} l${sd * 14} -4" stroke="${mc}" stroke-width="3" stroke-linecap="round"/>`);
   // 眼睛
   const eyeRotDeg = (s.eyeRot || 0) * 25, esq = 0.7 + 0.6 * (s.eyeSquash ?? 0.5);
-  if (!hideFace && !omit.includes('eyes')) for (const sd of [-1, 1]) headParts.push(`<g transform="translate(${cx + sd * egap} ${ey}) rotate(${-sd * eyeRotDeg}) scale(${sd * es} ${es * esq})">${eyeWithState(eyeState, eyeStyle, s.eyeColor, s.skin)}</g>`);
+  if (!hideFace && !omit.includes('eyes')) for (const sd of [-1, 1]) {
+    const iris = s.splitEyes && sd === 1 ? s.secondEyeColor : s.eyeColor;
+    headParts.push(`<g transform="translate(${cx + sd * egap} ${ey}) rotate(${-sd * eyeRotDeg}) scale(${sd * es} ${es * esq})">${eyeWithState(eyeState, eyeStyle, iris, s.skin)}</g>`);
+  }
   if (age === 'elder') for (const sd of [-1, 1]) headParts.push(`<path d="M${cx + sd * (egap + 12 * es)} ${ey - 2} l${sd * 6} -3 M${cx + sd * (egap + 12 * es)} ${ey + 3} l${sd * 6} 2" stroke="#C9A58F" stroke-width="1.2"/>`);
   // 表情特效
   if (fx.has('blush')) for (const sd of [-1, 1]) headParts.push(`<ellipse cx="${cx + sd * (egap + 2)}" cy="${ey + 16 * es + 4}" rx="${12 * es + 2}" ry="${6 * es + 1}" fill="#FF6B81" opacity="0.55"/><path d="M${cx + sd * (egap - 4)} ${ey + 14 * es + 4} l${sd * 3} 5 M${cx + sd * (egap + 2)} ${ey + 14 * es + 4} l${sd * 3} 5 M${cx + sd * (egap + 8)} ${ey + 14 * es + 4} l${sd * 3} 5" stroke="#E2475F" stroke-width="1.6" opacity="0.7"/>`);
@@ -697,6 +720,10 @@ function drawPerson(s0, expr, age, opt = {}) {
   headParts.push(inkLayer('hairFront'));
   // 头饰、耳饰
   const hd = s.headColor;
+  if (s.head === 'phones') {
+    headParts.push(`<path d="M${cx - rx} ${hcy} C${cx - rx * 1.28} ${hcy - ry * 1.5} ${cx + rx * 1.28} ${hcy - ry * 1.5} ${cx + rx} ${hcy}" fill="none" stroke="${hd}" stroke-width="${ry * .09}"/>`);
+    for (const side of [-1, 1]) headParts.push(`<ellipse cx="${cx + side * rx}" cy="${hcy}" rx="${rx * .16}" ry="${ry * .24}" fill="${hd}" stroke="${shade(hd, -28)}" stroke-width="2"/>`);
+  }
   if (s.head === 'band') headParts.push(`<path d="M${cx - rx * 1.02} ${hcy - ry * 0.42} Q${cx} ${hcy - ry * 0.72} ${cx + rx * 1.02} ${hcy - ry * 0.42}" stroke="${hd}" stroke-width="${ry * 0.14}" fill="none"/><path d="M${cx + rx * 1.0} ${hcy - ry * 0.44} q${rx * 0.5} ${ry * 0.2} ${rx * 0.4} ${ry * 0.8} M${cx + rx * 1.0} ${hcy - ry * 0.44} q${rx * 0.3} ${ry * 0.4} ${rx * 0.1} ${ry * 0.95}" stroke="${hd}" stroke-width="${ry * 0.08}" fill="none" stroke-linecap="round"/>`);
   if (s.head === 'pin') headParts.push(`<path d="M${cx + rx * 0.1} ${hcy - ry * 0.95} L${cx + rx * 0.95} ${hcy - ry * 1.3}" stroke="${hd}" stroke-width="4" stroke-linecap="round"/><circle cx="${cx + rx * 0.95}" cy="${hcy - ry * 1.3}" r="5" fill="${hd}"/><path d="M${cx + rx * 0.92} ${hcy - ry * 1.26} v14" stroke="${hd}" stroke-width="1.5"/><circle cx="${cx + rx * 0.92}" cy="${hcy - ry * 1.26 + 16}" r="2.5" fill="${hd}"/>`);
   if (s.head === 'crown') headParts.push(`<path d="M${cx - ry * 0.32} ${hcy - ry * 0.95} L${cx - ry * 0.36} ${hcy - ry * 1.28} L${cx - ry * 0.12} ${hcy - ry * 1.12} L${cx} ${hcy - ry * 1.36} L${cx + ry * 0.12} ${hcy - ry * 1.12} L${cx + ry * 0.36} ${hcy - ry * 1.28} L${cx + ry * 0.32} ${hcy - ry * 0.95} Z" fill="${hd}"/><circle cx="${cx}" cy="${hcy - ry * 1.08}" r="${ry * 0.06}" fill="#7FE0FF"/><path d="M${cx - rx * 0.7} ${hcy - ry * 1.0} H${cx + rx * 0.7}" stroke="${hd}" stroke-width="3" stroke-linecap="round"/>`);
@@ -1011,7 +1038,7 @@ function ageOf(day) { return day < 3 && !G?.allFeatures ? 'child' : balanceAge(d
 function balanceAge(day) { const f = (day - 1) / Math.max(1, CFG.lifeDays - 1); return f < 0.2 ? 'child' : f < 0.7 ? 'adult' : 'elder'; }
 
 function lookOf(o) { return { ...DEFAULT, ...(o || {}), draw: normDraw(o && o.draw) }; }
-function loadLook() { try { const r = localStorage.getItem('wulin-loop-look'); if (r) return validatedLook(JSON.parse(r)); } catch (e) {} return lookOf(INSPIRE[0][1]); }
+function loadLook() { try { const r = localStorage.getItem('wulin-loop-look'); if (r) return validatedLook(JSON.parse(r)); } catch (e) {} return lookOf(EVERYDAY); }
 let ME = loadLook();
 function randomLook() {
   const o = { ...DEFAULT };
@@ -3043,7 +3070,7 @@ function openEditor(onCancel) {
   cancelEditor = onCancel;
   cancelAnimationFrame(raf);
   const frame = document.createElement('iframe');
-  frame.title = '武林捏人台';
+  frame.title = '自由捏人台';
   frame.src = avatarDialog.dataset.editor;
   avatarDialog.replaceChildren(frame);
   avatarDialog.showModal();

@@ -37,7 +37,13 @@ async function checkEdition(browser, gamePath, creatorPath, takeScreenshots) {
     await frame.locator('#finish-look:enabled').waitFor();
     assert.equal(page.frames()[1].url(), creatorURL + '?embed=1');
     await frame.locator('#tab-acc').click();
-    assert.equal(await frame.locator('#o-head-band').getAttribute('aria-pressed'), 'true');
+    assert.equal(await frame.locator('#o-head-none').getAttribute('aria-pressed'), 'true');
+    await frame.locator('#pick-style').click();
+    await frame.getByRole('button', { name: '海岸来客' }).click();
+    await frame.locator('#clothing-only').check();
+    await frame.getByRole('button', { name: '街头乐手' }).click();
+    await frame.locator('#tab-acc').click();
+    assert.equal(await frame.locator('#o-head-phones').getAttribute('aria-pressed'), 'true');
     await frame.locator('#o-head-hat').click();
     await frame.locator('body').evaluate(el => el.ownerDocument.defaultView.scrollTo(0, 0));
     if (takeScreenshots) await page.screenshot({ path: path.join(OUT, 'creator-in-game.png'), animations: 'disabled' });
@@ -46,6 +52,9 @@ async function checkEdition(browser, gamePath, creatorPath, takeScreenshots) {
     const readSave = () => page.evaluate(() => localStorage.getItem('wulin-loop'));
     const saved = await readSave();
     assert.equal(JSON.parse(saved).account.look.head, 'hat');
+    assert.equal(JSON.parse(saved).account.look.earShape, 'fin');
+    assert.equal(JSON.parse(saved).account.look.splitEyes, true);
+    assert.equal(JSON.parse(saved).account.look.top, 'hoodie');
     assert.equal(await page.evaluate(() => ME.head), 'hat');
     if (takeScreenshots) await page.screenshot({ path: path.join(OUT, 'back-in-game.png'), animations: 'disabled' });
     await page.reload();
