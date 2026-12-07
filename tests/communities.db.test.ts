@@ -12,10 +12,12 @@ import {
   communityMember,
   post,
   profile,
+  staffMfa,
   user,
 } from "@/db/schema";
 import {
   applyToCommunity,
+  communityOverview,
   decideCommunityApplication,
   getCommunity,
   joinInterestCommunity,
@@ -526,5 +528,13 @@ describe.skipIf(!url)("communities (postgres)", () => {
     const insider = await member();
     await join(insider, "lesbian");
     expect((await getCommunity(db, await actor(insider), paths.lesbian))?.moderators).toEqual(["les_mod"]);
+
+    // The admin console says whether a moderator has turned on two-step sign-in yet.
+    const modsOf = async () => (await communityOverview(db)).find((c) => c.id === ids.lesbian)?.moderators;
+    expect(await modsOf()).toEqual([{ handle: "les_mod", mfaReady: false }]);
+    await db.insert(staffMfa).values({ userId: mod, secretEnc: "x", enabledAt: null });
+    expect(await modsOf()).toEqual([{ handle: "les_mod", mfaReady: false }]); // set up but not confirmed
+    await db.update(staffMfa).set({ enabledAt: new Date() }).where(eq(staffMfa.userId, mod));
+    expect(await modsOf()).toEqual([{ handle: "les_mod", mfaReady: true }]);
   });
 });

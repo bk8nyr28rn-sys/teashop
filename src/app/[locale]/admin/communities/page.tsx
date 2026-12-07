@@ -167,10 +167,19 @@ async function AllCommunities() {
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 {c.moderators.length === 0 && <span className={ui.muted}>{mt.noModerators}</span>}
-                {c.moderators.map((h) => (
+                {c.moderators.map(({ handle: h, mfaReady }) => (
                   <form key={h} action={removeCommunityModeratorAction.bind(null, locale, c.id, h)}>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1"
+                      data-testid="admin-moderator"
+                      data-mfa={mfaReady ? "on" : "off"}
+                    >
                       <Handle>{h}</Handle>
+                      {!mfaReady && (
+                        <span className="text-xs text-warn" title={mt.moderatorNoMfaTitle}>
+                          · {mt.moderatorNoMfa}
+                        </span>
+                      )}
                       <button
                         className="text-muted hover:text-danger"
                         aria-label={mt.removeModerator}

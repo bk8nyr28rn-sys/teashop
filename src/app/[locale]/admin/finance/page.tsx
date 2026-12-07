@@ -57,34 +57,64 @@ async function Finance({ searchParams }: Pick<Props, "searchParams">) {
         {fin.byResponder.length === 0 ? (
           <p className={ui.muted}>{f.empty}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm tabular-nums">
-              <thead>
-                <tr className="border-b border-line text-xs text-muted">
-                  <th className="py-2 pr-3 text-left font-medium">{f.cols.responder}</th>
-                  <th className="px-3 py-2 text-right font-medium">{f.cols.answered}</th>
-                  <th className="px-3 py-2 text-right font-medium">{f.cols.charged}</th>
-                  <th className="px-3 py-2 text-right font-medium">{f.cols.refunded}</th>
-                  <th className="px-3 py-2 text-right font-medium">{f.cols.share}</th>
-                  <th className="py-2 pl-3 text-right font-medium">{f.cols.platform}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fin.byResponder.map((r) => (
-                  <tr key={r.handle ?? "—"} className="border-b border-line last:border-0">
-                    <td className="py-2.5 pr-3 whitespace-nowrap">
-                      <Handle>{r.handle ?? "—"}</Handle>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">{r.answered}</td>
-                    <td className="px-3 py-2.5 text-right">{money(r.charged)}</td>
-                    <td className="px-3 py-2.5 text-right">{r.refunded ? `−${money(r.refunded)}` : "—"}</td>
-                    <td className="px-3 py-2.5 text-right">{money(r.responder)}</td>
-                    <td className="py-2.5 pl-3 text-right">{money(r.platform)}</td>
+          <>
+            {/* Phone: one card per responder — six columns don't fit 390px. */}
+            <ul className="divide-y divide-line sm:hidden" data-testid="finance-responders-phone">
+              {fin.byResponder.map((r) => (
+                <li key={r.handle ?? "—"} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                  <p className="flex items-baseline justify-between gap-3 font-medium">
+                    <Handle>{r.handle ?? "—"}</Handle>
+                    <span className="text-xs font-normal text-muted">
+                      {f.cols.answered} {r.answered}
+                    </span>
+                  </p>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm tabular-nums">
+                    {(
+                      [
+                        [f.cols.charged, money(r.charged)],
+                        [f.cols.refunded, r.refunded ? `−${money(r.refunded)}` : "—"],
+                        [f.cols.share, money(r.responder)],
+                        [f.cols.platform, money(r.platform)],
+                      ] as const
+                    ).map(([k, v]) => (
+                      <div key={k} className="flex justify-between gap-2">
+                        <dt className="text-muted">{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm tabular-nums">
+                <thead>
+                  <tr className="border-b border-line text-xs whitespace-nowrap text-muted">
+                    <th className="py-2 pr-3 text-left font-medium">{f.cols.responder}</th>
+                    <th className="px-3 py-2 text-right font-medium">{f.cols.answered}</th>
+                    <th className="px-3 py-2 text-right font-medium">{f.cols.charged}</th>
+                    <th className="px-3 py-2 text-right font-medium">{f.cols.refunded}</th>
+                    <th className="px-3 py-2 text-right font-medium">{f.cols.share}</th>
+                    <th className="py-2 pl-3 text-right font-medium">{f.cols.platform}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {fin.byResponder.map((r) => (
+                    <tr key={r.handle ?? "—"} className="border-b border-line last:border-0">
+                      <td className="py-2.5 pr-3 whitespace-nowrap">
+                        <Handle>{r.handle ?? "—"}</Handle>
+                      </td>
+                      <td className="px-3 py-2.5 text-right">{r.answered}</td>
+                      <td className="px-3 py-2.5 text-right">{money(r.charged)}</td>
+                      <td className="px-3 py-2.5 text-right">{r.refunded ? `−${money(r.refunded)}` : "—"}</td>
+                      <td className="px-3 py-2.5 text-right">{money(r.responder)}</td>
+                      <td className="py-2.5 pl-3 text-right">{money(r.platform)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
       <p className={ui.muted}>{f.note}</p>

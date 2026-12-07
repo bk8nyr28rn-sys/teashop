@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 
 export type AdminNavItem = { href: string; label: string; exact?: boolean };
 
-/** Horizontally scrollable section tabs — fits a phone and an iPad alike. */
+/** Section tabs. They wrap rather than scroll, so a phone shows every section and the current one. */
 export function AdminNav({ items }: { items: AdminNavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Admin" className="-mx-4 overflow-x-auto px-4">
-      <ul className="flex w-max gap-1 rounded-full bg-surface-2 p-1">
+    <nav aria-label="Admin">
+      <ul className="flex w-fit max-w-full flex-wrap gap-1 rounded-3xl bg-surface-2 p-1">
         {items.map((item) => {
           const active = item.exact
             ? pathname === item.href

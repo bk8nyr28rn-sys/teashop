@@ -7,8 +7,8 @@ import { AdminNav, type AdminNavItem } from "./admin-nav";
 /** Same tabs without the active state: the static fallback while the pathname is resolved. */
 function StaticAdminNav({ items }: { items: AdminNavItem[] }) {
   return (
-    <nav aria-label="Admin" className="-mx-4 overflow-x-auto px-4">
-      <ul className="flex w-max gap-1 rounded-full bg-surface-2 p-1">
+    <nav aria-label="Admin">
+      <ul className="flex w-fit max-w-full flex-wrap gap-1 rounded-3xl bg-surface-2 p-1">
         {items.map((item) => (
           <li key={item.href}>
             <Link

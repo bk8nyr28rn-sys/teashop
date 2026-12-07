@@ -12,6 +12,7 @@ import {
   invite,
   post,
   profile,
+  staffMfa,
 } from "@/db/schema";
 import { notBlockedBetween } from "./blocking";
 import { isUniqueViolation } from "./db-errors";
@@ -573,9 +574,24 @@ export async function communityOverview(db: Db) {
       ...c,
       members: counts.find((x) => x.id === c.id)?.members ?? 0,
       pending: pending.find((x) => x.id === c.id)?.n ?? 0,
-      moderators: await listCommunityModerators(db, c.id),
+      moderators: await listModeratorsForAdmin(db, c.id),
     })),
   );
+}
+
+/**
+ * Moderators with whether they turned on two-step sign-in. Until they do, they can
+ * read the community but not moderate it, so the admin console says so.
+ */
+async function listModeratorsForAdmin(db: Db, communityId: string) {
+  const rows = await db
+    .select({ handle: profile.handle, mfaEnabledAt: staffMfa.enabledAt })
+    .from(communityMember)
+    .innerJoin(profile, eq(profile.userId, communityMember.userId))
+    .leftJoin(staffMfa, eq(staffMfa.userId, communityMember.userId))
+    .where(and(eq(communityMember.communityId, communityId), eq(communityMember.role, "moderator")))
+    .orderBy(asc(profile.handle));
+  return rows.flatMap((r) => (r.handle ? [{ handle: r.handle, mfaReady: r.mfaEnabledAt !== null }] : []));
 }
 
 /** Admins appoint or remove a community moderator; they must already be a member. */
