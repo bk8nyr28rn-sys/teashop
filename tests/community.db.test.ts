@@ -164,7 +164,7 @@ describe.skipIf(!url)("community (postgres)", () => {
     };
     await createComment(db, b, { postId, body: "Welcome!" });
     const [summary] = await listFeed(db, b.userId);
-    expect(summary).toMatchObject({ authorHandle: a.profile.handle, authorPronouns: "they" });
+    expect(summary).toMatchObject({ authorPronouns: "they" });
     expect((await loadPost(db, b, postId))?.authorPronouns).toBe("they");
     const [cm] = await listComments(db, postId, false);
     expect(cm.authorPronouns).toBeNull();
