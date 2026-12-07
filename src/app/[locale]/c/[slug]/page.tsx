@@ -41,7 +41,7 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
   if (parent && !loaded.inCommunity && !access.canRead) redirect(`/${locale}/communities/${parent.path}`);
   const t = dict.circle;
   const flag = await flagFor(parent?.slug);
-  const posts = access.canRead ? await listCirclePosts(db, c.id) : [];
+  const posts = access.canRead ? await listCirclePosts(db, c.id, viewer.userId) : [];
   const m = access.membership;
 
   return (

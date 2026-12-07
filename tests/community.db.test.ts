@@ -166,7 +166,7 @@ describe.skipIf(!url)("community (postgres)", () => {
     const [summary] = await listFeed(db, b.userId);
     expect(summary).toMatchObject({ authorPronouns: "they" });
     expect((await loadPost(db, b, postId))?.authorPronouns).toBe("they");
-    const [cm] = await listComments(db, postId, false);
+    const [cm] = await listComments(db, postId, false, b.userId);
     expect(cm.authorPronouns).toBeNull();
     // Clearing them hides them again.
     await setPronouns(db, a.userId, "");
@@ -292,7 +292,7 @@ describe.skipIf(!url)("community (postgres)", () => {
     expect(await setModerator(db, admin, { circleId: joined, userId: me.userId, moderator: true })).toEqual({
       ok: true,
     });
-    const comments = await listComments(db, feed[0].id, false);
+    const comments = await listComments(db, feed[0].id, false, me.userId);
     expect(comments).toEqual([]);
   });
 });

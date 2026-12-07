@@ -10,5 +10,5 @@ export const siteConfig = {
    */
   quickExitUrl: { zh: "https://www.weather.com.cn/", en: "https://weather.com/" } as Record<string, string>,
   /** Date the privacy policy text last changed. */
-  privacyUpdated: "2026-12-07",
+  privacyUpdated: "2026-12-08",
 } as const;

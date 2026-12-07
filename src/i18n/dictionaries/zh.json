@@ -231,7 +231,16 @@
       "spam": "垃圾信息或诈骗",
       "self_harm": "自伤或有人处于危机中",
       "other": "其他"
-    }
+    },
+    "edit": "编辑",
+    "editTitle": "标题",
+    "editBody": "内容",
+    "editSave": "保存修改",
+    "editSaved": "已保存。",
+    "edited": "已编辑",
+    "block": "屏蔽",
+    "blockConfirm": "确认屏蔽 @{handle}",
+    "blockNote": "屏蔽后，你们互相看不到对方的帖子和评论，也不能回复对方。对方不会收到任何通知。可以在「设置」里取消。"
   },
   "errors": {
     "not-found": "这条内容不存在或无法查看。",
@@ -241,7 +250,8 @@
     "rate-limited": "今天的次数已用完，请稍后再试。",
     "invalid-input": "请检查填写内容的长度。",
     "already-reported": "你已经举报过这条内容了。",
-    "own-content": "不能对自己的内容进行这个操作。"
+    "own-content": "不能对自己的内容进行这个操作。",
+    "under-review": "这条帖子正在被审核，暂时不能编辑。"
   },
   "mod": {
     "title": "管理 · {circle}",
@@ -286,7 +296,22 @@
     "languageTitle": "语言",
     "languageBody": "菜单、按钮和邮件都会使用这个语言。它保存在你的账号上，换设备也一样。",
     "translateTip": "看到其他语言的帖子？浏览器可以帮你翻译：Chrome 右键 →「翻译成中文」；iPhone / iPad 的 Safari 点地址栏的 aA →「翻译网站」。",
-    "translatePrivacy": "浏览器翻译由 Google 或 Apple 提供，页面文字会发送给它们处理。"
+    "translatePrivacy": "浏览器翻译由 Google 或 Apple 提供，页面文字会发送给它们处理。",
+    "blockedTitle": "已屏蔽的人",
+    "blockedIntro": "你们互相看不到对方的帖子和评论。对方不知道被屏蔽。",
+    "blockedEmpty": "还没有屏蔽任何人。可以在帖子或评论下方的「屏蔽」里操作。",
+    "unblock": "取消屏蔽",
+    "consentTitle": "敏感信息同意",
+    "consentGiven": "你在 {date} 同意了我们处理你选择的 LGBTQ 社区（敏感个人信息）。",
+    "consentNone": "还没有同意。加入 LGBTQ 社区时会再询问你。",
+    "consentWithdraw": "撤回同意",
+    "consentWithdrawNote": "撤回后，你会退出所有 LGBTQ 社区，相关的待审核申请也会撤回。兴趣社区和公共广场不受影响。",
+    "consentWithdrawConfirm": "撤回同意并退出 LGBTQ 社区",
+    "consentWithdrawn": "已撤回同意，并退出了 LGBTQ 社区。",
+    "exportTitle": "导出我的数据",
+    "exportBody": "下载一份我们保存的、关于你的所有数据（JSON 文件）：账号信息、加入的社区、帖子和评论、提问、申请、通知等。文件名不会出现网站名。",
+    "exportButton": "下载我的数据",
+    "exportNeedsFresh": "为了安全，导出前请重新登录一次。"
   },
   "security": {
     "title": "两步验证",
@@ -912,7 +937,9 @@
         "items": [
           "在「设置」里修改语言、外观，或退出其他设备。",
           "随时退出任何社区，或注销账号。这也等于撤回你对处理 LGBTQ 社区信息的同意。",
-          "想查看、导出或更正我们保存的你的数据，请联系我们（导出功能正在开发）。",
+          "在「设置 → 导出我的数据」随时下载我们保存的关于你的全部数据。想更正数据，请联系我们。",
+          "在「设置」里撤回对敏感信息的同意：你会退出所有 LGBTQ 社区。",
+          "屏蔽某人后，你们互相看不到对方的帖子和评论；对方不会收到通知。",
           "你也可以向你所在地的个人信息保护机构投诉。"
         ]
       },
@@ -949,5 +976,12 @@
     "label": "离开",
     "title": "快速离开：马上换成天气网站，按返回键也回不来",
     "hint": "有人走过来时，点顶部的「离开」或连按两次 Esc，页面会马上换成天气网站，按返回键也回不到这里。"
+  },
+  "consentPage": {
+    "title": "请确认一件事",
+    "body": "你在我们开始单独征求同意之前，已经加入了下面的 LGBTQ 社区。这会透露你的性取向或性别认同，所以想请你确认一下：",
+    "agree": "同意，继续使用",
+    "leave": "不同意，退出这些社区",
+    "note": "退出后，兴趣社区和公共广场不受影响。以后想加入 LGBTQ 社区时会再问你。"
   }
 }

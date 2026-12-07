@@ -7,7 +7,7 @@ import type { Profile, Role } from "@/db/schema";
 import type { Locale } from "@/i18n/config";
 import { getAuth } from "./auth";
 import { refreshTrust } from "./community";
-import { moderatesAnything } from "./communities";
+import { moderatesAnything, needsSensitiveConsent } from "./communities";
 import { ensureProfile } from "./membership";
 import { mfaStatus } from "./mfa";
 import {
@@ -48,6 +48,8 @@ export type ViewerContext = {
   staffMfa: StaffMfaState;
   /** Moderates a community or circle (reads applications and reports there). */
   moderates: boolean;
+  /** In an LGBTQ community but never consented (joined before we asked): asked once on /consent. */
+  needsConsent: boolean;
 };
 
 const STAFF: Role[] = ["admin", "responder"];
@@ -70,6 +72,7 @@ export const getViewer = cache(async (): Promise<ViewerContext | null> => {
   const approved = profile.status === "approved";
   const isStaff = STAFF.includes(realRole) && approved;
   const moderates = approved && (await moderatesAnything(db, s.user.id));
+  const needsConsent = approved && !profile.sensitiveConsentAt && (await needsSensitiveConsent(db, s.user.id));
   let staffMfa: StaffMfaState = null;
   if (isStaff || moderates) {
     const mfa = await mfaStatus(db, s.user.id, s.session.id);
@@ -87,6 +90,7 @@ export const getViewer = cache(async (): Promise<ViewerContext | null> => {
     realRole,
     staffMfa,
     moderates,
+    needsConsent,
   };
 });
 
@@ -107,6 +111,8 @@ const AREA_CHECK = {
 /** Viewer who may enter `area`; otherwise redirect to where they belong. */
 export async function requireArea(locale: Locale, area: Area): Promise<ViewerContext> {
   const viewer = await requireViewer(locale);
+  // Members who joined an LGBTQ community before consent was asked answer once, before anything else.
+  if (viewer.needsConsent) redirect(`/${locale}/consent`);
   if (!AREA_CHECK[area](viewer.profile)) {
     // Staff without a verified second factor go to the security page instead.
     if (area !== "member" && viewer.staffMfa && viewer.staffMfa !== "ok") {

@@ -91,6 +91,13 @@ Each LGBTQ community page (and its topics and posts) is tinted with its flag's c
 - **Quick exit** (`components/quick-exit.tsx`): an "Exit" button in the header, or Esc pressed twice, hides the page and replaces it with an ordinary weather site (`siteConfig.quickExitUrl`). `location.replace` means Back doesn't return to the page that was open; earlier history can't be erased by a website (random community URLs keep it unrevealing).
 - **Pronouns** (`lib/pronouns.ts`): optional and off by default, set in Settings — she / he / they presets (shown in the reader's language) or the member's own text (≤ 20 characters, letters and `/ - ' .` only). Shown next to nicknames on posts and comments, which only members can see.
 
+## Blocking, editing, data export, consent
+
+- **Block** (`lib/blocking.ts`, `blockMember` in `lib/community.ts`): from under any post or comment. The two people stop seeing each other's posts and comments everywhere (lists, feed, post pages, comments) and can't reply to each other; the blocked person isn't told. Unblock in Settings.
+- **Edit your own post** (`editPost`): title and text, marked "edited" — but not while a report about it is open, so nobody can rewrite what moderators are reviewing.
+- **Download my data** (`/api/account/export`, `lib/data-export.ts`): a JSON file of everything held about the member (account, communities, posts, comments, questions, applications, notifications, blocks, reports they made — never who reported or blocked them, nor other people's texts). Only from a session signed in within 15 minutes; neutral file name; logged.
+- **Consent for existing members:** anyone in an LGBTQ community without recorded consent is sent to `/consent` once (agree, or leave those communities). Settings shows when consent was given and lets members withdraw it, which leaves every LGBTQ community and withdraws pending applications to them.
+
 ## Moderators need two-step verification
 
 Community and circle moderators read application answers and reports, so — like admins and responders — they must enrol an authenticator and pass it in each session. Until then the review queue and moderation pages show a "verify first" panel, and moderation actions send them to the security page (`moderationLock()` in `lib/dal.ts`). Moderators only ever see their own community's queues.
@@ -137,10 +144,10 @@ src/
   proxy.ts             locale redirect + optimistic auth gate
 scripts/               grant-admin, reset-mfa, vercel-build
 tests/                 Vitest suites
-drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements, 0013 proposals + announcement audiences, 0014 notifications)
+drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements, 0013 proposals + announcement audiences, 0014 notifications, 0015 gender axis, 0016 privacy, 0017 blocking + post edits)
 docs/DEPLOY.md         production deployment guide
 ```
 
 ## Not built yet
 
-In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and blocking other members.
+In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), and passkeys.

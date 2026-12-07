@@ -13,6 +13,7 @@ import {
   post,
   profile,
 } from "@/db/schema";
+import { notBlockedBetween } from "./blocking";
 import { isUniqueViolation } from "./db-errors";
 import { normalizeInviteCode } from "./invite-code";
 import { notify } from "./notifications";
@@ -178,7 +179,7 @@ export async function listCommunityCircles(db: Db, communityId: string) {
 }
 
 /** Latest posts across a community's topics. Callers must check membership first. */
-export async function listCommunityPosts(db: Db, communityId: string, limit = 30) {
+export async function listCommunityPosts(db: Db, communityId: string, viewerId: string, limit = 30) {
   return db
     .select({
       id: post.id,
@@ -193,7 +194,7 @@ export async function listCommunityPosts(db: Db, communityId: string, limit = 30
     .from(post)
     .innerJoin(circle, eq(circle.id, post.circleId))
     .innerJoin(profile, eq(profile.userId, post.authorId))
-    .where(and(eq(circle.communityId, communityId), isNull(post.removedAt)))
+    .where(and(eq(circle.communityId, communityId), isNull(post.removedAt), notBlockedBetween(viewerId, post.authorId)))
     .orderBy(desc(post.createdAt))
     .limit(limit);
 }
@@ -239,6 +240,64 @@ async function leaveCommunityTx(tx: Tx, communityId: string, userId: string): Pr
     .where(
       and(eq(circleMember.userId, userId), ne(circleMember.status, "banned"), inArray(circleMember.circleId, topics)),
     );
+}
+
+/* ----------------------- Consent for sensitive data ---------------------- */
+
+/** Is this person in an LGBTQ community without having consented (joined before consent was asked)? */
+export async function needsSensitiveConsent(db: Db, userId: string): Promise<boolean> {
+  const [p] = await db.select({ at: profile.sensitiveConsentAt }).from(profile).where(eq(profile.userId, userId));
+  if (!p || p.at) return false;
+  const [m] = await db
+    .select({ one: sql<number>`1` })
+    .from(communityMember)
+    .where(and(eq(communityMember.userId, userId), inArray(communityMember.kind, ["identity", "gender"])))
+    .limit(1);
+  return !!m;
+}
+
+/** They agree that we process their LGBTQ community choice. */
+export async function giveSensitiveConsent(db: Db, userId: string) {
+  await db.update(profile).set({ sensitiveConsentAt: new Date() }).where(eq(profile.userId, userId));
+}
+
+/**
+ * Withdrawing consent: they leave every LGBTQ community (and its topics),
+ * pending applications to them are withdrawn with their texts deleted, and
+ * the consent record is cleared. Interest communities are untouched.
+ */
+export async function withdrawSensitiveConsent(db: Db, userId: string) {
+  await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ communityId: communityMember.communityId })
+      .from(communityMember)
+      .where(and(eq(communityMember.userId, userId), inArray(communityMember.kind, ["identity", "gender"])));
+    for (const r of rows) await leaveCommunityTx(tx, r.communityId, userId);
+    const protectedIds = tx
+      .select({ id: community.id })
+      .from(community)
+      .where(inArray(community.kind, ["identity", "gender"]));
+    await tx
+      .update(communityApplication)
+      .set({ status: "withdrawn", answer: null, decidedAt: new Date() })
+      .where(
+        and(
+          eq(communityApplication.userId, userId),
+          eq(communityApplication.status, "pending"),
+          inArray(communityApplication.communityId, protectedIds),
+        ),
+      );
+    await tx.update(profile).set({ sensitiveConsentAt: null }).where(eq(profile.userId, userId));
+  });
+}
+
+/** The LGBTQ communities someone is in (to show them what consent covers). */
+export async function protectedCommunitiesOf(db: Db, userId: string) {
+  return db
+    .select({ id: community.id, name: community.name })
+    .from(communityMember)
+    .innerJoin(community, eq(community.id, communityMember.communityId))
+    .where(and(eq(communityMember.userId, userId), inArray(communityMember.kind, ["identity", "gender"])));
 }
 
 /** Interest communities: anyone approved can join, no review. */

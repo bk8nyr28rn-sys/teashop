@@ -5,7 +5,14 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { ReportReason } from "@/db/schema";
 import { LIMITS } from "@/lib/community-limits";
 import { ui } from "@/components/ui";
-import { createCommentAction, createPostAction, reportAction, type FormState } from "./actions";
+import {
+  blockAction,
+  createCommentAction,
+  createPostAction,
+  editPostAction,
+  reportAction,
+  type FormState,
+} from "./actions";
 
 type Errors = Dictionary["errors"];
 
@@ -98,6 +105,66 @@ const REASONS: ReportReason[] = [
   "self_harm",
   "other",
 ];
+
+/** The author fixes their post. Collapsed until opened. */
+export function EditPostForm(props: {
+  locale: string;
+  postId: string;
+  title: string;
+  body: string;
+  t: Dictionary["post"];
+  errors: Errors;
+}) {
+  const { t } = props;
+  const [state, action, pending] = useActionState(editPostAction.bind(null, props.locale, props.postId), undefined);
+  const v = state?.values;
+  return (
+    <details className="text-sm" data-testid="edit-post">
+      <summary className="cursor-pointer text-xs text-muted hover:text-ink">{t.edit}</summary>
+      <form action={action} className="mt-2 space-y-2 rounded-xl border border-line p-3">
+        <input
+          name="title"
+          required
+          maxLength={LIMITS.titleMax}
+          defaultValue={v?.title ?? props.title}
+          aria-label={t.editTitle}
+          className={ui.input}
+        />
+        <textarea
+          name="body"
+          required
+          rows={5}
+          maxLength={LIMITS.postBodyMax}
+          defaultValue={v?.body ?? props.body}
+          aria-label={t.editBody}
+          className={ui.input}
+        />
+        <ErrorLine state={state} errors={props.errors} />
+        {state?.done && <p className={ui.success}>{t.editSaved}</p>}
+        <button className={ui.buttonGhost} disabled={pending}>
+          {t.editSave}
+        </button>
+      </form>
+    </details>
+  );
+}
+
+/** Block someone, after a short explanation of what it does. No JS needed for the toggle. */
+export function BlockButton(props: { locale: string; handle: string; backTo?: string; t: Dictionary["post"] }) {
+  const { t } = props;
+  return (
+    <details className="text-sm" data-testid="block">
+      <summary className="cursor-pointer text-xs text-muted hover:text-ink">{t.block}</summary>
+      <form
+        action={blockAction.bind(null, props.locale, props.handle, props.backTo)}
+        className="mt-2 space-y-2 rounded-xl border border-line p-3"
+      >
+        <p className="text-xs text-muted">{t.blockNote}</p>
+        <button className={ui.buttonGhost}>{t.blockConfirm.replace("{handle}", props.handle)}</button>
+      </form>
+    </details>
+  );
+}
 
 /** Collapsed by default so it doesn't clutter threads; works without extra JS for the toggle. */
 export function ReportForm(props: {

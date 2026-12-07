@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { hasLocale } from "@/i18n/config";
 import { deleteAccount, setPronouns, signOutOtherSessions } from "@/lib/accounts";
+import { unblockMember } from "@/lib/community";
 import { getAuth } from "@/lib/auth";
 import { getViewer, isFreshSession } from "@/lib/dal";
 import { confirmSetup, verifyStepUp, type MfaError } from "@/lib/mfa";
@@ -31,6 +32,14 @@ export async function savePronounsAction(locale: string, _prev: PronounsState, f
   if (!res.ok) return { error: "invalid", values: { pronouns: choice, custom } };
   refresh();
   return { ok: true };
+}
+
+/* ------------------------------- Blocking ------------------------------- */
+
+export async function unblockAction(locale: string, handle: string) {
+  const viewer = await viewerOrSignIn(locale);
+  await unblockMember(getDb(), viewer, handle);
+  refresh();
 }
 
 /* ------------------------------- Devices -------------------------------- */

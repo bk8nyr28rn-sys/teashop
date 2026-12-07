@@ -381,6 +381,8 @@ export const post = pgTable(
     removedAt: timestamp("removed_at", { withTimezone: true }),
     removedBy: text("removed_by").references(() => user.id, { onDelete: "set null" }),
     removal: removalEnum("removal"),
+    /** Last time the author edited it (shown as "edited"). */
+    editedAt: timestamp("edited_at", { withTimezone: true }),
   },
   (t) => [index("post_circle_idx").on(t.circleId, t.createdAt), index("post_author_idx").on(t.authorId, t.createdAt)],
 );
@@ -737,3 +739,26 @@ export const notification = pgTable(
 
 export type Notification = typeof notification.$inferSelect;
 export type NotificationKind = (typeof notificationKindEnum.enumValues)[number];
+
+/* ------------------------------------------------------------------ */
+/* Blocking: the two people stop seeing each other's posts and comments */
+/* ------------------------------------------------------------------ */
+
+/** blocker hides blocked. Works both ways in every listing; the blocked person is never told. */
+export const block = pgTable(
+  "block",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.blockerId, t.blockedId] }),
+    index("block_blocked_idx").on(t.blockedId),
+    check("block_not_self", sql`${t.blockerId} <> ${t.blockedId}`),
+  ],
+);

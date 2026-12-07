@@ -12,7 +12,7 @@ import { communitySlug } from "@/lib/communities";
 import { FlagTheme } from "@/components/flag-theme";
 import { Avatar } from "@/components/avatar";
 import { deleteOwnAction, moderatorRemoveAction } from "../../../actions";
-import { CommentForm, ReportForm } from "../../../forms";
+import { BlockButton, CommentForm, EditPostForm, ReportForm } from "../../../forms";
 import { Handle } from "@/components/handle";
 import { ugc } from "@/lib/content-lang";
 import { formatRich, NoTranslate } from "@/components/handle";
@@ -38,7 +38,10 @@ async function PostView({ params }: Pick<Props, "params">) {
   if (!loaded || loaded.circle.slug !== slug) notFound();
   const { post: p, circle: c, access, authorHandle, authorPronouns } = loaded;
   const t = dict.post;
-  const [comments, parentSlug] = await Promise.all([listComments(db, p.id, true), communitySlug(db, c.communityId)]);
+  const [comments, parentSlug] = await Promise.all([
+    listComments(db, p.id, true, viewer.userId),
+    communitySlug(db, c.communityId),
+  ]);
   const flag = await flagFor(parentSlug);
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   const mine = p.authorId === viewer.userId;
@@ -62,12 +65,16 @@ async function PostView({ params }: Pick<Props, "params">) {
             {formatRich(dict.circle.by, { handle: <NoTranslate>{authorHandle ?? "?"}</NoTranslate> })}
           </span>
           <Pronouns value={authorPronouns} labels={dict.pronouns.labels} />· {dateFmt.format(p.createdAt)}
+          {p.editedAt && <span data-testid="edited">· {t.edited}</span>}
         </p>
         <p {...postLang} className="whitespace-pre-wrap break-words">
           {p.body}
         </p>
         {!p.removedAt && (
           <div className="flex flex-wrap items-start gap-4">
+            {mine && (
+              <EditPostForm locale={locale} postId={p.id} title={p.title} body={p.body} t={t} errors={dict.errors} />
+            )}
             {mine && (
               <form action={deleteOwnAction.bind(null, locale, "post", p.id, c.slug)}>
                 <button className={small}>{t.delete}</button>
@@ -79,6 +86,9 @@ async function PostView({ params }: Pick<Props, "params">) {
               </form>
             )}
             {!mine && <ReportForm locale={locale} targetType="post" targetId={p.id} t={t} errors={dict.errors} />}
+            {!mine && authorHandle && (
+              <BlockButton locale={locale} handle={authorHandle} backTo={`/${locale}/c/${c.slug}`} t={t} />
+            )}
           </div>
         )}
       </article>
@@ -132,6 +142,7 @@ async function PostView({ params }: Pick<Props, "params">) {
                               errors={dict.errors}
                             />
                           )}
+                          {!own && cm.authorHandle && <BlockButton locale={locale} handle={cm.authorHandle} t={t} />}
                         </div>
                       )}
                     </>

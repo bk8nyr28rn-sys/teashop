@@ -3,6 +3,7 @@ import { and, count, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm"
 import type { Db } from "@/db";
 import {
   auditLog,
+  block,
   circle,
   circleMember,
   comment,
@@ -17,6 +18,7 @@ import {
   type ReportTarget,
 } from "@/db/schema";
 import { LIMITS } from "./community-limits";
+import { blockedBetween, notBlockedBetween } from "./blocking";
 import {
   can,
   canEnterMemberArea,
@@ -47,7 +49,8 @@ export type CommunityError =
   | "rate-limited"
   | "invalid-input"
   | "already-reported"
-  | "own-content";
+  | "own-content"
+  | "under-review";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: CommunityError };
 const fail = (error: CommunityError) => ({ ok: false, error }) as const;
@@ -324,6 +327,8 @@ export async function loadPost(db: Db, actor: Actor, postId: string) {
     .where(eq(post.id, postId));
   if (!row) return null;
   const p = row.post;
+  // Someone who blocked you (or whom you blocked) — their posts don't exist for you.
+  if (await blockedBetween(db, actor.userId, p.authorId)) return null;
   const loaded = await loadCircle(db, actor, { id: p.circleId });
   if (!loaded || !loaded.access.canRead) return null;
   if (p.removedAt && !loaded.access.isModerator) return null;
@@ -337,6 +342,7 @@ export async function createComment(
 ): Promise<Result<{ id: string }>> {
   const body = clean(input.body, LIMITS.commentMax);
   if (!body) return fail("invalid-input");
+  // loadPost hides posts by people on either side of a block, so they can't be commented on either.
   const loaded = await loadPost(db, actor, input.postId);
   if (!loaded || loaded.post.removedAt) return fail("not-found");
   if (!loaded.access.canWrite) return fail("must-join");
@@ -353,6 +359,65 @@ export async function createComment(
     await tx.insert(comment).values({ id, postId: input.postId, authorId: actor.userId, body });
     return { ok: true, id } as const;
   });
+}
+
+/**
+ * Authors fix their own post. Not while a report about it is open, so nobody
+ * can quietly rewrite what moderators are looking at.
+ */
+export async function editPost(
+  db: Db,
+  actor: Actor,
+  input: { postId: string; title: string; body: string },
+): Promise<Result> {
+  const title = clean(input.title, LIMITS.titleMax);
+  const body = clean(input.body, LIMITS.postBodyMax);
+  if (!title || !body) return fail("invalid-input");
+  const [p] = await db.select().from(post).where(eq(post.id, input.postId));
+  if (!p || p.authorId !== actor.userId || p.removedAt) return fail("not-found");
+  const [open] = await db
+    .select({ id: report.id })
+    .from(report)
+    .where(and(eq(report.targetType, "post"), eq(report.targetId, p.id), eq(report.status, "open")))
+    .limit(1);
+  if (open) return fail("under-review");
+  await db.update(post).set({ title, body, editedAt: new Date() }).where(eq(post.id, p.id));
+  return { ok: true };
+}
+
+/* ------------------------------- Blocking -------------------------------- */
+
+/** Block someone by nickname. They aren't told; posts and comments disappear both ways. */
+export async function blockMember(db: Db, actor: Actor, handle: string): Promise<Result> {
+  if (!canEnterMemberArea(actor.profile)) return fail("forbidden");
+  const [target] = await db
+    .select({ userId: profile.userId })
+    .from(profile)
+    .where(eq(profile.handle, handle.trim().replace(/^@/, "").toLowerCase()));
+  if (!target) return fail("not-found");
+  if (target.userId === actor.userId) return fail("own-content");
+  await db.insert(block).values({ blockerId: actor.userId, blockedId: target.userId }).onConflictDoNothing();
+  return { ok: true };
+}
+
+export async function unblockMember(db: Db, actor: Actor, handle: string): Promise<Result> {
+  const [target] = await db
+    .select({ userId: profile.userId })
+    .from(profile)
+    .where(eq(profile.handle, handle.trim().replace(/^@/, "").toLowerCase()));
+  if (!target) return fail("not-found");
+  await db.delete(block).where(and(eq(block.blockerId, actor.userId), eq(block.blockedId, target.userId)));
+  return { ok: true };
+}
+
+/** The people this member has blocked (never who blocked them). */
+export async function listBlocked(db: Db, userId: string) {
+  return db
+    .select({ handle: profile.handle, createdAt: block.createdAt })
+    .from(block)
+    .innerJoin(profile, eq(profile.userId, block.blockedId))
+    .where(eq(block.blockerId, userId))
+    .orderBy(desc(block.createdAt));
 }
 
 /** Author deletion erases the text for good (privacy), keeping a tombstone for thread order. */
@@ -524,12 +589,12 @@ const postSummary = {
   comments: commentCount,
 };
 
-export async function listCirclePosts(db: Db, circleId: string, limit = 50) {
+export async function listCirclePosts(db: Db, circleId: string, viewerId: string, limit = 50) {
   return db
     .select(postSummary)
     .from(post)
     .innerJoin(profile, eq(profile.userId, post.authorId))
-    .where(and(eq(post.circleId, circleId), isNull(post.removedAt)))
+    .where(and(eq(post.circleId, circleId), isNull(post.removedAt), notBlockedBetween(viewerId, post.authorId)))
     .orderBy(desc(post.createdAt))
     .limit(limit);
 }
@@ -548,6 +613,7 @@ export async function listFeed(db: Db, userId: string, limit = 30) {
     .where(
       and(
         isNull(post.removedAt),
+        notBlockedBetween(userId, post.authorId),
         sql`(${circle.communityId} is null or exists (select 1 from ${communityMember} m join ${community} co on co.id = m.community_id where m.community_id = ${circle.communityId} and m.user_id = ${userId} and co.archived_at is null))`,
       ),
     )
@@ -555,7 +621,7 @@ export async function listFeed(db: Db, userId: string, limit = 30) {
     .limit(limit);
 }
 
-export async function listComments(db: Db, postId: string, includeRemoved: boolean) {
+export async function listComments(db: Db, postId: string, includeRemoved: boolean, viewerId: string) {
   return db
     .select({
       id: comment.id,
@@ -569,7 +635,13 @@ export async function listComments(db: Db, postId: string, includeRemoved: boole
     })
     .from(comment)
     .leftJoin(profile, eq(profile.userId, comment.authorId))
-    .where(and(eq(comment.postId, postId), includeRemoved ? undefined : isNull(comment.removedAt)))
+    .where(
+      and(
+        eq(comment.postId, postId),
+        includeRemoved ? undefined : isNull(comment.removedAt),
+        notBlockedBetween(viewerId, comment.authorId),
+      ),
+    )
     .orderBy(comment.createdAt)
     .limit(500);
 }

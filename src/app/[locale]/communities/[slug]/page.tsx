@@ -118,7 +118,7 @@ async function CommunityView({ params }: Pick<Props, "params">) {
   const lock = view.moderatorPending ? (moderationLock(viewer) ?? "verify") : null;
   const [topics, posts, applications] = await Promise.all([
     listCommunityCircles(db, c.id),
-    listCommunityPosts(db, c.id),
+    listCommunityPosts(db, c.id, viewer.userId),
     // Moderators see applications only after two-step verification in this session.
     view.isModerator ? listCommunityApplications(db, { communityIds: [c.id] }) : Promise.resolve([]),
   ]);

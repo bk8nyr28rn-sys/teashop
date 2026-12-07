@@ -18,6 +18,7 @@ const PROTECTED = [
   "communities",
   "announcements",
   "notifications",
+  "consent",
   "me",
   "ask",
   "questions",

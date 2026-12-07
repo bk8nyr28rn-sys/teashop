@@ -11,9 +11,11 @@ import {
   unbanFromCircle,
   createComment,
   createPost,
+  blockMember,
   createReport,
   decideJoinRequest,
   deleteOwn,
+  editPost,
   joinCircle,
   leaveCircle,
   moderatorRemove,
@@ -91,6 +93,28 @@ export async function reportAction(
 }
 
 /* ----------------------------- Buttons ----------------------------- */
+
+/** Author edits their post (title and text). */
+export async function editPostAction(
+  locale: string,
+  postId: string,
+  _prev: FormState,
+  fd: FormData,
+): Promise<FormState> {
+  const title = String(fd.get("title") ?? "");
+  const body = String(fd.get("body") ?? "");
+  const res = await editPost(getDb(), await actor(locale), { postId, title, body });
+  if (!res.ok) return { error: res.error, values: { title, body } };
+  refresh();
+  return { done: true };
+}
+
+/** Block the author of a post or comment. `backTo`: where to go if the current page disappears with them. */
+export async function blockAction(locale: string, handle: string, backTo?: string) {
+  await blockMember(getDb(), await actor(locale), handle);
+  if (backTo && backTo.startsWith(`/${locale}/`)) redirect(backTo);
+  refresh();
+}
 
 export async function joinAction(locale: string, circleId: string) {
   await joinCircle(getDb(), await actor(locale), circleId);
