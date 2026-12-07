@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { ConsentField } from "@/components/consent-field";
 import { FlagMark } from "@/components/flag";
 import { ui } from "@/components/ui";
 import { ANSWER_MAX, ANSWER_MIN, APPLICATION_QUESTIONS } from "@/lib/application-questions";
@@ -11,6 +12,8 @@ import { redeemInviteAction, submitApplicationAction, type JoinFormState } from 
 type T = Dictionary["onboarding"];
 
 type Values = Record<string, string> | undefined;
+/** Wording for the sensitive-data consent box (from the "common" dictionary). */
+export type ConsentText = { consent: string; privacyPolicy: string };
 
 function IdentityFields({ t, defaultHandle, values }: { t: T; defaultHandle?: string | null; values: Values }) {
   return (
@@ -49,7 +52,17 @@ function ErrorLine({ t, state }: { t: T; state: JoinFormState }) {
   return state?.error ? <p className={ui.error}>{t.errors[state.error]}</p> : null;
 }
 
-export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T; defaultHandle?: string | null }) {
+export function InviteForm({
+  locale,
+  t,
+  defaultHandle,
+  consent,
+}: {
+  locale: string;
+  t: T;
+  defaultHandle?: string | null;
+  consent: ConsentText;
+}) {
   const [state, action, pending] = useActionState(redeemInviteAction.bind(null, locale), undefined);
   return (
     <form action={action} className={`${ui.card} space-y-3`}>
@@ -67,6 +80,13 @@ export function InviteForm({ locale, t, defaultHandle }: { locale: string; t: T;
         />
       </label>
       <IdentityFields t={t} defaultHandle={defaultHandle} values={state?.values} />
+      {/* Most codes open an LGBTQ community; the server asks for it only when the code does. */}
+      <ConsentField
+        locale={locale}
+        text={consent.consent}
+        policyLabel={consent.privacyPolicy}
+        defaultChecked={state?.values?.sensitiveConsent === "on"}
+      />
       <ErrorLine t={t} state={state} />
       <button className={ui.button} disabled={pending}>
         {t.inviteSubmit}
@@ -143,11 +163,13 @@ export function ApplicationForm({
   t,
   defaultHandle,
   communities,
+  consent,
 }: {
   locale: string;
   t: T;
   defaultHandle?: string | null;
   communities: CommunityChoice[];
+  consent: ConsentText;
 }) {
   const [state, action, pending] = useActionState(submitApplicationAction.bind(null, locale), undefined);
   const hint = t.answerHint.replace("{min}", String(ANSWER_MIN)).replace("{max}", String(ANSWER_MAX));
@@ -172,6 +194,13 @@ export function ApplicationForm({
         </label>
       ))}
       <IdentityFields t={t} defaultHandle={defaultHandle} values={state?.values} />
+      <ConsentField
+        locale={locale}
+        text={consent.consent}
+        policyLabel={consent.privacyPolicy}
+        defaultChecked={state?.values?.sensitiveConsent === "on"}
+        required
+      />
       <ErrorLine t={t} state={state} />
       <button className={ui.button} disabled={pending}>
         {t.applySubmit}

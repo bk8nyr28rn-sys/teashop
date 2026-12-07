@@ -76,7 +76,7 @@ async function Me() {
           <h2 className={ui.eyebrow}>{t.communities}</h2>
           <div className="flex flex-wrap gap-2">
             {myCommunities.map((c) => (
-              <Link key={c.id} href={l(`/communities/${c.slug}`)} className={ui.badgeAccent}>
+              <Link key={c.id} href={l(`/communities/${c.path}`)} className={ui.badgeAccent}>
                 {c.name[locale] ?? c.name.en}
               </Link>
             ))}

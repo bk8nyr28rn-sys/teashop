@@ -34,9 +34,10 @@ export async function redeemCodeAction(
 ): Promise<CommunityFormState> {
   const viewer = await member(locale);
   const code = String(fd.get("code") ?? "");
-  const res = await redeemCommunityInvite(getDb(), viewer, code);
-  if (!res.ok) return { error: res.error, values: { code } };
-  redirect(`/${locale}/communities/${res.slug}`);
+  const sensitiveConsent = fd.get("sensitiveConsent") === "on";
+  const res = await redeemCommunityInvite(getDb(), viewer, code, { sensitiveConsent });
+  if (!res.ok) return { error: res.error, values: { code, sensitiveConsent: sensitiveConsent ? "on" : "" } };
+  redirect(`/${locale}/communities/${res.path}`);
 }
 
 export async function applyCommunityAction(
@@ -47,9 +48,10 @@ export async function applyCommunityAction(
 ): Promise<CommunityFormState> {
   const viewer = await member(locale);
   const answer = String(fd.get("answer") ?? "");
-  const confirmLeave = fd.get("confirmLeave") === "on";
-  const res = await applyToCommunity(getDb(), viewer, { communityId, answer, confirmLeave });
-  if (!res.ok) return { error: res.error, values: { answer } };
+  const confirmLeave = String(fd.get("confirmLeave") ?? "");
+  const sensitiveConsent = fd.get("sensitiveConsent") === "on";
+  const res = await applyToCommunity(getDb(), viewer, { communityId, answer, confirmLeave, sensitiveConsent });
+  if (!res.ok) return { error: res.error, values: { answer, sensitiveConsent: sensitiveConsent ? "on" : "" } };
   refresh();
   return { done: true };
 }

@@ -98,6 +98,12 @@ Community and circle moderators read application answers and reports, so — lik
 - Sign-in codes are stored hashed; emails use a neutral subject and sender.
 - No third-party fonts, trackers or analytics. `robots: noindex`, `Referrer-Policy: no-referrer`.
 - 18+ only (self-confirmed at onboarding).
+- **Explicit consent for sensitive data:** joining or applying to an LGBTQ community (sign-up, invite codes, later applications) needs a separate, unticked consent box; the server refuses without it and records `profile.sensitive_consent_at`. Leaving the community or deleting the account withdraws it.
+- **URLs don't name LGBTQ communities:** their URL path (`community.path`) and their topics' slugs are random, so browser history, address-bar suggestions and synced devices show nothing like `/communities/trans`. Interest communities keep readable URLs. Look communities up by `path`, never build links from `slug`.
+- **Retention** (`lib/retention.ts`, run daily by the cron): undecided applications/proposals are withdrawn and their texts deleted after 30 days; notifications after 60/120 days; expired sessions and sign-in codes daily; the admin audit log after 2 years.
+- **Content-Security-Policy** (`next.config.ts`): pages may only connect, load images/fonts and submit forms to this site (plus Stripe for paying), and can't be framed. Inline scripts stay allowed because nonces would force every page to render per request (no partial prerendering).
+- **Moderator powers need a verified second factor in the domain layer** (`actor.staffMfa === "ok"`), not just in pages.
+- The privacy policy (`/privacy`) states these facts — change both together, and have it legally reviewed before launch.
 
 ## Project layout
 
@@ -132,4 +138,4 @@ docs/DEPLOY.md         production deployment guide
 
 ## Not built yet
 
-In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and members in more than one LGBTQ community (today a switch leaves the old one, and the form says so before sending).
+In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, blocking other members, and a quick-exit button.

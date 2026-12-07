@@ -25,6 +25,7 @@ import {
   dailyLimit,
   earnedTrustLevel,
   type CircleJoinOutcome,
+  type SecondFactor,
   type Viewer,
 } from "./permissions";
 
@@ -33,7 +34,8 @@ import {
  * re-checks permissions here, so callers (server actions) stay thin.
  */
 
-export type Actor = { userId: string; profile: Viewer };
+/** `staffMfa` is the session's second factor: moderators act only once it is "ok". */
+export type Actor = { userId: string; profile: Viewer; staffMfa?: SecondFactor };
 
 export { LIMITS };
 
@@ -84,7 +86,8 @@ export function accessFor(
     // Private circles stay private: only joined members (and admins) can read them.
     canRead: isAdmin || (approved && (active || c.visibility === "open")),
     canWrite: isAdmin || (approved && active),
-    isModerator: canModerateCircle(p, m),
+    // Moderators read reports and act only after two-step verification in this session.
+    isModerator: canModerateCircle(p, m) && (isAdmin || actor.staffMfa === "ok"),
     joinOutcome: circleJoinOutcome(p, c, m),
   };
 }
@@ -160,6 +163,7 @@ export async function leaveCircle(db: Db, actor: Actor, circleId: string): Promi
 }
 
 async function requireModerator(db: Db, actor: Actor, circleId: string) {
+  if (actor.profile.role !== "admin" && actor.staffMfa !== "ok") return false;
   return canModerateCircle(actor.profile, await membershipOf(db, circleId, actor.userId));
 }
 

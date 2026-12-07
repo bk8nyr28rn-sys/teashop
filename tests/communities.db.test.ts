@@ -36,6 +36,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
   let db: Db;
   let close: () => Promise<void>;
   const ids: Record<string, string> = {};
+  const paths: Record<string, string> = {};
   const topics: Record<string, string> = {};
 
   beforeAll(async () => {
@@ -43,7 +44,10 @@ describe.skipIf(!url)("communities (postgres)", () => {
     db = conn.db;
     close = () => conn.client.end();
     await migrate(db, { migrationsFolder: "drizzle" });
-    for (const c of await db.select().from(community)) ids[c.slug] = c.id;
+    for (const c of await db.select().from(community)) {
+      ids[c.slug] = c.id;
+      paths[c.slug] = c.path;
+    }
   });
 
   afterAll(async () => close?.());
@@ -74,11 +78,12 @@ describe.skipIf(!url)("communities (postgres)", () => {
       .where(eq(profile.userId, id));
     return id;
   }
+  // Members here already agreed to us processing their LGBTQ community choice (unless a test says otherwise).
   const member = (over: Partial<typeof profile.$inferInsert> = {}) =>
-    newUser({ status: "approved", trustLevel: 2, ...over });
+    newUser({ status: "approved", trustLevel: 2, sensitiveConsentAt: new Date(), ...over });
   async function actor(userId: string) {
     const [p] = await db.select().from(profile).where(eq(profile.userId, userId));
-    return { userId, profile: p };
+    return { userId, profile: p, staffMfa: "ok" as const };
   }
   async function communitiesOf(userId: string) {
     const rows = await db
@@ -107,6 +112,12 @@ describe.skipIf(!url)("communities (postgres)", () => {
     expect(rows.filter((r) => r.kind === "identity").map((r) => r.slug)).toEqual(["lesbian", "gay", "bi", "queer"]);
     // Gender identity is its own axis: trans & non-binary sits beside the orientation communities.
     expect(rows.filter((r) => r.kind === "gender").map((r) => r.slug)).toEqual(["trans"]);
+    // URLs never name an LGBTQ community: their paths are random; interest ones stay readable.
+    for (const slug of ["lesbian", "gay", "bi", "trans", "queer"]) {
+      expect(paths[slug]).toMatch(/^[0-9a-f]{10}$/);
+      expect(await getCommunity(db, await actor(await member()), slug)).toBeNull();
+    }
+    expect(paths.books).toBe("books");
     expect(
       rows
         .filter((r) => r.kind === "interest")
@@ -126,6 +137,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
       code: (created as { code: string }).code,
       handle: "new_one",
       ageConfirmed: true,
+      sensitiveConsent: true,
     });
     expect(res).toEqual({ ok: true });
     expect(await communitiesOf(joiner)).toEqual(["lesbian"]);
@@ -233,6 +245,17 @@ describe.skipIf(!url)("communities (postgres)", () => {
       ok: false,
       error: "forbidden",
     });
+    // The right moderator, but without two-step verification in this session: refused.
+    expect(
+      await decideCommunityApplication(
+        db,
+        { ...(await actor(modLes)), staffMfa: "setup" },
+        { applicationId: app.id, decision: "approved" },
+      ),
+    ).toEqual({ ok: false, error: "forbidden" });
+    expect(
+      (await getCommunity(db, { ...(await actor(modLes)), staffMfa: "verify" }, paths.lesbian))?.moderatorPending,
+    ).toBe(true);
     expect(
       await decideCommunityApplication(db, await actor(modLes), { applicationId: app.id, decision: "approved" }),
     ).toEqual({
@@ -244,10 +267,14 @@ describe.skipIf(!url)("communities (postgres)", () => {
 
     // The applicant gets a neutral notification that opens the community page; only they can open it.
     const [n] = await listNotifications(db, applicant);
-    expect(n).toMatchObject({ kind: "community-application", outcome: "approved", href: "/communities/lesbian" });
+    expect(n).toMatchObject({
+      kind: "community-application",
+      outcome: "approved",
+      href: `/communities/${paths.lesbian}`,
+    });
     expect(await unreadCount(db, applicant)).toBe(1);
     expect(await openNotification(db, modLes, n.id)).toBeNull();
-    expect(await openNotification(db, applicant, n.id)).toBe("/communities/lesbian");
+    expect(await openNotification(db, applicant, n.id)).toBe(`/communities/${paths.lesbian}`);
     expect(await unreadCount(db, applicant)).toBe(0);
     await markAllRead(db, applicant);
     expect(await listNotifications(db, modLes)).toEqual([]);
@@ -257,7 +284,14 @@ describe.skipIf(!url)("communities (postgres)", () => {
     const m = await member();
     await join(m, "gay");
     const a = await actor(m);
-    // They must confirm they understand the switch leaves their current community.
+    // They must confirm they understand the switch leaves their current community — the right one.
+    expect(
+      await applyToCommunity(db, a, {
+        communityId: ids.bi,
+        answer: "I've realised I'm bi, not gay.",
+        confirmLeave: ids.lesbian,
+      }),
+    ).toEqual({ ok: false, error: "confirm-leave" });
     expect(await applyToCommunity(db, a, { communityId: ids.bi, answer: "I've realised I'm bi, not gay." })).toEqual({
       ok: false,
       error: "confirm-leave",
@@ -266,7 +300,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
       await applyToCommunity(db, a, {
         communityId: ids.bi,
         answer: "I've realised I'm bi, not gay.",
-        confirmLeave: true,
+        confirmLeave: ids.gay,
       }),
     ).toEqual({
       ok: true,
@@ -277,7 +311,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
       ok: false,
       error: "identity-pending",
     });
-    const view = await getCommunity(db, a, "lesbian");
+    const view = await getCommunity(db, a, paths.lesbian);
     expect(view?.identityConflict).toMatchObject({ slug: "bi", pending: true });
 
     const [app] = await db.select().from(communityApplication).where(eq(communityApplication.userId, m));
@@ -323,12 +357,20 @@ describe.skipIf(!url)("communities (postgres)", () => {
         userId: u,
         handle: "applicant",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [ids.gay, ids.lesbian],
       }),
     ).toEqual({ ok: false, error: "invalid-communities" });
     expect(
-      await submitApplication(db, { userId: u, handle: "applicant", ageConfirmed: true, answers, communityIds: [] }),
+      await submitApplication(db, {
+        userId: u,
+        handle: "applicant",
+        ageConfirmed: true,
+        sensitiveConsent: true,
+        answers,
+        communityIds: [],
+      }),
     ).toEqual({
       ok: false,
       error: "invalid-communities",
@@ -338,6 +380,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
         userId: u,
         handle: "applicant",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [ids.books],
       }),
@@ -347,6 +390,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
         userId: u,
         handle: "applicant",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [ids.trans, ids.books],
       }),
@@ -356,6 +400,7 @@ describe.skipIf(!url)("communities (postgres)", () => {
         userId: u,
         handle: "applicant",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [ids.bi, ids.trans],
       }),
@@ -373,12 +418,29 @@ describe.skipIf(!url)("communities (postgres)", () => {
         userId: v,
         handle: "applicant2",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [ids.trans],
       }),
     ).toEqual({ ok: true });
     const [after] = await db.select().from(application).where(eq(application.id, app.id));
     expect(after).toMatchObject({ answers: null, communityIds: null });
+  });
+
+  it("members who never consented are asked before joining or applying to an LGBTQ community", async () => {
+    const admin = await member({ role: "admin", trustLevel: 3 });
+    const m = await member({ sensitiveConsentAt: null });
+    const a = await actor(m);
+    const { code } = (await createInvite(db, { inviterId: admin, communityId: ids.trans })) as { code: string };
+    expect(await redeemCommunityInvite(db, a, code)).toEqual({ ok: false, error: "consent-required" });
+    expect(
+      await applyToCommunity(db, a, { communityId: ids.bi, answer: "I'd like to join the bi community." }),
+    ).toEqual({ ok: false, error: "consent-required" });
+    // Interest communities need no such consent.
+    expect(await joinInterestCommunity(db, a, ids.books)).toEqual({ ok: true });
+    expect(await redeemCommunityInvite(db, a, code, { sensitiveConsent: true })).toMatchObject({ ok: true });
+    const [p] = await db.select().from(profile).where(eq(profile.userId, m));
+    expect(p.sensitiveConsentAt).not.toBeNull();
   });
 
   it("moderators (who need two-step verification) only reach their own community's queues", async () => {
@@ -460,9 +522,9 @@ describe.skipIf(!url)("communities (postgres)", () => {
       .from(circleMember)
       .where(and(eq(circleMember.userId, mod), eq(circleMember.circleId, topics.lesbian)));
     expect(topicRole.role).toBe("moderator");
-    expect((await getCommunity(db, await actor(outsider), "lesbian"))?.moderators).toEqual([]);
+    expect((await getCommunity(db, await actor(outsider), paths.lesbian))?.moderators).toEqual([]);
     const insider = await member();
     await join(insider, "lesbian");
-    expect((await getCommunity(db, await actor(insider), "lesbian"))?.moderators).toEqual(["les_mod"]);
+    expect((await getCommunity(db, await actor(insider), paths.lesbian))?.moderators).toEqual(["les_mod"]);
   });
 });

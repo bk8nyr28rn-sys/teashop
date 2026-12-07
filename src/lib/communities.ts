@@ -16,7 +16,7 @@ import {
 import { isUniqueViolation } from "./db-errors";
 import { normalizeInviteCode } from "./invite-code";
 import { notify } from "./notifications";
-import { canEnterMemberArea, type Viewer } from "./permissions";
+import { canEnterMemberArea, type SecondFactor, type Viewer } from "./permissions";
 
 /**
  * Communities: members-only spaces above circles, of two kinds.
@@ -28,7 +28,8 @@ import { canEnterMemberArea, type Viewer } from "./permissions";
  * Who is in a community is only visible to fellow members, its moderators and admins.
  */
 
-export type Actor = { userId: string; profile: Viewer };
+/** `staffMfa` is the session's second factor: moderators act only once it is "ok". */
+export type Actor = { userId: string; profile: Viewer; staffMfa?: SecondFactor };
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type DbOrTx = Db | Tx;
 
@@ -46,7 +47,8 @@ export type CommunityError =
   | "invalid-answer"
   | "invalid-invite"
   | "self-review"
-  | "confirm-leave";
+  | "confirm-leave"
+  | "consent-required";
 
 type Fail = { ok: false; error: CommunityError };
 export type CommunityResult<T = object> = ({ ok: true } & T) | Fail;
@@ -87,6 +89,18 @@ export async function membershipIn(db: DbOrTx, communityId: string, userId: stri
  */
 export const isProtectedKind = (kind: string) => kind === "identity" || kind === "gender";
 
+/**
+ * Joining an LGBTQ community reveals sexual orientation or gender identity, so
+ * it needs explicit consent: recorded the first time it's given, asked for until then.
+ */
+async function hasSensitiveConsent(db: DbOrTx, userId: string, givenNow?: boolean): Promise<boolean> {
+  const [p] = await db.select({ at: profile.sensitiveConsentAt }).from(profile).where(eq(profile.userId, userId));
+  if (p?.at) return true;
+  if (!givenNow) return false;
+  await db.update(profile).set({ sensitiveConsentAt: new Date() }).where(eq(profile.userId, userId));
+  return true;
+}
+
 /** The user's orientation community, and any pending application to one. */
 async function identityOf(db: DbOrTx, userId: string) {
   const [member] = await db
@@ -108,8 +122,9 @@ async function identityOf(db: DbOrTx, userId: string) {
 }
 
 /** Community page data for one viewer. Moderators' handles are only returned to members. */
-export async function getCommunity(db: Db, actor: Actor, slug: string) {
-  const [c] = await db.select().from(community).where(eq(community.slug, slug));
+/** Looked up by URL path (random for LGBTQ communities, so URLs don't reveal which one). */
+export async function getCommunity(db: Db, actor: Actor, path: string) {
+  const [c] = await db.select().from(community).where(eq(community.path, path));
   if (!c || (c.archivedAt && !isAdmin(actor))) return null;
   const m = await membershipIn(db, c.id, actor.userId);
   const [app] = await db
@@ -135,7 +150,10 @@ export async function getCommunity(db: Db, actor: Actor, slug: string) {
   return {
     community: c,
     role: m?.role ?? null,
-    isModerator: m?.role === "moderator" || isAdmin(actor),
+    // Moderator powers need two-step verification in this session (admins passed theirs to be admins).
+    isModerator: (m?.role === "moderator" && actor.staffMfa === "ok") || isAdmin(actor),
+    /** A moderator who still has to verify: the page asks them to, instead of showing the queue. */
+    moderatorPending: m?.role === "moderator" && actor.staffMfa !== "ok" && !isAdmin(actor),
     canSee,
     pendingApplication: app ?? null,
     /** Another identity community this person is in (they may ask to switch) or has applied to (they must wait). */
@@ -249,14 +267,15 @@ export async function redeemCommunityInvite(
   db: Db,
   actor: Actor,
   codeInput: string,
-): Promise<CommunityResult<{ slug: string }>> {
+  opts: { sensitiveConsent?: boolean } = {},
+): Promise<CommunityResult<{ slug: string; path: string }>> {
   if (!canEnterMemberArea(actor.profile)) return fail("forbidden");
   const code = normalizeInviteCode(codeInput);
   if (!code) return fail("invalid-invite");
   try {
     return await db.transaction(async (tx) => {
       const [target] = await tx
-        .select({ id: community.id, slug: community.slug, kind: community.kind })
+        .select({ id: community.id, slug: community.slug, path: community.path, kind: community.kind })
         .from(invite)
         .innerJoin(community, eq(community.id, invite.communityId))
         .where(eq(invite.code, code));
@@ -268,6 +287,7 @@ export async function redeemCommunityInvite(
         if (o.member) return fail("identity-taken");
         if (o.pending && o.pending !== target.id) return fail("identity-pending");
       }
+      if (!(await hasSensitiveConsent(tx, actor.userId, opts.sensitiveConsent))) return fail("consent-required");
       const used = await consumeInvite(tx, code, actor.userId);
       if (!used) return fail("invalid-invite");
       await tx
@@ -282,7 +302,7 @@ export async function redeemCommunityInvite(
         );
       await joinCommunityTx(tx, { communityId: target.id, userId: actor.userId, invitedBy: used.inviterId });
       await audit(tx, actor.userId, "community.invite-redeemed", target.id);
-      return { ok: true as const, slug: target.slug };
+      return { ok: true as const, slug: target.slug, path: target.path };
     });
   } catch (e) {
     if (isUniqueViolation(e, "community_member_one_identity")) return fail("identity-taken");
@@ -323,7 +343,8 @@ export async function consumeInvite(tx: Tx, code: string, redeemerId: string) {
 export async function applyToCommunity(
   db: Db,
   actor: Actor,
-  input: { communityId: string; answer: string; confirmLeave?: boolean },
+  /** `confirmLeave`: id of the community they agreed to leave (must be the one they're in now). */
+  input: { communityId: string; answer: string; confirmLeave?: string; sensitiveConsent?: boolean },
 ): Promise<CommunityResult> {
   if (!canEnterMemberArea(actor.profile)) return fail("forbidden");
   const answer = input.answer.trim();
@@ -338,8 +359,10 @@ export async function applyToCommunity(
     if (o.pending && o.pending !== c.id) return fail("identity-pending");
     switchFromId = o.member;
     // A switch leaves the current LGBTQ community on approval: they must say they understand.
-    if (switchFromId && !input.confirmLeave) return fail("confirm-leave");
+    // Checked against the community they're actually in now, in case it changed since the page loaded.
+    if (switchFromId && input.confirmLeave !== switchFromId) return fail("confirm-leave");
   }
+  if (!(await hasSensitiveConsent(db, actor.userId, input.sensitiveConsent))) return fail("consent-required");
   try {
     await db.insert(communityApplication).values({
       id: randomUUID(),
@@ -371,7 +394,10 @@ export async function decideCommunityApplication(
       if (!app) return fail("not-found");
       if (app.userId === actor.userId) return fail("self-review");
       const mine = await membershipIn(tx, app.communityId, actor.userId);
-      if (!isAdmin(actor) && !(canEnterMemberArea(actor.profile) && mine?.role === "moderator"))
+      if (
+        !isAdmin(actor) &&
+        !(canEnterMemberArea(actor.profile) && mine?.role === "moderator" && actor.staffMfa === "ok")
+      )
         return fail("forbidden");
 
       await tx
@@ -383,14 +409,14 @@ export async function decideCommunityApplication(
         await joinCommunityTx(tx, { communityId: app.communityId, userId: app.userId });
       }
       const [target] = await tx
-        .select({ slug: community.slug })
+        .select({ path: community.path })
         .from(community)
         .where(eq(community.id, app.communityId));
       await notify(tx, {
         userId: app.userId,
         kind: "community-application",
         outcome: input.decision,
-        href: `/communities/${target?.slug ?? ""}`,
+        href: `/communities/${target?.path ?? ""}`,
       });
       await audit(tx, actor.userId, `community.application-${input.decision}`, app.communityId, {
         applicationId: app.id,

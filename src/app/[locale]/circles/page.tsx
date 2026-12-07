@@ -68,7 +68,7 @@ async function Overview() {
     return (
       <li key={c.id}>
         <Link
-          href={`/${locale}/communities/${c.slug}`}
+          href={`/${locale}/communities/${c.path}`}
           className={`${ui.cardLink} flex h-full flex-col gap-2`}
           data-testid="community-card"
         >
@@ -145,7 +145,7 @@ async function Overview() {
             </p>
           </div>
           <ul className="grid gap-3 sm:grid-cols-2">{identityOthers.map(communityCard)}</ul>
-          <RedeemCodeForm locale={locale} t={t} />
+          <RedeemCodeForm locale={locale} t={t} consent={profile.sensitiveConsentAt ? null : dict.common} />
         </section>
       )}
 

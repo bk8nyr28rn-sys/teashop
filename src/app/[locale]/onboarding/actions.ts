@@ -35,6 +35,7 @@ export async function redeemInviteAction(
     code: String(formData.get("code") ?? ""),
     handle: String(formData.get("handle") ?? ""),
     ageConfirmed: formData.get("ageConfirmed") === "on",
+    sensitiveConsent: formData.get("sensitiveConsent") === "on",
   });
   if (!result.ok) return { error: result.error, values: echo(formData) };
   redirect(`/${locale}/home`);
@@ -54,6 +55,7 @@ export async function submitApplicationAction(
     userId: viewer.userId,
     handle: String(formData.get("handle") ?? ""),
     ageConfirmed: formData.get("ageConfirmed") === "on",
+    sensitiveConsent: formData.get("sensitiveConsent") === "on",
     answers,
     // One orientation community and/or the trans & non-binary community.
     communityIds: [String(formData.get("identity") ?? ""), String(formData.get("gender") ?? "")].filter(Boolean),

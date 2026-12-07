@@ -44,13 +44,14 @@ Vercel project → _Settings → Domains_ → add e.g. `example.org` (buy it the
 
 Vercel project → _Settings → Environment Variables_, scope **Production**:
 
-| Name                 | Value                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET` | 32+ random characters. Generate locally with `openssl rand -base64 32` or a password manager. Never reuse it. |
-| `BETTER_AUTH_URL`    | `https://example.org` (your real domain, https)                                                               |
-| `RESEND_API_KEY`     | the key from step 5                                                                                           |
-| `EMAIL_FROM`         | `Account <no-reply@mail.example.org>` — keep the name neutral; inbox previews are visible to others           |
-| `APPLICATIONS_OPEN`  | `false`                                                                                                       |
+| Name                          | Value                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`          | 32+ random characters. Generate locally with `openssl rand -base64 32` or a password manager. Never reuse it. |
+| `BETTER_AUTH_URL`             | `https://example.org` (your real domain, https)                                                               |
+| `RESEND_API_KEY`              | the key from step 5                                                                                           |
+| `EMAIL_FROM`                  | `Account <no-reply@mail.example.org>` — keep the name neutral; inbox previews are visible to others           |
+| `APPLICATIONS_OPEN`           | `false`                                                                                                       |
+| `NEXT_PUBLIC_PRIVACY_CONTACT` | an address people can write to about their data, e.g. `privacy@example.org` (shown in the privacy policy)     |
 
 `DATABASE_URL` / `DATABASE_URL_UNPOOLED` come from the Neon integration. The server **refuses to start** if any required value is missing or weak, and lists what's wrong in the Vercel logs.
 
@@ -146,6 +147,12 @@ DELETE FROM staff_mfa   WHERE user_id = (SELECT id FROM "user" WHERE email = 'th
 Developers with a local checkout can use `npm run admin:grant -- <email>` and `npm run mfa:reset -- <email>` with `DATABASE_URL` pointing at the target database.
 
 ## Privacy notes for your privacy notice
+
+The app ships a privacy policy at `/privacy` (Chinese and English) that matches what the code does. **Before a public launch, have a lawyer review it** — sexual orientation and gender identity are sensitive data under the GDPR (Art. 9) and China's PIPL (Art. 28–29), and serving users in one country from servers in another may need extra notices. Check in particular:
+
+- Set `NEXT_PUBLIC_PRIVACY_CONTACT` and update `privacyUpdated` in `src/config/site.ts` whenever the text changes.
+- The policy says database backups expire within 30 days: check Neon's history retention for your plan and adjust one or the other.
+- Keep Stripe dashboard access to as few people as possible: it shows payers' names and emails, which could link a real identity to an anonymous question.
 
 - The app database never stores IP addresses or user agents (rate-limit keys are HMAC hashes).
 - Vercel, Neon and Resend process data on your behalf (hosting logs, the database, email delivery). Vercel's platform request logs do include IP addresses — mention this, and keep log retention short.

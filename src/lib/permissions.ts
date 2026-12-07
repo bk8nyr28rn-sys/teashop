@@ -135,6 +135,14 @@ export function circleJoinOutcome(
   }
 }
 
+/**
+ * The session's second factor (see lib/dal): null when none is needed,
+ * otherwise "setup" / "verify" until it passes, then "ok". Moderator powers
+ * are only granted with "ok" — checked here in the domain layer, so no page or
+ * action can forget it.
+ */
+export type SecondFactor = null | "setup" | "verify" | "ok";
+
 export function canModerateCircle(
   viewer: Viewer | null,
   membership: { role: "member" | "moderator"; status: "pending" | "active" | "banned" } | null,

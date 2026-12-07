@@ -27,7 +27,12 @@ export async function ensureProfile(db: Db, userId: string) {
   return row;
 }
 
-type JoinBase = { userId: string; handle: string; ageConfirmed: boolean };
+/**
+ * `sensitiveConsent`: they ticked the box agreeing that we process their LGBTQ
+ * community choice (it reveals sexual orientation or gender identity). Needed
+ * whenever joining involves an LGBTQ community.
+ */
+type JoinBase = { userId: string; handle: string; ageConfirmed: boolean; sensitiveConsent?: boolean };
 
 export type JoinError =
   | "age-not-confirmed"
@@ -36,6 +41,7 @@ export type JoinError =
   | "invalid-invite"
   | "invalid-answers"
   | "invalid-communities"
+  | "consent-required"
   | "not-allowed";
 
 export type JoinResult = { ok: true } | { ok: false; error: JoinError };
@@ -49,6 +55,14 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
   if (!handle) return { ok: false, error: "invalid-handle" };
   const code = normalizeInviteCode(input.code);
   if (!code) return { ok: false, error: "invalid-invite" };
+  // A code for an LGBTQ community reveals something sensitive: ask before using it (and before consuming it).
+  const [target] = await db
+    .select({ kind: community.kind })
+    .from(invite)
+    .leftJoin(community, eq(community.id, invite.communityId))
+    .where(eq(invite.code, code));
+  const sensitive = !!target?.kind && isProtectedKind(target.kind);
+  if (sensitive && !input.sensitiveConsent) return { ok: false, error: "consent-required" };
 
   try {
     return await db.transaction(async (tx) => {
@@ -80,6 +94,7 @@ export async function redeemInvite(db: Db, input: JoinBase & { code: string }): 
           invitedBy: used.inviterId,
           handle,
           ageConfirmedAt: now,
+          ...(sensitive ? { sensitiveConsentAt: now } : {}),
         })
         .where(eq(profile.userId, input.userId));
 
@@ -128,6 +143,8 @@ export async function submitApplication(
   if (!handle) return { ok: false, error: "invalid-handle" };
   const communityIds = await validCommunityChoice(db, input.communityIds);
   if (!communityIds) return { ok: false, error: "invalid-communities" };
+  // Every application names an LGBTQ community, so it always needs the explicit consent.
+  if (!input.sensitiveConsent) return { ok: false, error: "consent-required" };
 
   const answers: ApplicationAnswers = [];
   for (const questionId of APPLICATION_QUESTIONS) {
@@ -151,7 +168,7 @@ export async function submitApplication(
       await tx.insert(application).values({ id: randomUUID(), userId: input.userId, answers, communityIds });
       await tx
         .update(profile)
-        .set({ status: "pending", handle, ageConfirmedAt: new Date() })
+        .set({ status: "pending", handle, ageConfirmedAt: new Date(), sensitiveConsentAt: new Date() })
         .where(eq(profile.userId, input.userId));
       return { ok: true } as const;
     });

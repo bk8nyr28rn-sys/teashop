@@ -76,7 +76,11 @@ async function uniqueSlug(tx: Tx, englishName: string): Promise<string> {
       .slice(0, 30) || `c-${randomUUID().slice(0, 6)}`;
   for (let i = 1; i < 50; i++) {
     const slug = i === 1 ? base : `${base}-${i}`;
-    const [hit] = await tx.select({ id: community.id }).from(community).where(eq(community.slug, slug));
+    // Interest communities use their slug as URL path, so it must be free as either.
+    const [hit] = await tx
+      .select({ id: community.id })
+      .from(community)
+      .where(or(eq(community.slug, slug), eq(community.path, slug)));
     if (!hit) return slug;
   }
   return `c-${randomUUID().slice(0, 8)}`;
@@ -90,6 +94,8 @@ async function createInterestTx(tx: Tx, input: { name: LocalizedText; descriptio
   await tx.insert(community).values({
     id,
     slug,
+    // Interest communities keep readable URLs; only LGBTQ ones get random paths.
+    path: slug,
     name: input.name,
     description: input.description,
     kind: "interest",

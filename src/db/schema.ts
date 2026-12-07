@@ -119,6 +119,12 @@ export const profile = pgTable(
     status: membershipStatusEnum("status").notNull().default("new"),
     trustLevel: integer("trust_level").notNull().default(0),
     ageConfirmedAt: timestamp("age_confirmed_at", { withTimezone: true }),
+    /**
+     * When they explicitly agreed that we process their LGBTQ community choice
+     * (sexual orientation / gender identity: sensitive personal data). Required
+     * before joining or applying to an LGBTQ community.
+     */
+    sensitiveConsentAt: timestamp("sensitive_consent_at", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     invitedBy: text("invited_by").references(() => user.id, { onDelete: "set null" }),
     suspendedAt: timestamp("suspended_at", { withTimezone: true }),
@@ -148,7 +154,17 @@ export const communityKindEnum = pgEnum("community_kind", ["identity", "gender",
 
 export const community = pgTable("community", {
   id: text("id").primaryKey(),
+  /** Internal name used in code (flags, seeds). Never shown in URLs for LGBTQ communities. */
   slug: text("slug").notNull().unique(),
+  /**
+   * The URL segment (/communities/<path>). Random for LGBTQ communities, so
+   * browser history, address-bar suggestions and synced devices don't reveal
+   * which one someone visits; the slug for interest communities.
+   */
+  path: text("path")
+    .notNull()
+    .unique()
+    .default(sql`substr(md5(random()::text || clock_timestamp()::text), 1, 10)`),
   name: jsonb("name").$type<LocalizedText>().notNull(),
   description: jsonb("description").$type<LocalizedText>().notNull(),
   kind: communityKindEnum("kind").notNull().default("interest"),

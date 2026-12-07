@@ -10,7 +10,13 @@ import { refreshTrust } from "./community";
 import { moderatesAnything } from "./communities";
 import { ensureProfile } from "./membership";
 import { mfaStatus } from "./mfa";
-import { canEnterAdminArea, canEnterMemberArea, canEnterResponderArea, landingPathFor } from "./permissions";
+import {
+  canEnterAdminArea,
+  canEnterMemberArea,
+  canEnterResponderArea,
+  landingPathFor,
+  type SecondFactor,
+} from "./permissions";
 
 /**
  * Data Access Layer: the single place that turns the request's session cookie
@@ -25,7 +31,7 @@ import { canEnterAdminArea, canEnterMemberArea, canEnterResponderArea, landingPa
  * verify – enrolled, but this session hasn't passed the second factor
  * ok    – verified for this session
  */
-export type StaffMfaState = null | "setup" | "verify" | "ok";
+export type StaffMfaState = SecondFactor;
 
 export type ViewerContext = {
   userId: string;

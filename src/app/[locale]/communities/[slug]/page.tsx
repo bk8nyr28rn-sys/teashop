@@ -46,6 +46,8 @@ async function CommunityView({ params }: Pick<Props, "params">) {
   const t = dict.communities;
   const name = c.name[locale] ?? c.name.en;
   const flag = await flagFor(c.slug);
+  // Members who joined before consent was asked for confirm it the first time they join or apply again.
+  const needsConsent = !viewer.profile.sensitiveConsentAt;
 
   const header = (
     <header className="flag-head space-y-2" data-testid="community-head">
@@ -99,25 +101,26 @@ async function CommunityView({ params }: Pick<Props, "params">) {
                 locale={locale}
                 communityId={c.id}
                 t={t}
-                leaving={conflict ? conflictName : null}
+                leaving={conflict ? { id: conflict.id, name: conflictName } : null}
+                consent={needsConsent ? dict.common : null}
                 hint={format(t.applyHint, { min: COMMUNITY_ANSWER_MIN, max: COMMUNITY_ANSWER_MAX })}
               />
             </>
           )}
         </section>
         <section className={ui.card}>
-          <RedeemCodeForm locale={locale} t={t} />
+          <RedeemCodeForm locale={locale} t={t} consent={needsConsent ? dict.common : null} />
         </section>
       </div>
     );
   }
 
-  const lock = view.isModerator ? moderationLock(viewer) : null;
+  const lock = view.moderatorPending ? (moderationLock(viewer) ?? "verify") : null;
   const [topics, posts, applications] = await Promise.all([
     listCommunityCircles(db, c.id),
     listCommunityPosts(db, c.id),
     // Moderators see applications only after two-step verification in this session.
-    view.isModerator && !lock ? listCommunityApplications(db, { communityIds: [c.id] }) : Promise.resolve([]),
+    view.isModerator ? listCommunityApplications(db, { communityIds: [c.id] }) : Promise.resolve([]),
   ]);
   const canInvite = viewer.profile.role === "admin" || (!!view.role && can(viewer.profile, "createInvite"));
   const dt = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
@@ -141,10 +144,10 @@ async function CommunityView({ params }: Pick<Props, "params">) {
         {format(t.membersOnly, { name })}
       </p>
 
-      {view.isModerator && lock && (
-        <ModGate lock={lock} locale={locale} next={`/${locale}/communities/${c.slug}`} t={dict.common.modGate} />
+      {lock && (
+        <ModGate lock={lock} locale={locale} next={`/${locale}/communities/${c.path}`} t={dict.common.modGate} />
       )}
-      {view.isModerator && !lock && (
+      {view.isModerator && (
         <section className="space-y-3" data-testid="community-review">
           <h2 className={ui.h2}>{t.reviewTitle}</h2>
           {applications.length === 0 ? (

@@ -15,7 +15,10 @@
       "verify": "Confirm it's you before you see applications and reports.",
       "setupCta": "Turn on two-step verification",
       "verifyCta": "Verify"
-    }
+    },
+    "consent": "I agree that Qijian processes the LGBTQ community I choose. It reveals my sexual orientation or gender identity — sensitive personal data — and is used only to let me join and to review my application; only reviewers, moderators, fellow members and admins can see it. I can leave the community or delete my account at any time. See the {policy}.",
+    "privacyPolicy": "privacy policy",
+    "privacyLink": "Privacy policy"
   },
   "nav": {
     "home": "Home",
@@ -95,7 +98,8 @@
       "invalid-invite": "This invite code is invalid, used up or expired.",
       "invalid-answers": "Please answer every question within the length limits.",
       "not-allowed": "You can't do that right now.",
-      "invalid-communities": "Choose at least one LGBTQ community: one orientation community and/or the trans community."
+      "invalid-communities": "Choose at least one LGBTQ community: one orientation community and/or the trans community.",
+      "consent-required": "Before joining an LGBTQ community, please tick the box agreeing that we process this sensitive information."
     },
     "inviteOnlyNote": "We're in a private beta — joining is by invitation only for now.",
     "communitiesTitle": "Which LGBTQ community is yours?",
@@ -108,7 +112,8 @@
   "pending": {
     "title": "Thanks — your application is in review",
     "body": "A moderator will read it soon. If someone gives you an invite code meanwhile, you can use it right away.",
-    "useInvite": "I have an invite code"
+    "useInvite": "I have an invite code",
+    "retention": "If nobody reviews it within 30 days, the application is withdrawn and what you wrote is deleted; you can apply again."
   },
   "suspended": {
     "title": "Your account is suspended",
@@ -776,7 +781,8 @@
       "identity-taken": "You're already in an orientation community — ask to switch from that community's page.",
       "identity-pending": "Wait for your other LGBTQ community application first.",
       "not-identity": "Interest communities don't need an application — just join.",
-      "confirm-leave": "Please confirm you understand you'll leave your current community."
+      "confirm-leave": "Please confirm you understand you'll leave your current community.",
+      "consent-required": "Before joining an LGBTQ community, please tick the box agreeing that we process this sensitive information."
     },
     "identityRule": "LGBTQ communities (lesbian, gay, bi, trans, queer) are one per person; interest communities are free to join, as many as you like.",
     "identityTaken": "You're already in {name}. Orientation communities are one per person; you can ask to switch — if approved you'll move here and leave {name}.",
@@ -849,5 +855,87 @@
     "flags": "Community flags",
     "neutral": "Neutral",
     "hint": "Neutral hides flags and community colours — handy in public. Applies to this device only."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "updated": "Last updated: {date}",
+    "beta": "Beta version. It will be reviewed by a legal professional before public launch; changes will be announced on the board.",
+    "intro": "Qijian is an LGBTQ+ community. What you share here can matter for your safety, so we collect as little as we can, keep it as briefly as we can, and say clearly who can see what.",
+    "sections": [
+      {
+        "h": "What we collect",
+        "items": [
+          "**Email address**: only to send sign-in codes. Other members and admins never see it.",
+          "**Nickname**: chosen by you; no real name needed.",
+          "**The LGBTQ community you choose**: it reveals your sexual orientation or gender identity — sensitive personal data. We process it only after you tick the consent box, and we record when you did.",
+          "**Application texts** (joining, communities, proposals): deleted as soon as they're decided, or after 30 days if nobody decides.",
+          "**Your posts, comments and paid questions.**",
+          "**Payments**: handled by Stripe. We keep amounts and status, never card numbers.",
+          "**Preferences on this device**: language and appearance (flags / neutral). These are not tracking cookies."
+        ]
+      },
+      {
+        "h": "What we don't collect",
+        "items": [
+          "No IP addresses or device details are stored with your sign-ins.",
+          "No ads, no third-party analytics, no third-party fonts.",
+          "No access to your location, contacts, camera or microphone.",
+          "Pages ask search engines not to index them."
+        ]
+      },
+      {
+        "h": "Who can see what",
+        "items": [
+          "**Other members**: your nickname and what you post. Which LGBTQ community you're in is visible only to fellow members of that community.",
+          "**Moderators**: applications and reports in their own community. They must use two-step verification and never see who reported something.",
+          "**Admins**: handle applications, reports and reviews. They never see your email; they can read a paid question only for a review or a safety check, and every time is logged.",
+          "**Responders**: see only the questions asked of them, never who asked."
+        ]
+      },
+      {
+        "h": "How long we keep things",
+        "items": [
+          "Application texts: deleted once decided, or after 30 days undecided.",
+          "Notifications: 60 days once read, 120 days if never read.",
+          "Expired sign-ins and codes: cleaned up daily.",
+          "Admin activity log: 2 years.",
+          "Posts and comments: until you delete them or your account.",
+          "Deleting your account erases your posts, comments and question texts at once and removes the account. Payment records stay with Stripe as the law requires.",
+          "Copies in database backups disappear when the backups expire (at most 30 days)."
+        ]
+      },
+      {
+        "h": "Services that process data for us",
+        "items": [
+          "Hosting, the database, sign-in emails and payments are run by specialist providers (such as Vercel, Neon, Resend and Stripe). They process data only on our instructions; their servers may be outside your country.",
+          "If you use your browser's built-in translation, the page text goes to the browser's translation service (for example Google), not through us."
+        ]
+      },
+      {
+        "h": "Your rights",
+        "items": [
+          "Change your language and appearance, or sign out other devices, in Settings.",
+          "Leave any community or delete your account at any time — this also withdraws your consent to us processing your LGBTQ community choice.",
+          "To see, export or correct the data we hold about you, contact us (a self-service export is on the way).",
+          "You can also complain to the data protection authority where you live."
+        ]
+      },
+      {
+        "h": "Security",
+        "items": [
+          "Encrypted connections (HTTPS) everywhere, and pages may only talk to this site.",
+          "Admins, responders and moderators must use two-step verification.",
+          "Sensitive actions are logged."
+        ]
+      },
+      {
+        "h": "Other",
+        "items": [
+          "For people aged 18 and over.",
+          "We'll announce changes to this policy on the board.",
+          "Contact: {contact}"
+        ]
+      }
+    ]
   }
 }

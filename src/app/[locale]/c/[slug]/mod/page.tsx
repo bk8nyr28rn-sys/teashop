@@ -28,10 +28,12 @@ async function ModView({ params }: Pick<Props, "params">) {
   const db = getDb();
   const loaded = await loadCircle(db, viewer, { slug });
   // Non-moderators get a 404 rather than a hint that the page exists.
-  if (!loaded || !loaded.access.isModerator) notFound();
+  // Moderators who haven't verified yet get the "verify first" panel; everyone else a 404.
+  const modRole = !!loaded?.inCommunity && loaded.access.membership?.role === "moderator";
+  if (!loaded || (!loaded.access.isModerator && !modRole)) notFound();
   const { circle: c } = loaded;
   const t = dict.mod;
-  const lock = moderationLock(viewer);
+  const lock = loaded.access.isModerator ? null : (moderationLock(viewer) ?? "verify");
   if (lock) {
     return (
       <div className="space-y-6">

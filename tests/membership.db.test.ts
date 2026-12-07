@@ -55,11 +55,18 @@ describe.skipIf(!url)("membership (postgres)", () => {
     const code = (created as { code: string }).code;
 
     const joiner = await newUser();
+    // The code opens an LGBTQ community: no consent, no entry — and the code isn't used up.
+    expect(
+      await redeemInvite(db, { userId: joiner, code, handle: "New_One", ageConfirmed: true, sensitiveConsent: false }),
+    ).toEqual({ ok: false, error: "consent-required" });
+    const [unused] = await db.select().from(invite).where(eq(invite.code, code));
+    expect(unused.uses).toBe(0);
     const res = await redeemInvite(db, {
       userId: joiner,
       code: code.toLowerCase(),
       handle: "New_One",
       ageConfirmed: true,
+      sensitiveConsent: true,
     });
     expect(res).toEqual({ ok: true });
 
@@ -68,6 +75,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
     expect(p.invitedBy).toBe(inviter);
     expect(p.handle).toBe("new_one");
     expect(p.ageConfirmedAt).not.toBeNull();
+    expect(p.sensitiveConsentAt).not.toBeNull();
     const [inv] = await db.select().from(invite).where(eq(invite.code, code));
     expect(inv.uses).toBe(1);
   });
@@ -79,7 +87,9 @@ describe.skipIf(!url)("membership (postgres)", () => {
     const joiners = await Promise.all(Array.from({ length: 6 }, () => newUser()));
 
     const results = await Promise.all(
-      joiners.map((id, i) => redeemInvite(db, { userId: id, code, handle: `racer_${i}`, ageConfirmed: true })),
+      joiners.map((id, i) =>
+        redeemInvite(db, { userId: id, code, handle: `racer_${i}`, ageConfirmed: true, sensitiveConsent: true }),
+      ),
     );
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     const [inv] = await db.select().from(invite).where(eq(invite.code, code));
@@ -97,7 +107,15 @@ describe.skipIf(!url)("membership (postgres)", () => {
 
     // An approved member cannot redeem anything, including their own code.
     const own = await make();
-    expect(await redeemInvite(db, { userId: inviter, code: own, handle: "self_x", ageConfirmed: true })).toEqual({
+    expect(
+      await redeemInvite(db, {
+        userId: inviter,
+        code: own,
+        handle: "self_x",
+        ageConfirmed: true,
+        sensitiveConsent: true,
+      }),
+    ).toEqual({
       ok: false,
       error: "not-allowed",
     });
@@ -107,21 +125,45 @@ describe.skipIf(!url)("membership (postgres)", () => {
       .update(invite)
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(invite.code, expired));
-    expect((await redeemInvite(db, { userId: joiner, code: expired, handle: "joiner", ageConfirmed: true })).ok).toBe(
-      false,
-    );
+    expect(
+      (
+        await redeemInvite(db, {
+          userId: joiner,
+          code: expired,
+          handle: "joiner",
+          ageConfirmed: true,
+          sensitiveConsent: true,
+        })
+      ).ok,
+    ).toBe(false);
 
     const revoked = await make();
     await db.update(invite).set({ revokedAt: new Date() }).where(eq(invite.code, revoked));
-    expect((await redeemInvite(db, { userId: joiner, code: revoked, handle: "joiner", ageConfirmed: true })).ok).toBe(
-      false,
-    );
+    expect(
+      (
+        await redeemInvite(db, {
+          userId: joiner,
+          code: revoked,
+          handle: "joiner",
+          ageConfirmed: true,
+          sensitiveConsent: true,
+        })
+      ).ok,
+    ).toBe(false);
 
     const valid = await make();
     await db.update(profile).set({ status: "suspended" }).where(eq(profile.userId, inviter));
-    expect((await redeemInvite(db, { userId: joiner, code: valid, handle: "joiner", ageConfirmed: true })).ok).toBe(
-      false,
-    );
+    expect(
+      (
+        await redeemInvite(db, {
+          userId: joiner,
+          code: valid,
+          handle: "joiner",
+          ageConfirmed: true,
+          sensitiveConsent: true,
+        })
+      ).ok,
+    ).toBe(false);
 
     const [p] = await db.select().from(profile).where(eq(profile.userId, joiner));
     expect(p.status).toBe("new");
@@ -131,6 +173,10 @@ describe.skipIf(!url)("membership (postgres)", () => {
     const taken = await newUser({ status: "approved", handle: "taken" });
     void taken;
     const u = await newUser();
+    // Applications always name an LGBTQ community, so they always need the explicit consent.
+    expect(
+      await submitApplication(db, { userId: u, handle: "ok_name", ageConfirmed: true, answers, communityIds: [trans] }),
+    ).toEqual({ ok: false, error: "consent-required" });
     expect(
       await submitApplication(db, {
         userId: u,
@@ -148,6 +194,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
         userId: u,
         handle: "No Spaces",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [trans],
       }),
@@ -156,7 +203,14 @@ describe.skipIf(!url)("membership (postgres)", () => {
       error: "invalid-handle",
     });
     expect(
-      await submitApplication(db, { userId: u, handle: "taken", ageConfirmed: true, answers, communityIds: [trans] }),
+      await submitApplication(db, {
+        userId: u,
+        handle: "taken",
+        ageConfirmed: true,
+        sensitiveConsent: true,
+        answers,
+        communityIds: [trans],
+      }),
     ).toEqual({
       ok: false,
       error: "handle-taken",
@@ -166,6 +220,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
         userId: u,
         handle: "ok_name",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers: { ...answers, why: "short" },
         communityIds: [trans],
       }),
@@ -181,6 +236,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
         userId: applicant,
         handle: "applicant",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [trans],
       }),
@@ -191,6 +247,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
           userId: applicant,
           handle: "applicant",
           ageConfirmed: true,
+          sensitiveConsent: true,
           answers,
           communityIds: [trans],
         })
@@ -230,7 +287,14 @@ describe.skipIf(!url)("membership (postgres)", () => {
   it("lets a rejected applicant re-apply and a pending applicant use an invite", async () => {
     const admin = await newUser({ status: "approved", role: "admin", trustLevel: 3 });
     const u = await newUser();
-    await submitApplication(db, { userId: u, handle: "retry_me", ageConfirmed: true, answers, communityIds: [trans] });
+    await submitApplication(db, {
+      userId: u,
+      handle: "retry_me",
+      ageConfirmed: true,
+      sensitiveConsent: true,
+      answers,
+      communityIds: [trans],
+    });
     const [app] = await db.select().from(application).where(eq(application.userId, u));
     await decideApplication(db, { applicationId: app.id, reviewerId: admin, decision: "rejected" });
     expect(
@@ -238,6 +302,7 @@ describe.skipIf(!url)("membership (postgres)", () => {
         userId: u,
         handle: "retry_me",
         ageConfirmed: true,
+        sensitiveConsent: true,
         answers,
         communityIds: [trans],
       }),
@@ -246,7 +311,9 @@ describe.skipIf(!url)("membership (postgres)", () => {
     });
 
     const { code } = (await createInvite(db, { inviterId: admin })) as { code: string };
-    expect(await redeemInvite(db, { userId: u, code, handle: "retry_me", ageConfirmed: true })).toEqual({ ok: true });
+    expect(
+      await redeemInvite(db, { userId: u, code, handle: "retry_me", ageConfirmed: true, sensitiveConsent: true }),
+    ).toEqual({ ok: true });
     const apps = await db.select().from(application).where(eq(application.userId, u));
     expect(apps.map((a) => a.status).sort()).toEqual(["rejected", "withdrawn"]);
     expect(apps.every((a) => a.answers === null)).toBe(true);

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { ui } from "@/components/ui";
 import { NoTranslate, formatRich } from "@/components/handle";
+import { ConsentField } from "@/components/consent-field";
 import {
   applyCommunityAction,
   createCommunityInviteAction,
@@ -18,7 +19,10 @@ function ErrorLine({ state, t }: { state: CommunityFormState; t: T }) {
   return state?.error ? <p className={ui.error}>{t.errors[state.error]}</p> : null;
 }
 
-export function RedeemCodeForm({ locale, t }: { locale: string; t: T }) {
+/** Shown when the member hasn't yet agreed to us processing their LGBTQ community choice. */
+type Consent = { consent: string; privacyPolicy: string } | null;
+
+export function RedeemCodeForm({ locale, t, consent }: { locale: string; t: T; consent: Consent }) {
   const [state, action, pending] = useActionState(redeemCodeAction.bind(null, locale), undefined);
   return (
     <form action={action} className="space-y-2" data-testid="redeem-code">
@@ -40,6 +44,14 @@ export function RedeemCodeForm({ locale, t }: { locale: string; t: T }) {
           </button>
         </span>
       </label>
+      {consent && (
+        <ConsentField
+          locale={locale}
+          text={consent.consent}
+          policyLabel={consent.privacyPolicy}
+          defaultChecked={state?.values?.sensitiveConsent === "on"}
+        />
+      )}
       <ErrorLine state={state} t={t} />
     </form>
   );
@@ -50,8 +62,9 @@ export function ApplyForm(props: {
   communityId: string;
   t: T;
   hint: string;
-  /** Name of the LGBTQ community they'd leave, when this is a switch. */
-  leaving: string | null;
+  /** The orientation community they'd leave, when this is a switch. */
+  leaving: { id: string; name: string } | null;
+  consent: Consent;
 }) {
   const { t } = props;
   const [state, action, pending] = useActionState(
@@ -75,18 +88,27 @@ export function ApplyForm(props: {
         />
         <span className="mt-1 block text-xs font-normal text-muted">{props.hint}</span>
       </label>
+      {props.consent && (
+        <ConsentField
+          locale={props.locale}
+          text={props.consent.consent}
+          policyLabel={props.consent.privacyPolicy}
+          defaultChecked={state?.values?.sensitiveConsent === "on"}
+          required
+        />
+      )}
       {props.leaving && (
         <label
           className="flex items-start gap-2 rounded-xl border border-warn/40 bg-warn-soft p-3 text-sm"
           data-testid="confirm-leave"
         >
-          <input type="checkbox" name="confirmLeave" required className="mt-1" />
-          <span>{t.confirmLeave.replace("{name}", props.leaving)}</span>
+          <input type="checkbox" name="confirmLeave" value={props.leaving.id} required className="mt-1" />
+          <span>{t.confirmLeave.replace("{name}", props.leaving.name)}</span>
         </label>
       )}
       <ErrorLine state={state} t={t} />
       <button className={ui.button} disabled={pending}>
-        {props.leaving ? t.switchSubmit.replace("{name}", props.leaving) : t.applySubmit}
+        {props.leaving ? t.switchSubmit.replace("{name}", props.leaving.name) : t.applySubmit}
       </button>
     </form>
   );

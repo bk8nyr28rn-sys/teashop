@@ -48,7 +48,8 @@ describe.skipIf(!url)("community (postgres)", () => {
     const set = { status: "approved" as const, approvedAt: new Date(), handle: `u${++n}`, trustLevel: 1, ...over };
     await db.update(profile).set(set).where(eq(profile.userId, id));
     const [p] = await db.select().from(profile).where(eq(profile.userId, id));
-    return { userId: id, profile: p };
+    // Sessions in these tests have passed two-step verification (moderators need it).
+    return { userId: id, profile: p, staffMfa: "ok" };
   }
   async function makeCircle(visibility: CircleVisibility, minTrustLevel = 0) {
     const id = randomUUID();

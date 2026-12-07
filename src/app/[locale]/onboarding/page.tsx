@@ -45,9 +45,15 @@ async function Forms() {
   return (
     <div className="space-y-6">
       {profile.status === "rejected" && <p className={ui.card}>{t.rejectedNote}</p>}
-      <InviteForm locale={locale} t={t} defaultHandle={profile.handle} />
+      <InviteForm locale={locale} t={t} defaultHandle={profile.handle} consent={dict.common} />
       {applicationsOpen() ? (
-        <ApplicationForm locale={locale} t={t} defaultHandle={profile.handle} communities={communities} />
+        <ApplicationForm
+          locale={locale}
+          t={t}
+          defaultHandle={profile.handle}
+          communities={communities}
+          consent={dict.common}
+        />
       ) : (
         <p className={ui.card}>{t.inviteOnlyNote}</p>
       )}

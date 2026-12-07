@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getDictionary, getLocale } from "@/i18n/dictionaries";
 import { ui } from "@/components/ui";
@@ -17,6 +18,11 @@ export default async function SignInPage() {
         <h1 className={ui.h1}>{dict.signIn.title}</h1>
         <p className={ui.muted}>{dict.signIn.intro}</p>
         <SignInForm locale={locale} t={dict.signIn} />
+        <p className="text-xs text-muted">
+          <Link href={`/${locale}/privacy`} className="underline underline-offset-2">
+            {dict.common.privacyLink}
+          </Link>
+        </p>
       </div>
       <div className="px-1">
         <AppearanceSwitch t={dict.appearance} />

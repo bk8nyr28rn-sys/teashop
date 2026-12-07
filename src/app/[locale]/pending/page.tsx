@@ -13,6 +13,7 @@ export default async function PendingPage() {
       <section className={`${ui.card} space-y-2`}>
         <h1 className={ui.h1}>{dict.pending.title}</h1>
         <p className={ui.muted}>{dict.pending.body}</p>
+        <p className="text-xs text-muted">{dict.pending.retention}</p>
       </section>
       <Suspense fallback={<p className={ui.muted}>{dict.common.loading}</p>}>
         <InviteFallback />
@@ -25,5 +26,5 @@ async function InviteFallback() {
   const [locale, dict] = await Promise.all([getLocale(), getDictionary()]);
   const { profile } = await requireViewer(locale);
   if (profile.status !== "pending") redirect(`/${locale}${landingPathFor(profile.status)}`);
-  return <InviteForm locale={locale} t={dict.onboarding} defaultHandle={profile.handle} />;
+  return <InviteForm locale={locale} t={dict.onboarding} defaultHandle={profile.handle} consent={dict.common} />;
 }

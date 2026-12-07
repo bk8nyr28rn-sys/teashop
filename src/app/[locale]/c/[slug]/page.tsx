@@ -34,11 +34,11 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
   // Topics inside a community: non-members only ever see the community's gate page.
   const [parent] = c.communityId
     ? await db
-        .select({ slug: community.slug, name: community.name })
+        .select({ slug: community.slug, path: community.path, name: community.name })
         .from(community)
         .where(eq(community.id, c.communityId))
     : [];
-  if (parent && !loaded.inCommunity && !access.canRead) redirect(`/${locale}/communities/${parent.slug}`);
+  if (parent && !loaded.inCommunity && !access.canRead) redirect(`/${locale}/communities/${parent.path}`);
   const t = dict.circle;
   const flag = await flagFor(parent?.slug);
   const posts = access.canRead ? await listCirclePosts(db, c.id) : [];
@@ -49,7 +49,7 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
       <header className="flag-head space-y-2">
         {flag && <FlagTheme slug={flag} />}
         {parent && (
-          <Link href={`/${locale}/communities/${parent.slug}`} className="text-sm text-muted hover:text-ink">
+          <Link href={`/${locale}/communities/${parent.path}`} className="text-sm text-muted hover:text-ink">
             ← {parent.name[locale] ?? parent.name.en}
           </Link>
         )}
@@ -78,7 +78,7 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
               <button className={ui.buttonGhost}>{m.status === "pending" ? t.cancelRequest : t.leave}</button>
             </form>
           )}
-          {access.isModerator && (
+          {(access.isModerator || access.membership?.role === "moderator") && (
             <Link href={`/${locale}/c/${c.slug}/mod`} className={ui.buttonGhost}>
               {t.moderate}
             </Link>

@@ -59,7 +59,8 @@ describe.skipIf(!url)("account safety (postgres)", () => {
       .set({ status: "approved", approvedAt: new Date(), handle: `user${++n}`, trustLevel: 1, ...over })
       .where(eq(profile.userId, id));
     const [p] = await db.select().from(profile).where(eq(profile.userId, id));
-    return { userId: id, profile: p, email };
+    // Sessions in these tests have passed two-step verification (moderators need it).
+    return { userId: id, profile: p, email, staffMfa: "ok" };
   }
   async function newSession(userId: string) {
     const id = randomUUID();
@@ -251,6 +252,11 @@ describe.skipIf(!url)("account safety (postgres)", () => {
       error: "forbidden",
     });
     expect(await banFromCircle(db, mod, { circleId: c, userId: admin.userId })).toEqual({
+      ok: false,
+      error: "forbidden",
+    });
+    // Not verified in this session: no moderator powers, even with the role.
+    expect(await banFromCircle(db, { ...mod, staffMfa: "verify" }, { circleId: c, userId: m.userId })).toEqual({
       ok: false,
       error: "forbidden",
     });

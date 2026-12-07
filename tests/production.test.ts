@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { createDb, type Db } from "@/db";
-import { circle, rateLimit } from "@/db/schema";
+import { rateLimit } from "@/db/schema";
 import { applicationsOpen, productionEnvErrors, resolveBaseUrl } from "@/lib/env";
 import { createRateLimitStore } from "@/lib/rate-limit-store";
 
@@ -94,8 +95,12 @@ describe.skipIf(!url)("rate-limit store (postgres)", () => {
   });
 
   it("seeds the starter circles through migrations", async () => {
-    const slugs = (await db.select({ slug: circle.slug }).from(circle)).map((c) => c.slug);
-    // Other suites truncate circles; only assert when the seed is present.
-    if (slugs.length) expect(slugs).toEqual(expect.arrayContaining(["lounge", "questioning"]));
+    // Other suites empty the circle table, so check the seed migration itself, and that every migration ran.
+    const seed = readFileSync("drizzle/0004_seed_circles.sql", "utf8");
+    expect(seed).toContain("'lounge'");
+    expect(seed).toContain("'questioning'");
+    const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: unknown[] };
+    const [{ n }] = await db.execute<{ n: number }>(sql`select count(*)::int as n from drizzle.__drizzle_migrations`);
+    expect(n).toBe(journal.entries.length);
   });
 });

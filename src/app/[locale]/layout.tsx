@@ -52,6 +52,13 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             <Icon name="help" className="size-4" />
             {dict.nav.help}
           </Link>
+          <Link
+            href={`/${locale}/privacy`}
+            className="block py-2 text-center text-xs text-muted hover:text-ink"
+            data-testid="privacy-link"
+          >
+            {dict.common.privacyLink}
+          </Link>
         </footer>
       </body>
     </html>
