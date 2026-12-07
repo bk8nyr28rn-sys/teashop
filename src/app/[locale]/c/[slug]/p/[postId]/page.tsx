@@ -6,6 +6,7 @@ import { format, getDictionary, getLocale } from "@/i18n/dictionaries";
 import { requireArea } from "@/lib/dal";
 import { listComments, loadPost } from "@/lib/community";
 import { ui } from "@/components/ui";
+import { Pronouns } from "@/components/pronouns";
 import { flagFor } from "@/lib/appearance-server";
 import { communitySlug } from "@/lib/communities";
 import { FlagTheme } from "@/components/flag-theme";
@@ -35,7 +36,7 @@ async function PostView({ params }: Pick<Props, "params">) {
   const db = getDb();
   const loaded = await loadPost(db, viewer, postId);
   if (!loaded || loaded.circle.slug !== slug) notFound();
-  const { post: p, circle: c, access, authorHandle } = loaded;
+  const { post: p, circle: c, access, authorHandle, authorPronouns } = loaded;
   const t = dict.post;
   const [comments, parentSlug] = await Promise.all([listComments(db, p.id, true), communitySlug(db, c.communityId)]);
   const flag = await flagFor(parentSlug);
@@ -60,7 +61,7 @@ async function PostView({ params }: Pick<Props, "params">) {
           <span className="font-medium text-ink">
             {formatRich(dict.circle.by, { handle: <NoTranslate>{authorHandle ?? "?"}</NoTranslate> })}
           </span>
-          · {dateFmt.format(p.createdAt)}
+          <Pronouns value={authorPronouns} labels={dict.pronouns.labels} />· {dateFmt.format(p.createdAt)}
         </p>
         <p {...postLang} className="whitespace-pre-wrap break-words">
           {p.body}
@@ -103,7 +104,8 @@ async function PostView({ params }: Pick<Props, "params">) {
                         <span className="font-medium text-ink">
                           <Handle>{cm.authorHandle}</Handle>
                         </span>{" "}
-                        · {dateFmt.format(cm.createdAt)}
+                        <Pronouns value={cm.authorPronouns} labels={dict.pronouns.labels} /> ·{" "}
+                        {dateFmt.format(cm.createdAt)}
                         {cm.removedAt && ` · ${t.moderatorView}`}
                       </p>
                       <p {...ugc(cm.body)} className="mt-1 whitespace-pre-wrap break-words text-sm">

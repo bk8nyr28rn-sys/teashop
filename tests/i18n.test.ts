@@ -54,3 +54,20 @@ describe("appearance", () => {
     expect(hasFlag(null)).toBe(false);
   });
 });
+
+describe("pronouns", () => {
+  it("accepts presets or short plain text, and nothing else", async () => {
+    const { normalizePronouns, pronounLabel } = await import("@/lib/pronouns");
+    expect(normalizePronouns("")).toBeNull();
+    expect(normalizePronouns("  they ")).toBe("they");
+    expect(normalizePronouns("xe/xem")).toBe("xe/xem");
+    expect(normalizePronouns("她/TA")).toBe("她/TA");
+    expect(normalizePronouns("x".repeat(21))).toBeUndefined();
+    expect(normalizePronouns("<b>hi</b>")).toBeUndefined();
+    expect(normalizePronouns("see https://x.y")).toBeUndefined();
+    const labels = { she: "她", he: "他", they: "TA" };
+    expect(pronounLabel("they", labels)).toBe("TA");
+    expect(pronounLabel("xe/xem", labels)).toBe("xe/xem");
+    expect(pronounLabel(null, labels)).toBeNull();
+  });
+});

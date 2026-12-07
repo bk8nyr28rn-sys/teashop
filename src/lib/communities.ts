@@ -185,6 +185,7 @@ export async function listCommunityPosts(db: Db, communityId: string, limit = 30
       title: post.title,
       createdAt: post.createdAt,
       authorHandle: profile.handle,
+      authorPronouns: profile.pronouns,
       circleSlug: circle.slug,
       circleName: circle.name,
       comments: sql<number>`(select count(*)::int from comment c where c.post_id = ${post.id} and c.removed_at is null)`,

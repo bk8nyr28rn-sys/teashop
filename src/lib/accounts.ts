@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import { hasLocale, type Locale } from "@/i18n/config";
 import { auditLog, comment, post, profile, question, session, user, verification } from "@/db/schema";
 import { canEnterMemberArea, type Viewer } from "./permissions";
+import { normalizePronouns } from "./pronouns";
 import { releasePendingQuestionsFor } from "./qa";
 
 /**
@@ -194,6 +195,16 @@ export async function deleteAccount(db: Db, userId: string): Promise<{ ok: true 
       targetId: userId,
     });
   });
+  return { ok: true };
+}
+
+/* ------------------------------- Pronouns ------------------------------- */
+
+/** Sets (or clears, with "") the member's pronouns. */
+export async function setPronouns(db: Db, userId: string, input: string): Promise<{ ok: true } | { ok: false }> {
+  const value = normalizePronouns(input);
+  if (value === undefined) return { ok: false };
+  await db.update(profile).set({ pronouns: value }).where(eq(profile.userId, userId));
   return { ok: true };
 }
 

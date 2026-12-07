@@ -5,12 +5,14 @@ import { Avatar } from "./avatar";
 import { ui } from "./ui";
 import { Handle } from "@/components/handle";
 import { ugc } from "@/lib/content-lang";
+import { Pronouns } from "./pronouns";
 
 export type PostSummary = {
   id: string;
   title: string;
   createdAt: Date;
   authorHandle: string | null;
+  authorPronouns?: string | null;
   comments: number;
   circleName?: string;
 };
@@ -35,6 +37,7 @@ export function PostCard({
           <span className="font-medium text-ink">
             <Handle>{post.authorHandle ?? "?"}</Handle>
           </span>
+          <Pronouns value={post.authorPronouns} labels={dict.pronouns.labels} />
           <span>{date}</span>
           {post.circleName && <span className={ui.badgeAccent}>{post.circleName}</span>}
         </p>

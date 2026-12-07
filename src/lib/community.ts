@@ -318,7 +318,7 @@ export async function createPost(
 /** Loads a post plus the actor's access to its circle. Removed posts are invisible except to moderators. */
 export async function loadPost(db: Db, actor: Actor, postId: string) {
   const [row] = await db
-    .select({ post, authorHandle: profile.handle })
+    .select({ post, authorHandle: profile.handle, authorPronouns: profile.pronouns })
     .from(post)
     .leftJoin(profile, eq(profile.userId, post.authorId))
     .where(eq(post.id, postId));
@@ -327,7 +327,7 @@ export async function loadPost(db: Db, actor: Actor, postId: string) {
   const loaded = await loadCircle(db, actor, { id: p.circleId });
   if (!loaded || !loaded.access.canRead) return null;
   if (p.removedAt && !loaded.access.isModerator) return null;
-  return { post: p, authorHandle: row.authorHandle, ...loaded };
+  return { post: p, authorHandle: row.authorHandle, authorPronouns: row.authorPronouns, ...loaded };
 }
 
 export async function createComment(
@@ -520,6 +520,7 @@ const postSummary = {
   title: post.title,
   createdAt: post.createdAt,
   authorHandle: profile.handle,
+  authorPronouns: profile.pronouns,
   comments: commentCount,
 };
 
@@ -562,6 +563,7 @@ export async function listComments(db: Db, postId: string, includeRemoved: boole
       createdAt: comment.createdAt,
       authorId: comment.authorId,
       authorHandle: profile.handle,
+      authorPronouns: profile.pronouns,
       removedAt: comment.removedAt,
       removal: comment.removal,
     })

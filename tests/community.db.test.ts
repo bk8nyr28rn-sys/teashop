@@ -22,6 +22,7 @@ import {
   type Actor,
 } from "@/lib/community";
 import { ensureProfile } from "@/lib/membership";
+import { setPronouns } from "@/lib/accounts";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -148,6 +149,28 @@ describe.skipIf(!url)("community (postgres)", () => {
       ok: false,
       error: "invalid-input",
     });
+  });
+
+  it("shows pronouns members chose next to their posts and comments", async () => {
+    const c = await makeCircle("open");
+    const a = await actor();
+    const b = await actor();
+    await member(c, a);
+    await member(c, b);
+    expect(await setPronouns(db, a.userId, "they")).toEqual({ ok: true });
+    expect(await setPronouns(db, b.userId, "<script>")).toEqual({ ok: false });
+    const { id: postId } = (await createPost(db, a, { circleId: c, title: "Hello", body: "First post" })) as {
+      id: string;
+    };
+    await createComment(db, b, { postId, body: "Welcome!" });
+    const [summary] = await listFeed(db, b.userId);
+    expect(summary).toMatchObject({ authorHandle: a.profile.handle, authorPronouns: "they" });
+    expect((await loadPost(db, b, postId))?.authorPronouns).toBe("they");
+    const [cm] = await listComments(db, postId, false);
+    expect(cm.authorPronouns).toBeNull();
+    // Clearing them hides them again.
+    await setPronouns(db, a.userId, "");
+    expect((await loadPost(db, b, postId))?.authorPronouns).toBeNull();
   });
 
   it("lets authors erase their own content and nobody else's", async () => {

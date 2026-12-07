@@ -8,6 +8,8 @@ import { Icon } from "./icons";
 import { canEnterMemberArea } from "@/lib/permissions";
 import { LocaleCookieSync, LocaleSwitcher } from "./locale-switcher";
 import { Logo } from "./logo";
+import { QuickExit } from "./quick-exit";
+import { siteConfig } from "@/config/site";
 import { BottomNav, TopNav, type NavItem } from "./nav";
 import { SignOutButton } from "./sign-out-button";
 import { ui } from "./ui";
@@ -57,6 +59,11 @@ export async function SiteHeader() {
                 )}
               </Link>
             )}
+            <QuickExit
+              url={siteConfig.quickExitUrl[locale] ?? siteConfig.quickExitUrl.en}
+              label={dict.quickExit.label}
+              title={dict.quickExit.title}
+            />
             <LocaleSwitcher current={locale} label={dict.common.language} signedIn={!!viewer} />
             {hasLocale(savedLocale) && <LocaleCookieSync locale={savedLocale} />}
             {!viewer && (

@@ -1,10 +1,11 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { hasLocale } from "@/i18n/config";
-import { deleteAccount, signOutOtherSessions } from "@/lib/accounts";
+import { deleteAccount, setPronouns, signOutOtherSessions } from "@/lib/accounts";
 import { getAuth } from "@/lib/auth";
 import { getViewer, isFreshSession } from "@/lib/dal";
 import { confirmSetup, verifyStepUp, type MfaError } from "@/lib/mfa";
@@ -15,6 +16,21 @@ async function viewerOrSignIn(locale: string) {
   const viewer = await getViewer();
   if (!viewer) redirect(`/${locale}/sign-in`);
   return viewer;
+}
+
+/* ------------------------------- Pronouns ------------------------------- */
+
+export type PronounsState = { ok?: boolean; error?: "invalid"; values?: Record<string, string> } | undefined;
+
+/** Preset radio ("she" / "he" / "they"), "custom" + text, or "" to show nothing. */
+export async function savePronounsAction(locale: string, _prev: PronounsState, fd: FormData): Promise<PronounsState> {
+  const viewer = await viewerOrSignIn(locale);
+  const choice = String(fd.get("pronouns") ?? "");
+  const custom = String(fd.get("custom") ?? "");
+  const res = await setPronouns(getDb(), viewer.userId, choice === "custom" ? custom : choice);
+  if (!res.ok) return { error: "invalid", values: { pronouns: choice, custom } };
+  refresh();
+  return { ok: true };
 }
 
 /* ------------------------------- Devices -------------------------------- */

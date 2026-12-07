@@ -86,6 +86,11 @@ Admins write announcements in _Admin → Announcements_ (`lib/announcements.ts`)
 
 Each LGBTQ community page (and its topics and posts) is tinted with its flag's colours, and community cards show a small flag. Because a flag on screen can out someone in public, **Neutral appearance** turns all of it off. It's a per-device choice (a cookie, not an account setting), switchable before sign-in (landing and sign-in pages) and in Settings. The server doesn't render flags for neutral devices, so nothing flashes on load (`lib/appearance*.ts`, `components/flag*.tsx`).
 
+## Quick exit and pronouns
+
+- **Quick exit** (`components/quick-exit.tsx`): an "Exit" button in the header, or Esc pressed twice, hides the page and replaces it with an ordinary weather site (`siteConfig.quickExitUrl`). `location.replace` means Back doesn't return to the page that was open; earlier history can't be erased by a website (random community URLs keep it unrevealing).
+- **Pronouns** (`lib/pronouns.ts`): optional and off by default, set in Settings — she / he / they presets (shown in the reader's language) or the member's own text (≤ 20 characters, letters and `/ - ' .` only). Shown next to nicknames on posts and comments, which only members can see.
+
 ## Moderators need two-step verification
 
 Community and circle moderators read application answers and reports, so — like admins and responders — they must enrol an authenticator and pass it in each session. Until then the review queue and moderation pages show a "verify first" panel, and moderation actions send them to the security page (`moderationLock()` in `lib/dal.ts`). Moderators only ever see their own community's queues.
@@ -138,4 +143,4 @@ docs/DEPLOY.md         production deployment guide
 
 ## Not built yet
 
-In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, blocking other members, and a quick-exit button.
+In-app "See translation" for posts (planned: translate once and cache per language, mock mode until an API key is set, per-user and monthly caps), editing posts, a data export, follow-up messages on paid questions, payout dashboards for responders, optional evidence upload (schema fields exist; must auto-delete after review), passkeys, and blocking other members.

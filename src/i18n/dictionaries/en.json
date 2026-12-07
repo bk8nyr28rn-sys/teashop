@@ -937,5 +937,25 @@
         ]
       }
     ]
+  },
+  "pronouns": {
+    "title": "Pronouns",
+    "intro": "Show others how to refer to you, next to your nickname. Only members see it; nothing is shown unless you choose.",
+    "labels": {
+      "she": "she/her",
+      "he": "he/him",
+      "they": "they/them"
+    },
+    "none": "Don't show",
+    "custom": "Write my own",
+    "customHint": "Up to 20 characters, e.g. xe/xem.",
+    "save": "Save",
+    "saved": "Saved.",
+    "invalid": "Pronouns: up to 20 characters — letters, spaces and / - ' . only."
+  },
+  "quickExit": {
+    "label": "Exit",
+    "title": "Quick exit: switch to a weather site at once (Back won't return here)",
+    "hint": "If someone walks up, tap “Exit” at the top or press Esc twice: the page switches to a weather site at once, and Back won't bring it back."
   }
 }

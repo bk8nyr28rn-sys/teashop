@@ -6,7 +6,7 @@ import { isFreshSession, requireViewer } from "@/lib/dal";
 import { LanguagePicker } from "@/components/locale-switcher";
 import { AppearanceSwitch } from "@/components/appearance-switch";
 import { ui } from "@/components/ui";
-import { DeleteAccountForm, SignOutOthersForm } from "./forms";
+import { DeleteAccountForm, PronounsForm, SignOutOthersForm } from "./forms";
 
 export default async function SettingsPage() {
   const dict = await getDictionary();
@@ -57,9 +57,18 @@ async function Settings() {
         </div>
       </section>
 
+      {viewer.profile.status === "approved" && (
+        <section className={`${ui.card} space-y-3`} data-testid="pronouns-settings">
+          <h2 className={ui.h2}>{dict.pronouns.title}</h2>
+          <p className={ui.muted}>{dict.pronouns.intro}</p>
+          <PronounsForm locale={locale} t={dict.pronouns} current={viewer.profile.pronouns} />
+        </section>
+      )}
+
       <section className={`${ui.card} space-y-3`} data-testid="appearance-settings">
         <h2 className={ui.h2}>{dict.appearance.title}</h2>
         <AppearanceSwitch t={dict.appearance} compact />
+        <p className="text-xs text-muted">{dict.quickExit.hint}</p>
       </section>
 
       <section className={`${ui.card} space-y-2`}>
