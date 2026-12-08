@@ -82,7 +82,8 @@ export function reconcileAbsence(game: AbsenceGame | HouseholdView, today: strin
     const receipt = settleAutoNight(next, { mode: 'offline', realDate: date, nightId, seed: draw,
       progress, guardian: progress && next.phase === 'guard', allowLoss });
     if (!receipt) throw new Error('离开期间的来袭与现有夜账不一致');
-    if (receipt.chestLost > 0) allowLoss = false;
+    // 离开一段时间最多丢一次；第一世「本来要丢」也只算一次
+    if (receipt.chestLost > 0 || receipt.spared) allowLoss = false;
     date = nextCalendarDate(date);
   }
   next.lastActiveDate = today;
@@ -100,15 +101,18 @@ function summarize(game: SummaryLedger, after: number, through: number) {
     .sort((a, b) => a.nightId - b.nightId);
   if (!events.length) return null;
   const first = events[0]!, last = events[events.length - 1]!;
-  let won = 0, chestLost = 0, earnedMoney = 0;
+  let won = 0, chestLost = 0, earnedMoney = 0, spared = 0;
   for (const event of events) {
     if (event.won) won++;
     chestLost += event.chestLost;
     earnedMoney += event.earnedMoney;
+    spared += event.spared ?? 0;
   }
   return {
     firstNightId: first.nightId, lastNightId: last.nightId, fromDate: first.realDate, toDate: last.realDate,
     days: events.length, raids: events.length, won, broken: events.length - won, chestLost, earnedMoney,
+    // 第一世：要不是新手保护，本来要丢多少（差一点）
+    ...(spared ? { spared } : {}),
   };
 }
 

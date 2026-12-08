@@ -25,4 +25,5 @@ export * from './trade';
 export * from './family';
 export * from './rebirth';
 export * from './haunt';
+export * from './chase';
 export * from './home';

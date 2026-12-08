@@ -94,6 +94,11 @@ describe('机关共用夜账', () => {
           hp: 2, kills: 3, treasures: [{ n: '古镜', v: 100 }], bag: [{ n: '野花' }] });
         if (lifeNo === 1) expect(receipt.paragraphs[0]).toContain('新家有保护');
         else if (lost) expect(receipt.paragraphs[0]).toContain(`少了 ${lost} 文`);
+        // 第一世「差一点」：保护照旧，只是说出来本来要丢多少（12-08）
+        if (lifeNo === 1 && expectedLoss) {
+          expect(receipt.spared).toBe(expectedLoss);
+          expect(receipt.paragraphs[0]).toContain(`本来要从钱箱抢走 ${expectedLoss} 文`);
+        } else expect(receipt.spared ?? 0).toBe(0);
       }
     }
   });

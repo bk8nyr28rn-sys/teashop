@@ -25,6 +25,7 @@ var LoopCore = (() => {
     AFTERLIFE: () => AFTERLIFE,
     AUTO_DEFENSE: () => AUTO_DEFENSE,
     BANK_CAP: () => BANK_CAP,
+    CHASE: () => CHASE,
     COMBO: () => COMBO,
     COOP: () => COOP,
     DESPERATE: () => DESPERATE,
@@ -63,6 +64,10 @@ var LoopCore = (() => {
     canTakeDisciple: () => canTakeDisciple,
     carryFriends: () => carryFriends,
     chanceLabel: () => chanceLabel,
+    chaseGhostSpeed: () => chaseGhostSpeed,
+    chaseLoad: () => chaseLoad,
+    chaseStep: () => chaseStep,
+    chaseStride: () => chaseStride,
     collectStove: () => collectStove,
     comboMult: () => comboMult,
     dawnLove: () => dawnLove,
@@ -135,6 +140,7 @@ var LoopCore = (() => {
     shelveTreasure: () => shelveTreasure,
     spendDawn: () => spendDawn,
     splitFirewood: () => splitFirewood,
+    startChase: () => startChase,
     startHaunt: () => startHaunt,
     startNight: () => startNight,
     startStove: () => startStove,
@@ -150,6 +156,7 @@ var LoopCore = (() => {
     unpackBag: () => unpackBag,
     useHealing: () => useHealing,
     useHerb: () => useHerb,
+    wouldLose: () => wouldLose,
     yardInfo: () => yardInfo,
     yardLevel: () => yardLevel
   });
@@ -1135,7 +1142,10 @@ var LoopCore = (() => {
     return digits[Math.max(1, Math.min(9, Math.round(probability * 10)))] + "成";
   }
   function autoLossLimit(chest, lifeNo) {
-    return lifeNo <= 1 ? 0 : Math.min(AUTO_DEFENSE.lossCap, Math.floor(Math.max(0, chest) * AUTO_DEFENSE.lossFraction));
+    return lifeNo <= 1 ? 0 : wouldLose(chest);
+  }
+  function wouldLose(chest) {
+    return Math.min(AUTO_DEFENSE.lossCap, Math.floor(Math.max(0, chest) * AUTO_DEFENSE.lossFraction));
   }
   function nightKarma(held, autoHeld = 0, broken = 0, earned = 0) {
     const c = AUTO_DEFENSE;
@@ -1174,12 +1184,13 @@ var LoopCore = (() => {
     rng.setState(seed);
     const won = rng.chance(chance);
     const chestLost = !won && options.allowLoss ? autoLossLimit(game.chest, game.lifeNo) : 0;
+    const spared = !won && options.allowLoss && game.lifeNo <= 1 ? wouldLose(game.chest) : 0;
     const earnedMoney = won && mode === "delegated" ? paperReward(day, !guardian && !game.allFeatures) : 0;
     const subject = mode === "offline" ? "你不在时，机关" : "机关";
     let report;
     if (won && mode === "offline") report = "你不在时，机关守住了家门。";
     else if (won) report = `${subject}守住了家门，${earnedMoney} 文纸钱已放进钱袋。`;
-    else if (game.lifeNo <= 1) report = `${subject}没守住，好在新家有保护，没丢东西。`;
+    else if (game.lifeNo <= 1) report = spared ? `${subject}没守住。要不是新家有保护，鬼本来要从钱箱抢走 ${spared} 文。` : `${subject}没守住，好在新家有保护，没丢东西。`;
     else if (chestLost > 0) report = `${subject}没守住，钱箱少了 ${chestLost} 文。`;
     else report = `${subject}没守住，钱箱里的钱一文没少。`;
     const receipt = {
@@ -1199,7 +1210,8 @@ var LoopCore = (() => {
       lostTreasureIndex: null,
       lostTreasure: null,
       next: guardian ? "reborn" : game.day >= CFG.lifeDays ? "old" : "morning",
-      paragraphs: [report]
+      paragraphs: [report],
+      ...spared ? { spared } : {}
     };
     game.chest -= chestLost;
     game.purse += earnedMoney;
@@ -1279,7 +1291,7 @@ var LoopCore = (() => {
         allowLoss
       });
       if (!receipt) throw new Error("离开期间的来袭与现有夜账不一致");
-      if (receipt.chestLost > 0) allowLoss = false;
+      if (receipt.chestLost > 0 || receipt.spared) allowLoss = false;
       date = nextCalendarDate(date);
     }
     next.lastActiveDate = today;
@@ -1293,11 +1305,12 @@ var LoopCore = (() => {
     const events = Object.values(game.receipts).filter((r) => isOffline(r) && r.nightId > after && r.nightId <= through).sort((a, b) => a.nightId - b.nightId);
     if (!events.length) return null;
     const first = events[0], last = events[events.length - 1];
-    let won = 0, chestLost = 0, earnedMoney = 0;
+    let won = 0, chestLost = 0, earnedMoney = 0, spared = 0;
     for (const event of events) {
       if (event.won) won++;
       chestLost += event.chestLost;
       earnedMoney += event.earnedMoney;
+      spared += event.spared ?? 0;
     }
     return {
       firstNightId: first.nightId,
@@ -1309,7 +1322,9 @@ var LoopCore = (() => {
       won,
       broken: events.length - won,
       chestLost,
-      earnedMoney
+      earnedMoney,
+      // 第一世：要不是新手保护，本来要丢多少（差一点）
+      ...spared ? { spared } : {}
     };
   }
   function getAbsenceSummary(game, kind = "unread") {
@@ -2236,6 +2251,71 @@ var LoopCore = (() => {
       else offerPerks(n);
     }
     return n;
+  }
+
+  // src/core/loop/chase.ts
+  var CHASE = {
+    step: 0.05,
+    /** 离家多远：基础 + 每分钟路程 */
+    base: 60,
+    perMinute: 0.6,
+    /** 鬼一开始在身后多远 */
+    headStart: 28,
+    /** 点一下跑多远；背包每件让步子小一点，宝物算两件重；结伴步子大两成五 */
+    stride: 3.2,
+    weight: 0.08,
+    treasureWeight: 2,
+    buddyStride: 1.25,
+    /** 鬼的速度（近郊、山林、禁地），越追越快 */
+    ghostSpeed: [10, 13, 16],
+    accel: 0.6,
+    /** 一步最多算几下（手再快也有上限） */
+    maxRunsPerStep: 1
+  };
+  function chaseLoad(bag) {
+    return bag.reduce((sum, item) => sum + (item.tre ? CHASE.treasureWeight : 1), 0);
+  }
+  function chaseStride(c) {
+    return CHASE.stride * (c.buddy ? CHASE.buddyStride : 1) / (1 + CHASE.weight * chaseLoad(c.bag));
+  }
+  function chaseGhostSpeed(c) {
+    return (CHASE.ghostSpeed[c.ring] ?? CHASE.ghostSpeed[CHASE.ghostSpeed.length - 1]) + CHASE.accel * c.t;
+  }
+  function startChase(ring, walkMinutes, bag, buddy) {
+    return {
+      t: 0,
+      pos: 0,
+      ghost: -CHASE.headStart,
+      goal: CHASE.base + CHASE.perMinute * walkMinutes,
+      ring,
+      buddy,
+      bag: bag.map((item) => ({ ...item })),
+      dropped: [],
+      over: false,
+      result: null
+    };
+  }
+  function chaseStep(c, actions = []) {
+    if (c.over) return c;
+    let runs = 0;
+    for (const action of actions) {
+      if (action.type === "drop") {
+        if (Number.isInteger(action.index) && c.bag[action.index]) c.dropped.push(...c.bag.splice(action.index, 1));
+      } else if (runs < CHASE.maxRunsPerStep) {
+        runs++;
+        c.pos += chaseStride(c);
+      }
+    }
+    c.t += CHASE.step;
+    c.ghost += chaseGhostSpeed(c) * CHASE.step;
+    if (c.pos >= c.goal) {
+      c.over = true;
+      c.result = "home";
+    } else if (c.ghost >= c.pos) {
+      c.over = true;
+      c.result = "caught";
+    }
+    return c;
   }
   return __toCommonJS(browser_exports);
 })();

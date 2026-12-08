@@ -18,4 +18,5 @@ export { FIRST_NIGHT_PERKS, pairSweepSpawns, perkHasTarget } from './night-confi
 export { canDesperate, comboMult } from './night';
 export { DESPERATE } from './night-config';
 export { DIG } from './field-config';
+export * from './chase';
 export { makeHouse, makePerson } from './state';

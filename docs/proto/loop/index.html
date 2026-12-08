@@ -79,6 +79,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .big.ghosty { border-style: dashed; }
 /* 禁地再挖一铲：暗紫，越挖越重 */
 .big.deep { border-color: #7E6F96; background: color-mix(in srgb, #7E6F96 18%, var(--panel)); }
+/* 天黑跑回家：一个大大的「跑！」，猛点 */
+.chase-run { width: 100%; min-height: 88px; border-radius: 18px; border: 0; background: var(--seal); color: var(--on-seal); font: 400 34px var(--font-display); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.chase-run:active { transform: scale(0.98); }
+.chase-gap { margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.chase-bag button.tag { border: 0; cursor: pointer; }
 /* 院里不是天天要用的事收成一排小按钮，免得第 4 天起一屏放不下 */
 .yard-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin: 8px 0; }
 .yard-more .more { min-width: 0; min-height: 46px; padding: 5px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); text-align: left; display: flex; flex-direction: column; gap: 1px; font-weight: 500; }
@@ -1583,7 +1588,8 @@ function chooseNightWatch() {
   if (G.phase !== 'home') return;
   const odds = LoopCore.defenseChance(G.day, G.door, G.traps);
   const chance = LoopCore.chanceLabel(odds);
-  const lossText = G.lifeNo === 1 ? '第一世有保护，门破了也不丢钱'
+  // 第一世「差一点」：保护照旧，只是说出来本来要丢多少
+  const lossText = G.lifeNo === 1 ? `第一世有保护，门破了也不丢钱${LoopCore.wouldLose(G.chest) ? `（要不是保护，这一夜本来要丢 ${LoopCore.wouldLose(G.chest)} 文）` : ''}`
     : `门破了钱箱最多丢 ${LoopCore.autoLossLimit(G.chest, G.lifeNo)} 文`;
   const commit = start => {
     if (G.phase !== 'home') return;
@@ -2282,29 +2288,92 @@ function dusk(lead) {
   G.field.duskLead = lead;
   save(); render();
 }
+// 天黑跑回家（12-08 定；规则在 src/core/loop/chase.ts，页面直接用它）：猛点「跑」，背包越重越慢，可以边跑边扔。
+// 跑到家就逃掉了；被追上照旧：体力 −2、包里的东西丢掉（结伴丢一半）。跑到一半刷新，从存下的位置接着跑
+let CH = null, chaseRaf = 0;
 function duskChoices(lead) {
-  const sp = SPOTS[G.at], ring = RINGS[sp.ring], who = ghostName();
-  const chance = clamp(ring.escape + (G.buddy ? 0.25 : 0), 0.05, 0.95);
-  sheet({
-    title: '天黑了！',
-    body: `<p>${lead}你还在${sp.name}（${ring.name}）。天黑以后，野外是鬼的地盘：<b>${who}</b>盯上了你。</p><p class="note">真游戏里，这个鬼是死去的真人玩家。</p>`,
-    buttons: [
-      [`背着东西拼命跑（成功率 ${pct(chance)}）`, () => {
-        if (Math.random() < chance) { const got = arriveHome(); save(); render(); sheet({ title: '跑回来了', body: `<p>一路狂奔，总算进了院门。</p>${got ? `<p>${got}</p>` : ''}`, buttons: [['去守夜', afterArrive, 'main']] }); return; }
-        G.hp = Math.max(0, G.hp - 2);
-        if (G.hp <= 0) return knocked(ring, `被${who}追上，打倒了。`);
-        const lost = G.buddy ? G.bag.splice(0, Math.ceil(G.bag.length / 2)) : G.bag.splice(0);
-        const got = arriveHome();
-        save(); render();
-        sheet({ title: '被追上了', body: `<p>被${who}追上，体力 −2。${lost.length ? `背包里的${lost.map((i) => i.n).join('、')}丢了。` : ''}好歹逃回了家。</p>${got ? `<p>${got}</p>` : ''}`, buttons: [['去守夜', afterArrive, 'main']] });
-      }, 'main'],
-      ['扔下背包跑（一定能跑掉）', () => {
-        const n = G.bag.length; G.bag = [];
-        arriveHome(); save(); render();
-        sheet({ title: '跑回来了', body: `<p>扔下了 ${n} 件东西，空着手跑回了家。</p>`, buttons: [['去守夜', afterArrive, 'main']] });
-      }],
-    ],
+  // 页面因为别的原因重画了一次：把跑步的画面画回来，接着跑
+  if (CH) { renderChase(); return; }
+  const sp = SPOTS[G.at];
+  const saved = G.field.chase;
+  const who = saved?.who || ghostName();
+  const c = saved?.state || LoopCore.startChase(sp.ring, walkMin(G.at, 'home'), G.bag, !!G.buddy);
+  CH = { c, who, lead, taps: 0, drops: [], acc: 0, last: performance.now(), savedAt: 0, bagKey: '' };
+  G.field.chase = { who, state: c };
+  save();
+  renderChase();
+  chaseRaf = requestAnimationFrame(chaseLoop);
+}
+function renderChase() {
+  const sp = SPOTS[G.at], ring = RINGS[sp.ring];
+  $('scene').innerHTML = `<svg viewBox="0 0 360 150" class="stage chase" id="chasesvg" role="img" aria-label="天黑了，往家跑：右边是家，鬼在身后追">
+    <rect width="360" height="150" fill="#0E1630"/><circle cx="300" cy="26" r="11" fill="#E8E2C8" opacity=".85"/>
+    <path d="M0 112 Q90 100 180 108 T360 104 V150 H0 Z" fill="#1B2540"/><path d="M14 116 H330" stroke="#3A4766" stroke-width="3" stroke-dasharray="7 7"/>
+    <g transform="translate(334 112)"><path d="M-20 0 V-26 L0 -42 L20 -26 V0 Z" fill="#4A4F5C"/><rect x="-7" y="-16" width="14" height="16" fill="#E8BE5C"/></g>
+    <g id="ch-ghost"></g><g id="ch-me"></g></svg>
+    <p class="chase-gap" id="chase-gap"></p>`;
+  $('panel').innerHTML = `<div class="where"><b>天黑了！快跑！</b><span>${ring.name} · ${sp.name}</span></div>
+    <p>${CH.lead}<b>${CH.who}</b>从后面追上来了。猛点「跑」，背得越重跑得越慢；点背包里的东西可以边跑边扔。</p>
+    <button type="button" class="chase-run" id="chase-run">跑！</button>
+    <div class="bag chase-bag" id="chase-bag"></div>`;
+  $('ch-me').innerHTML = person(ME, 'surprised', ageOf(G.day), 0, 0, 0.16) + (G.buddy ? person(lookOf(INSPIRE[nb(G.buddy).look][1]), 'surprised', 'adult', -16, 2, 0.15) : '');
+  $('ch-ghost').innerHTML = ghostSvg(randomLook(), 'rage', 'adult', 0, 0, 0.17);
+  const run = $('chase-run');
+  run.addEventListener('pointerdown', (e) => { e.preventDefault(); CH && (CH.taps = Math.min(2, CH.taps + 1)); });
+  run.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); CH && (CH.taps = Math.min(2, CH.taps + 1)); } });
+  run.focus({ preventScroll: true });
+  CH.bagKey = null;
+  drawChase();
+}
+function drawChase() {
+  const c = CH.c, x = (v) => 24 + clamp(v / c.goal, -0.08, 1) * 300;
+  $('ch-me').setAttribute('transform', `translate(${x(c.pos).toFixed(1)} 118)`);
+  $('ch-ghost').setAttribute('transform', `translate(${x(c.ghost).toFixed(1)} 116)`);
+  $('chase-gap').textContent = `离家还有 ${Math.max(0, Math.ceil(c.goal - c.pos))} 步 · 鬼离你 ${Math.max(0, Math.ceil(c.pos - c.ghost))} 步 · 每下 ${LoopCore.chaseStride(c).toFixed(1)} 步`;
+  const key = c.bag.map((it) => it.n).join(',');
+  if (key === CH.bagKey) return;
+  CH.bagKey = key;
+  $('chase-bag').innerHTML = `<span class="lab">背包 ${c.bag.length} 件 · 点一下扔掉</span>${c.bag.map((it, i) => `<button type="button" class="tag${it.tre ? ' tre' : ''}" data-drop="${i}">扔${it.n}${it.tre ? '（重）' : ''}</button>`).join('')}${c.bag.length > 1 ? '<button type="button" class="tag" data-drop="all">全扔了</button>' : ''}`;
+  $('chase-bag').querySelectorAll('[data-drop]').forEach((b) => {
+    b.onclick = () => { if (!CH) return; CH.drops.push(...(b.dataset.drop === 'all' ? CH.c.bag.slice() : [CH.c.bag[+b.dataset.drop]])); };
   });
+}
+function chaseLoop(now) {
+  if (!CH) return;
+  CH.acc += Math.min(0.1, (now - CH.last) / 1000) * SPEED;
+  CH.last = now;
+  for (let steps = 0; CH.acc >= LoopCore.CHASE.step && !CH.c.over && steps < 6; steps++) {
+    // 扔东西按那件东西找位置（同一帧扔几件也不会扔错）
+    const actions = CH.drops.splice(0).map((it) => ({ type: 'drop', index: CH.c.bag.indexOf(it) })).filter((a) => a.index >= 0);
+    if (CH.taps > 0) { CH.taps--; actions.push({ type: 'run' }); }
+    LoopCore.chaseStep(CH.c, actions);
+    CH.acc -= LoopCore.CHASE.step;
+  }
+  drawChase();
+  if (CH.c.over) return endChase();
+  if (CH.c.t - CH.savedAt >= 0.5) { CH.savedAt = CH.c.t; G.field.chase.state = CH.c; save(); }
+  chaseRaf = requestAnimationFrame(chaseLoop);
+}
+function endChase() {
+  cancelAnimationFrame(chaseRaf);
+  const { c, who } = CH;
+  CH = null;
+  delete G.field.chase;
+  const ring = RINGS[SPOTS[G.at].ring];
+  const names = (list) => list.map((i) => i.n).join('、');
+  const thrown = c.dropped.length ? `路上扔下了${names(c.dropped)}。` : '';
+  G.bag = c.bag;
+  if (c.result === 'home') {
+    const got = arriveHome(); save(); render();
+    sheet({ title: '跑回来了', body: `<p>一路狂奔，总算进了院门。${thrown}</p>${got ? `<p>${got}</p>` : ''}`, buttons: [['去守夜', afterArrive, 'main']] });
+    return;
+  }
+  G.hp = Math.max(0, G.hp - 2);
+  if (G.hp <= 0) return knocked(ring, `${thrown}被${who}追上，打倒了。`);
+  const lost = G.buddy ? G.bag.splice(0, Math.ceil(G.bag.length / 2)) : G.bag.splice(0);
+  const got = arriveHome();
+  save(); render();
+  sheet({ title: '被追上了', body: `<p>${thrown}被${who}追上，体力 −2。${lost.length ? `背包里的${names(lost)}丢了。` : ''}好歹逃回了家。</p>${got ? `<p>${got}</p>` : ''}`, buttons: [['去守夜', afterArrive, 'main']] });
 }
 function goHome() {
   if (busy) return;

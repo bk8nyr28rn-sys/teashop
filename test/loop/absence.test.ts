@@ -32,6 +32,13 @@ describe('现实日来袭、游戏夜和攒天', () => {
       expect(g.chest).toBe(money - 12);
     });
 
+  it('第一世：门破了不丢钱，但摘要说出来本来要丢多少，整段只算一次（12-08）', () => {
+    const g = game('dawn', 1);
+    reconcileAbsence(g, '2026-11-25', () => lose);
+    expect(g.chest).toBe(126);
+    expect(getAbsenceSummary(g)).toMatchObject({ days: 5, broken: 5, chestLost: 0, spared: 12 });
+  });
+
   it('整段采用同一笔损失额度，保留已守的半份因果和家业上限', () => {
     const g = game('home');
     const draw = vi.fn((_: string, id: number) => id % 2 ? win : lose);

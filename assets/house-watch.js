@@ -49,13 +49,14 @@ function openReturnSummary(unread = false) {
     if (!unread) sheet({ title: '回家看看', body: '<p>还没有离家期间的来袭记录。</p>', buttons: [['知道了', null]] });
     return false;
   }
-  const { days, raids, won, broken, chestLost, lastNightId } = summary;
+  const { days, raids, won, broken, chestLost, lastNightId, spared } = summary;
   const facts = [won && `守住 ${won} 次`, broken && `门破 ${broken} 次`].filter(Boolean).join('，');
   const loss = chestLost ? `钱箱少了 ${chestLost} 文。` : '';
   const houseId = G.houseId;
   // 祖宗说一句人话，数字写在下面的小字里
   const line = !broken ? '你不在这些天，机关都守住了，放心。'
-    : chestLost ? '你不在的时候门破过，钱箱少了点，人都没事。' : '门破过，好在新家有保护，没丢东西。';
+    : chestLost ? '你不在的时候门破过，钱箱少了点，人都没事。'
+    : spared ? `门破过。要不是新家有保护，钱箱本来要少 ${spared} 文。` : '门破过，好在新家有保护，没丢东西。';
   sheet({ title: '你不在的这段日子', focusTitle: true,
     body: `${talkHead(ancestorNpc(), line)}<p class="note">离开 ${days} 天，鬼来砸了 ${raids} 次门。${facts}。${loss}</p><p class="note">攒着的天：${G.bankedDays} / ${BANK_CAP}</p>`,
     buttons: [['知道了', async () => {

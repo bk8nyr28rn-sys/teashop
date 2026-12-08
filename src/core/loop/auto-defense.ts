@@ -38,7 +38,12 @@ export function chanceLabel(probability: number): string {
 }
 
 export function autoLossLimit(chest: number, lifeNo: number): number {
-  return lifeNo <= 1 ? 0 : Math.min(AUTO_DEFENSE.lossCap, Math.floor(Math.max(0, chest) * AUTO_DEFENSE.lossFraction));
+  return lifeNo <= 1 ? 0 : wouldLose(chest);
+}
+
+/** 没有新手保护的话，门破了钱箱要丢多少（第一世「差一点」用：保护照旧，只是说出来，12-08 定） */
+export function wouldLose(chest: number): number {
+  return Math.min(AUTO_DEFENSE.lossCap, Math.floor(Math.max(0, chest) * AUTO_DEFENSE.lossFraction));
 }
 
 /** 家业是同一项：守住、亲手破门及经营收入先合算，再封顶。 */
@@ -66,6 +71,8 @@ export interface AutoNightReceipt extends NightReceipt {
   realDate: string;
   seed: number;
   chance: number;
+  /** 第一世门破了：要不是新手保护，本来要丢多少 */
+  spared?: number;
 }
 
 export interface AutoNightGame {
@@ -131,18 +138,22 @@ export function settleAutoNight(game: AutoNightGame, options: AutoNightOptions):
   rng.setState(seed);
   const won = rng.chance(chance);
   const chestLost = !won && options.allowLoss ? autoLossLimit(game.chest, game.lifeNo) : 0;
+  const spared = !won && options.allowLoss && game.lifeNo <= 1 ? wouldLose(game.chest) : 0;
   const earnedMoney = won && mode === 'delegated' ? paperReward(day, !guardian && !game.allFeatures) : 0;
   const subject = mode === 'offline' ? '你不在时，机关' : '机关';
   let report: string;
   if (won && mode === 'offline') report = '你不在时，机关守住了家门。';
   else if (won) report = `${subject}守住了家门，${earnedMoney} 文纸钱已放进钱袋。`;
-  else if (game.lifeNo <= 1) report = `${subject}没守住，好在新家有保护，没丢东西。`;
+  else if (game.lifeNo <= 1) report = spared
+    ? `${subject}没守住。要不是新家有保护，鬼本来要从钱箱抢走 ${spared} 文。`
+    : `${subject}没守住，好在新家有保护，没丢东西。`;
   else if (chestLost > 0) report = `${subject}没守住，钱箱少了 ${chestLost} 文。`;
   else report = `${subject}没守住，钱箱里的钱一文没少。`;
   const receipt: AutoNightReceipt = {
     houseId: game.houseId, lifeId: game.lifeId, nightId, day: game.day, guardian, mode, realDate, seed, chance, won,
     earnedMoney, chestLost, purseLost: 0, lostTreasureIndex: null, lostTreasure: null,
     next: guardian ? 'reborn' : game.day >= CFG.lifeDays ? 'old' : 'morning', paragraphs: [report],
+    ...(spared ? { spared } : {}),
   };
   game.chest -= chestLost;
   game.purse += earnedMoney;

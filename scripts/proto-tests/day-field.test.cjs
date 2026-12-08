@@ -153,9 +153,10 @@ const { wrap, enableAllFeatures } = require('./lib.cjs');
     await setup(3);
     await page.evaluate(() => { G.time = CFG.dusk - 5; });
     await button('mark').click();
-    assert.match(await page.locator('#sheet').innerText(), /刚记好位置，天就黑了/);
+    // 天黑了：不再弹窗，直接是跑回家的画面（12-08）；刷新还在跑
+    assert.match(await page.locator('#panel').innerText(), /天黑了！快跑！[\s\S]*刚记好位置，天就黑了/);
     await page.reload();
-    assert.match(await page.locator('#sheet').innerText(), /刚记好位置，天就黑了/);
+    await page.locator('#chase-run').waitFor();
     assert.deepEqual(errors, []);
     console.log('PASS 八地场面、16 条概率线索、独行潜入、分成、重复采集、隔日标记和遇险存档');
   } finally { await browser.close(); }
