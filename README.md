@@ -19,7 +19,10 @@ A privacy-first community for LGBTQ+ people, with paid emotional-support Q&A ans
 
 ## Deploying
 
-See **[docs/DEPLOY.md](docs/DEPLOY.md)** — Vercel + Neon + Resend, step by step, including the first admin and invite-only beta mode.
+Two ways, both step by step (first admin, invite-only beta, backups):
+
+- **[docs/SELF-HOST.md](docs/SELF-HOST.md)**: one small server in Tokyo running Docker (Postgres + app + Caddy). About $6–13 a month, and the better choice if members are in mainland China.
+- **[docs/DEPLOY.md](docs/DEPLOY.md)**: Vercel + Neon + Resend. No server to look after, but hard to reach from the mainland.
 
 ## Getting started
 
@@ -115,7 +118,9 @@ Community and circle moderators read application answers and reports, so — lik
 - **Retention** (`lib/retention.ts`, run daily by the cron): undecided applications/proposals are withdrawn and their texts deleted after 30 days; notifications after 60/120 days; expired sessions and sign-in codes daily; the admin audit log after 2 years.
 - **Content-Security-Policy** (`next.config.ts`): pages may only connect, load images/fonts and submit forms to this site (plus Stripe for paying), and can't be framed. Inline scripts stay allowed because nonces would force every page to render per request (no partial prerendering).
 - **Moderator powers need a verified second factor in the domain layer** (`actor.staffMfa === "ok"`), not just in pages.
-- The privacy policy (`/privacy`) states these facts — change both together, and have it legally reviewed before launch.
+- **Logs:** server errors are logged as one redacted line (route pattern, error name, message with emails and database values masked; never the URL, IP, headers or body) by `lib/error-report.ts`, with an optional throttled alert. Self-hosted, Caddy keeps no access log.
+- **The server won't serve without** a real privacy contact (`NEXT_PUBLIC_PRIVACY_CONTACT`, built into the pages) and `CRON_SECRET` (the retention job needs it), besides the auth and email settings (`lib/env.ts`).
+- The privacy policy (`/privacy`), terms (`/terms`) and community guidelines (`/guidelines`) state these facts and rules. Change them together with the code, and have them legally reviewed before launch. Joining requires agreeing to the terms and guidelines.
 
 ## Project layout
 
@@ -145,7 +150,9 @@ src/
 scripts/               grant-admin, reset-mfa, vercel-build
 tests/                 Vitest suites
 drizzle/               SQL migrations (0004 starter circles, 0010–0011 communities, 0012 announcements, 0013 proposals + announcement audiences, 0014 notifications, 0015 gender axis, 0016 privacy, 0017 blocking + post edits)
-docs/DEPLOY.md         production deployment guide
+docs/DEPLOY.md         production deployment guide (Vercel + Neon)
+docs/SELF-HOST.md      self-hosted deployment guide (Docker on one server)
+deploy/                Caddyfile, env template and backup script for self-hosting
 ```
 
 ## Not built yet

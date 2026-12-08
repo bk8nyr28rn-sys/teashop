@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, type ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { ConsentField } from "@/components/consent-field";
@@ -15,7 +16,36 @@ type Values = Record<string, string> | undefined;
 /** Wording for the sensitive-data consent box (from the "common" dictionary). */
 export type ConsentText = { consent: string; privacyPolicy: string };
 
-function IdentityFields({ t, defaultHandle, values }: { t: T; defaultHandle?: string | null; values: Values }) {
+/** "I'm 18+ and agree to the {terms} and the {guidelines}" with both as links (new tab keeps the form). */
+function AgeAndTerms({ t, locale }: { t: T; locale: string }) {
+  const parts = t.ageConfirm.replace("{age}", String(siteConfig.minimumAge)).split(/(\{terms\}|\{guidelines\})/);
+  const link = (href: string, label: string) => (
+    <Link href={`/${locale}/${href}`} target="_blank" rel="noopener" className="underline underline-offset-2">
+      {label}
+    </Link>
+  );
+  return parts.map((part, i) =>
+    part === "{terms}" ? (
+      <span key={i}>{link("terms", t.termsName)}</span>
+    ) : part === "{guidelines}" ? (
+      <span key={i}>{link("guidelines", t.guidelinesName)}</span>
+    ) : (
+      <span key={i}>{part}</span>
+    ),
+  );
+}
+
+function IdentityFields({
+  t,
+  locale,
+  defaultHandle,
+  values,
+}: {
+  t: T;
+  locale: string;
+  defaultHandle?: string | null;
+  values: Values;
+}) {
   return (
     <>
       <div>
@@ -34,7 +64,7 @@ function IdentityFields({ t, defaultHandle, values }: { t: T; defaultHandle?: st
         </label>
         <p className={ui.muted}>{t.handleHint}</p>
       </div>
-      <label className="flex items-start gap-2 text-sm">
+      <label className="flex items-start gap-2 text-sm pointer-coarse:min-h-10">
         <input
           type="checkbox"
           name="ageConfirmed"
@@ -42,7 +72,9 @@ function IdentityFields({ t, defaultHandle, values }: { t: T; defaultHandle?: st
           className="mt-1"
           defaultChecked={values?.ageConfirmed === "on"}
         />
-        <span>{t.ageConfirm.replace("{age}", String(siteConfig.minimumAge))}</span>
+        <span>
+          <AgeAndTerms t={t} locale={locale} />
+        </span>
       </label>
     </>
   );
@@ -79,7 +111,7 @@ export function InviteForm({
           className={`${ui.input} mt-1 uppercase tracking-widest`}
         />
       </label>
-      <IdentityFields t={t} defaultHandle={defaultHandle} values={state?.values} />
+      <IdentityFields locale={locale} t={t} defaultHandle={defaultHandle} values={state?.values} />
       {/* Most codes open an LGBTQ community; the server asks for it only when the code does. */}
       <ConsentField
         locale={locale}
@@ -111,7 +143,7 @@ export type CommunityChoice = {
  */
 function CommunityPicker({ t, communities, values }: { t: T; communities: CommunityChoice[]; values: Values }) {
   const label = (c: CommunityChoice, input: ReactNode) => (
-    <label key={c.id} className="flex items-start gap-2 text-sm">
+    <label key={c.id} className="flex items-start gap-2 text-sm pointer-coarse:min-h-10">
       {input}
       {c.flag && <FlagMark slug={c.flag} size="sm" />}
       <span>
@@ -193,7 +225,7 @@ export function ApplicationForm({
           <span className="text-xs font-normal text-muted">{hint}</span>
         </label>
       ))}
-      <IdentityFields t={t} defaultHandle={defaultHandle} values={state?.values} />
+      <IdentityFields locale={locale} t={t} defaultHandle={defaultHandle} values={state?.values} />
       <ConsentField
         locale={locale}
         text={consent.consent}

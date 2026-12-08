@@ -30,6 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# self-hosted backups (deploy/backup.sh)
+/backups
+
 # env files (can opt-in for committing if needed)
 .env*
 

@@ -28,6 +28,11 @@ export function productionEnvErrors(env: Record<string, string | undefined>): st
   );
   need("RESEND_API_KEY", !!env.RESEND_API_KEY, "required to email sign-in codes");
   need(
+    "NEXT_PUBLIC_PRIVACY_CONTACT",
+    !!env.NEXT_PUBLIC_PRIVACY_CONTACT?.includes("@") && !env.NEXT_PUBLIC_PRIVACY_CONTACT.endsWith("@example.org"),
+    "an email address people can write to about their data (shown in the privacy policy and terms); set it before `next build`",
+  );
+  need(
     "EMAIL_FROM",
     !!env.EMAIL_FROM?.includes("@"),
     'e.g. "Account <no-reply@your-domain>" on a domain verified in Resend',
@@ -44,8 +49,13 @@ export function productionEnvErrors(env: Record<string, string | undefined>): st
       !!env.STRIPE_WEBHOOK_SECRET && env.STRIPE_WEBHOOK_SECRET.split(",").every((x) => x.trim().startsWith("whsec_")),
       "copy the signing secret of the webhook endpoint",
     );
-    need("CRON_SECRET", (env.CRON_SECRET?.length ?? 0) >= 16, "16+ random characters; used by the hold-release cron");
   }
+  // Always: the daily job also deletes data the privacy policy promises to delete (lib/retention.ts).
+  need(
+    "CRON_SECRET",
+    (env.CRON_SECRET?.length ?? 0) >= 16,
+    "16+ random characters; the daily job that deletes expired data (and releases card holds) needs it",
+  );
   return errors;
 }
 

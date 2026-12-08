@@ -2,6 +2,8 @@
 
 Target setup: **Vercel** (hosting) + **Neon** (Postgres, via the Vercel Marketplace) + **Resend** (sign-in emails) + your own **domain**. Expect about an hour, most of it waiting for DNS.
 
+> Members in mainland China? Vercel is often slow or unreachable there. Use **[SELF-HOST.md](SELF-HOST.md)** instead: one server in Tokyo, about $6–13 a month.
+
 ## 0. Decide first
 
 | Decision              | Recommendation                                                 | Why                                                                                                                                                                                                                |
@@ -44,14 +46,16 @@ Vercel project → _Settings → Domains_ → add e.g. `example.org` (buy it the
 
 Vercel project → _Settings → Environment Variables_, scope **Production**:
 
-| Name                          | Value                                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`          | 32+ random characters. Generate locally with `openssl rand -base64 32` or a password manager. Never reuse it. |
-| `BETTER_AUTH_URL`             | `https://example.org` (your real domain, https)                                                               |
-| `RESEND_API_KEY`              | the key from step 5                                                                                           |
-| `EMAIL_FROM`                  | `Account <no-reply@mail.example.org>` — keep the name neutral; inbox previews are visible to others           |
-| `APPLICATIONS_OPEN`           | `false`                                                                                                       |
-| `NEXT_PUBLIC_PRIVACY_CONTACT` | an address people can write to about their data, e.g. `privacy@example.org` (shown in the privacy policy)     |
+| Name                          | Value                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`          | 32+ random characters. Generate locally with `openssl rand -base64 32` or a password manager. Never reuse it.  |
+| `BETTER_AUTH_URL`             | `https://example.org` (your real domain, https)                                                                |
+| `RESEND_API_KEY`              | the key from step 5                                                                                            |
+| `EMAIL_FROM`                  | `Account <no-reply@mail.example.org>` — keep the name neutral; inbox previews are visible to others            |
+| `APPLICATIONS_OPEN`           | `false`                                                                                                        |
+| `NEXT_PUBLIC_PRIVACY_CONTACT` | an address people can write to about their data, e.g. `privacy@your-domain` (privacy policy, terms). Required. |
+| `CRON_SECRET`                 | 16+ random characters. The daily job (`vercel.json`) deletes expired data with it, so it's required.           |
+| `ALERT_WEBHOOK_URL`           | optional — gets a short text POST when the server errors (e.g. an ntfy topic URL)                              |
 
 `DATABASE_URL` / `DATABASE_URL_UNPOOLED` come from the Neon integration. The server **refuses to start** if any required value is missing or weak, and lists what's wrong in the Vercel logs.
 
@@ -122,7 +126,7 @@ Without Stripe keys the _Ask_ tab says paid questions aren't available yet; ever
    `payment_intent.amount_capturable_updated`, `checkout.session.expired`, `charge.dispute.created`.
    Add a second endpoint (same URL) for **events on connected accounts** with `account.updated`.
    Each endpoint has its own signing secret — put both in `STRIPE_WEBHOOK_SECRET`, comma-separated.
-4. Vercel env vars (Production): `STRIPE_SECRET_KEY` (`sk_test_…` first), `STRIPE_WEBHOOK_SECRET` (`whsec_platform,whsec_connect`), `CRON_SECRET` (16+ random characters). The server refuses to start if Stripe is half-configured.
+4. Vercel env vars (Production): `STRIPE_SECRET_KEY` (`sk_test_…` first), `STRIPE_WEBHOOK_SECRET` (`whsec_platform,whsec_connect`). (`CRON_SECRET` is already set from step 6.) The server refuses to start if Stripe is half-configured.
 5. Redeploy. `vercel.json` schedules `/api/cron/expire-questions` once a day (the Hobby limit); on Pro change it to hourly (`17 * * * *`). Holds are also released whenever askers or responders open their pages, and card authorisations last ~7 days, so nothing is ever captured late.
 6. Members can apply from _Me → Become a responder_; review them in _Admin → Responders_ (or appoint someone directly in _Admin → Members & reports → Make responder_). The responder sets up 2FA, then _Me → Responder profile → Set up payouts_ (Stripe onboarding), fills in their profile and turns on _Accept new questions_.
 7. Test with card `4242 4242 4242 4242`, any future date, any CVC: ask → answer → check the payment is captured and the transfer appears on the connected account. Then switch to live keys.

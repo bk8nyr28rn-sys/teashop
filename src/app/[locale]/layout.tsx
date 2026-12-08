@@ -54,13 +54,29 @@ export default async function LocaleLayout({ children }: LayoutProps<"/[locale]"
             <Icon name="help" className="size-4" />
             {dict.nav.help}
           </Link>
-          <Link
-            href={`/${locale}/privacy`}
-            className="block py-2 text-center text-xs text-muted hover:text-ink"
-            data-testid="privacy-link"
-          >
-            {dict.common.privacyLink}
-          </Link>
+          <nav className="flex flex-wrap justify-center gap-x-4 text-xs text-muted" aria-label={dict.common.legal}>
+            <Link
+              href={`/${locale}/guidelines`}
+              className="py-2 hover:text-ink pointer-coarse:py-3"
+              data-testid="guidelines-link"
+            >
+              {dict.common.guidelinesLink}
+            </Link>
+            <Link
+              href={`/${locale}/terms`}
+              className="py-2 hover:text-ink pointer-coarse:py-3"
+              data-testid="terms-link"
+            >
+              {dict.common.termsLink}
+            </Link>
+            <Link
+              href={`/${locale}/privacy`}
+              className="py-2 hover:text-ink pointer-coarse:py-3"
+              data-testid="privacy-link"
+            >
+              {dict.common.privacyLink}
+            </Link>
+          </nav>
         </footer>
       </body>
     </html>

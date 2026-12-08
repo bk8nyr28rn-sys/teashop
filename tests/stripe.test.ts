@@ -191,16 +191,17 @@ describe("Stripe provider", () => {
       BETTER_AUTH_URL: "https://e.org",
       RESEND_API_KEY: "re_1",
       EMAIL_FROM: "A <a@e.org>",
+      NEXT_PUBLIC_PRIVACY_CONTACT: "privacy@e.org",
+      CRON_SECRET: "c".repeat(16),
     };
     expect(productionEnvErrors(base)).toEqual([]);
     const errs = productionEnvErrors({ ...base, STRIPE_SECRET_KEY: "sk_test_1" }).map((e) => e.split(":")[0]);
-    expect(errs).toEqual(["STRIPE_WEBHOOK_SECRET", "CRON_SECRET"]);
+    expect(errs).toEqual(["STRIPE_WEBHOOK_SECRET"]);
     expect(
       productionEnvErrors({
         ...base,
         STRIPE_SECRET_KEY: "sk_live_1",
         STRIPE_WEBHOOK_SECRET: "whsec_1",
-        CRON_SECRET: "c".repeat(16),
       }),
     ).toEqual([]);
   });

@@ -14,6 +14,8 @@ describe("productionEnvErrors()", () => {
     BETTER_AUTH_URL: "https://example.org",
     RESEND_API_KEY: "re_123",
     EMAIL_FROM: "Account <no-reply@example.org>",
+    NEXT_PUBLIC_PRIVACY_CONTACT: "privacy@qijian.example",
+    CRON_SECRET: "c".repeat(16),
   };
 
   it("accepts a complete production config", () => {
@@ -27,8 +29,13 @@ describe("productionEnvErrors()", () => {
       "BETTER_AUTH_SECRET",
       "BETTER_AUTH_URL",
       "RESEND_API_KEY",
+      "NEXT_PUBLIC_PRIVACY_CONTACT",
       "EMAIL_FROM",
+      // Required even without Stripe: the retention job runs on the same schedule.
+      "CRON_SECRET",
     ]);
+    // The placeholder address is not a contact.
+    expect(productionEnvErrors({ ...good, NEXT_PUBLIC_PRIVACY_CONTACT: "privacy@example.org" })).toHaveLength(1);
   });
 
   it("lets preview deployments fall back to VERCEL_URL", () => {

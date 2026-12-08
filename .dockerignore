@@ -1,0 +1,16 @@
+# Keep secrets and local state out of the image.
+.env*
+!.env.example
+.git
+.github
+.next
+node_modules
+backups
+coverage
+test-results
+playwright-report
+*.log
+.DS_Store
+docs
+deploy
+tests

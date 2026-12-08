@@ -18,7 +18,10 @@
     },
     "consent": "I agree that Qijian processes the LGBTQ community I choose. It reveals my sexual orientation or gender identity — sensitive personal data — and is used only to let me join and to review my application; only reviewers, moderators, fellow members and admins can see it. I can leave the community or delete my account at any time. See the {policy}.",
     "privacyPolicy": "privacy policy",
-    "privacyLink": "Privacy policy"
+    "privacyLink": "Privacy policy",
+    "termsLink": "Terms",
+    "guidelinesLink": "Community guidelines",
+    "legal": "Legal"
   },
   "nav": {
     "home": "Home",
@@ -77,7 +80,7 @@
     "intro": "Everyone here is either invited by a member or reviewed by our team. This keeps the space safe.",
     "handleLabel": "Nickname (shown publicly)",
     "handleHint": "3–20 characters: lowercase letters, numbers, underscore. Avoid your real name.",
-    "ageConfirm": "I confirm that I am {age} or older.",
+    "ageConfirm": "I confirm I am {age} or older and agree to the {terms} and the {guidelines}.",
     "inviteTitle": "I have an invite code",
     "inviteLabel": "Invite code",
     "inviteSubmit": "Join with invite",
@@ -92,7 +95,7 @@
     "applySubmit": "Submit application",
     "rejectedNote": "Your previous application was not approved. You are welcome to apply again.",
     "errors": {
-      "age-not-confirmed": "Please confirm your age.",
+      "age-not-confirmed": "Please confirm your age and agree to the terms.",
       "invalid-handle": "That nickname is not valid.",
       "handle-taken": "That nickname is already taken.",
       "invalid-invite": "This invite code is invalid, used up or expired.",
@@ -107,7 +110,9 @@
     "inviteNote": "The code takes you straight into the community it belongs to.",
     "identityLegend": "LGBTQ community (choose one)",
     "orientationLabel": "Orientation (pick one)",
-    "genderLabel": "Gender identity (optional, in addition)"
+    "genderLabel": "Gender identity (optional, in addition)",
+    "termsName": "terms of service",
+    "guidelinesName": "community guidelines"
   },
   "pending": {
     "title": "Thanks — your application is in review",
@@ -1013,7 +1018,7 @@
       {
         "h": "Services that process data for us",
         "items": [
-          "Hosting, the database, sign-in emails and payments are run by specialist providers (such as Vercel, Neon, Resend and Stripe). They process data only on our instructions; their servers may be outside your country.",
+          "The site and database run on a server we rent, or on hosting platforms such as Vercel and Neon; sign-in emails are sent by Resend and payments handled by Stripe. These providers process data only on our instructions; their servers may be outside your country or region.",
           "If you use your browser's built-in translation, the page text goes to the browser's translation service (for example Google), not through us."
         ]
       },
@@ -1072,5 +1077,137 @@
     "agree": "I agree — continue",
     "leave": "I don't — leave these communities",
     "note": "Leaving doesn't affect interest communities or the public square. We'll ask again if you join an LGBTQ community later."
+  },
+  "terms": {
+    "title": "Terms of service",
+    "updated": "Updated {date}",
+    "beta": "Beta: these terms need a lawyer's review before public launch and may change.",
+    "intro": "By using Qijian you agree to these terms and the community guidelines. We've tried to keep them short and plain.",
+    "sections": [
+      {
+        "h": "Who can use Qijian",
+        "items": [
+          "You must be **18 or older**.",
+          "One account per person, with an email address only you can read.",
+          "If your account is suspended, don't open another one to get around it."
+        ]
+      },
+      {
+        "h": "Your account",
+        "items": [
+          "You sign in with a code sent to your email. Keep your email safe: you're responsible for what happens in your account.",
+          "You can download your data or delete your account at any time in Account & privacy."
+        ]
+      },
+      {
+        "h": "What you post",
+        "items": [
+          "Your posts stay yours. You only let us store and show them so the site can work; that ends when you delete them or your account (backups expire within 30 days).",
+          "Don't post what isn't yours to share, such as someone else's private information, photos or copyrighted work."
+        ]
+      },
+      {
+        "h": "Community rules and moderation",
+        "items": [
+          "Follow the **community guidelines**. Breaking them can get content hidden, you banned from a topic or, in serious cases, your account suspended.",
+          "Moderators and admins handle reports, and every decision is logged. If you think we got it wrong, write to {contact}."
+        ]
+      },
+      {
+        "h": "Paid Q&A (when available)",
+        "items": [
+          "Responders are **peers**, not doctors, therapists or lawyers. Answers are not professional advice.",
+          "Your card is only authorised when you ask and charged when you get an answer; with no answer in 48 hours the hold is released.",
+          "If you're unhappy with an answer you can ask for a review; admins may refund all or part. Prices are shown before you ask."
+        ]
+      },
+      {
+        "h": "Emergencies",
+        "items": [
+          "Qijian is **not an emergency service**. If you or someone else is in danger, call your local emergency number or a crisis line from the Help page."
+        ]
+      },
+      {
+        "h": "Limits of liability",
+        "items": [
+          "During the beta the service may be interrupted, change or stop; we'll give notice where we can.",
+          "As far as the law allows, we aren't responsible for conversations between members, what members post, or what happens off the site."
+        ]
+      },
+      {
+        "h": "Ending things",
+        "items": [
+          "You can delete your account whenever you like.",
+          "We may suspend or close accounts that break these terms or put other members at risk — without notice when safety requires it."
+        ]
+      },
+      {
+        "h": "Changes and contact",
+        "items": [
+          "When the terms change we update the date and say so in an announcement; we'll tell you before major changes.",
+          "Questions? Write to {contact}."
+        ]
+      }
+    ]
+  },
+  "guidelines": {
+    "title": "Community guidelines",
+    "updated": "Updated {date}",
+    "beta": "Beta: we'll adjust these as we hear from members.",
+    "intro": "Qijian is a place where LGBTQ+ people can be themselves safely. These rules exist to protect every member.",
+    "sections": [
+      {
+        "h": "1. Protect each other's privacy (the most important rule)",
+        "items": [
+          "**Never reveal anyone you met here outside the site**, not even \"I saw them in an LGBTQ community\". Outing someone is the most serious violation and gets your account suspended.",
+          "Don't screenshot, forward or copy other people's posts and comments elsewhere.",
+          "Don't dig for or share anything that could identify someone: real name, school, workplace, address, photos, social accounts.",
+          "Protect yourself too: keep your real name and contact details out of your posts."
+        ]
+      },
+      {
+        "h": "2. Respect everyone's identity",
+        "items": [
+          "Use the name and pronouns people choose. **Deliberate misgendering or deadnaming** can be reported.",
+          "Don't judge anyone's identity, how out they are, or whether they're still figuring things out."
+        ]
+      },
+      {
+        "h": "3. No harassment or hate",
+        "items": [
+          "No hate speech, personal attacks, threats or stalking.",
+          "If someone blocks you, don't contact them again from another account or any other way."
+        ]
+      },
+      {
+        "h": "4. Content limits",
+        "items": [
+          "No sexual content and no sex work. **Any sexual content involving minors** gets the account suspended immediately and handled as the law requires.",
+          "No ads, recruiting, scams or illegal content."
+        ]
+      },
+      {
+        "h": "5. When things are hard",
+        "items": [
+          "You're welcome to talk about what's hurting.",
+          "If you or someone else is in danger, contact a crisis line from the Help page first. Don't post content that encourages or explains self-harm.",
+          "If someone seems to be in danger, tap Report — moderators look at those first."
+        ]
+      },
+      {
+        "h": "6. Paid Q&A",
+        "items": [
+          "Responders are peers, not professionals. Neither side should ask for personal details or move payment off the site."
+        ]
+      },
+      {
+        "h": "What happens if the guidelines are broken",
+        "items": [
+          "Usually in this order: content hidden → warning → banned from a topic → account suspended.",
+          "Outing, threats and anything involving minors lead straight to suspension.",
+          "Every decision is logged. If you think we got it wrong, write to {contact}."
+        ]
+      }
+    ]
   }
 }
