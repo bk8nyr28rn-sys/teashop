@@ -119,6 +119,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .item .g { width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: #1E2A2C; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
 .item small { font-size: 11.5px; color: var(--muted); }
 .item[aria-pressed="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel)); }
+/* 拼了：门血到两成以下才冒出来，红色，一眼看见 */
+.desperate { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--seal); background: color-mix(in srgb, var(--seal) 14%, var(--panel)); }
+.desperate b { font-family: var(--font-display); font-weight: 400; font-size: 19px; color: var(--seal); }
+.desperate span { font-size: 12.5px; color: var(--muted); }
+.smash { display: flex; gap: 6px; }
+.smash button { flex: 1; min-width: 0; min-height: 50px; border-radius: 12px; border: 0; background: var(--seal); color: var(--on-seal); font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.smash small { font-weight: 400; font-size: 11px; opacity: 0.85; }
 .help { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(8, 12, 22, 0.55); display: flex; align-items: flex-end; justify-content: center; padding: 16px max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
@@ -2599,11 +2606,43 @@ function drawPlayer() {
 function renderNightPanel() {
   const helper = NEIGHBORS.filter((n) => G.friends[n.id] >= CFG.helpAt).sort((a, b) => G.friends[b.id] - G.friends[a.id])[0];
   $('panel').innerHTML = `<div class="items" role="group" aria-label="手里拿什么">${ITEMS.slice(0, Guidance.open(2) ? 3 : 1).map(([k, g, hint, c], i) => `<button type="button" class="item" data-item="${k}" aria-pressed="${G.item === k}"><span class="g" style="--c:${c}">${g}</span>${g === '灯' ? '灯笼' : g}<small>${i + 1} · ${hint}</small></button>`).join('')}</div>
+    ${desperateRow()}
     ${Guidance.open(4) ? `<div class="help">${helper ? `<button type="button" class="big" id="callhelp"${N.helpUsed ? ' disabled' : ''}>${N.helpUsed ? `${helper.who}来帮过了` : `求救：喊${helper.who}来帮忙`}<small>交情 ${G.friends[helper.id]} · 每晚一次</small></button>` : `<p class="note">交情到 ${CFG.helpAt} 的邻居，夜里可以喊来帮忙（驰援）。</p>`}</div>` : ''}
     <p class="note" id="perkline">${Object.keys(N.pk).length ? '今晚的本事：' + Object.entries(N.pk).map(([k, n]) => PERKS[k].n + (n > 1 ? ` ×${n}` : '')).join('、') : '还没有本事：每守住一波，挑一个。'}</p>
     ${Guidance.open(2) ? '<p class="note">点鬼打它。鬼头上写着它的特点：飞、隐、甲。怎么对付随你：换手里的东西、靠机关、挑本事都行。</p>' : '<p class="note">点鬼出剑，或按空格打离门最近的鬼。</p>'}`;
   $('panel').querySelectorAll('[data-item]').forEach((b) => { b.onclick = () => setItem(b.dataset.item); });
+  $('panel').querySelectorAll('[data-smash]').forEach((b) => { b.onclick = () => desperate(+b.dataset.smash); });
   if (Guidance.open(4) && helper && !N.helpUsed) $('callhelp').onclick = () => callHelp(helper);
+}
+// 拼了（规则在 src/core/loop/night.ts 的 desperate）：门血到两成以下，砸一件宝物，全场的鬼往后震退、各掉三成五的血。一夜一次。
+// 单机只有自己一个人：家里宝物架上的和自己身上的都能砸。砸掉的马上存档，刷新也回不来
+function relicsNow() { return [...G.treasures.map((t) => ({ ...t, from: 'shelf' })), ...(G.personalTreasures || []).map((t) => ({ ...t, from: 'own' }))]; }
+function canDesperate() {
+  return !!N && !N.over && !N.picking && !N.guardian && !N.desperateUsed && relicsNow().length > 0 && N.door <= N.doorMax * LoopCore.DESPERATE.below;
+}
+function desperateRow() {
+  if (!canDesperate()) return '';
+  const list = relicsNow().map((t, i) => ({ ...t, i })).sort((a, b) => a.v - b.v).slice(0, 3);
+  return `<div class="desperate" role="group" aria-label="拼了"><b>门要破了！拼了？</b><span>砸一件宝物，把鬼全震退，各掉三成多的血。一夜只能拼一次</span>
+    <div class="smash">${list.map((t) => `<button type="button" data-smash="${t.i}">砸${t.n}<small>${t.from === 'own' ? '自己的 · ' : ''}${t.v} 文</small></button>`).join('')}</div></div>`;
+}
+function desperate(i) {
+  if (!canDesperate()) return;
+  const relic = relicsNow()[i];
+  if (!relic) return;
+  const shelf = relic.from === 'shelf' ? G.treasures : G.personalTreasures;
+  const at = shelf.findIndex((t) => t.n === relic.n && t.v === relic.v);
+  if (at >= 0) shelf.splice(at, 1);
+  N.desperateUsed = true; N.sacrificed = relic;
+  save();
+  floatText(180, 210, `拼了！${relic.n}碎了！`, 'combo');
+  shake($('nsvg'));
+  for (const g of N.ghosts.slice()) {
+    g.y = Math.max(96, g.y - LoopCore.DESPERATE.push); g.state = 'walk';
+    hurtGhost(g, Math.max(1, Math.round(g.max * LoopCore.DESPERATE.damage)), 'crit', false);
+  }
+  N.despShown = false;
+  renderNightPanel();
 }
 function setItem(k) {
   if (!ITEM[k] || (!Guidance.open(2) && k !== 'sword') || !N || N.over || G.item === k) return;
@@ -2814,6 +2853,8 @@ function nightStep(dt) {
   if (N.picking) return;
   N.t += dt;
   if (N.combo) showCombo();
+  // 门血掉到两成以下：冒出「拼了」
+  if (canDesperate() !== !!N.despShown) { N.despShown = canDesperate(); renderNightPanel(); }
   while (N.spawns.length && N.spawns[0].at <= N.t) spawnGhost(N.spawns.shift());
   kingSummons(dt);
   const slowNear = Math.pow(0.72, N.traps.talisman) * Math.pow(0.7, N.pk.slow || 0) * (N.guardian ? 0.65 : 1);

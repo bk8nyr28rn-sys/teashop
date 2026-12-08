@@ -1,6 +1,6 @@
 import {
   autoLossLimit, CFG, FAMILY, nightPayout, nightStep, planNightLoot, settleAutoNight, startDay, startNight,
-  type House, type NightAction, type NightOptions, type NightState, type Person,
+  type House, type NightAction, type NightOptions, type NightState, type Person, type Relic,
 } from '../core/loop';
 import { CLAN, SERVER } from './config';
 import { markGuarded, touchHouse } from './house';
@@ -42,13 +42,19 @@ export function nightBegin(ctx: Ctx, life: Life, mode: 'hand' | 'delegated') {
   const bond = life.bondId ? ctx.w.bonds[life.bondId] : null;
   const spouse = bond ? (bond.a === life.id ? bond.b : bond.a) : null;
   const kin = kinHelpers(ctx, life);
+  // 拼了能砸哪些：房里只住着自己一个真人，家里的和自己的都能砸；还住着别的真人，只能砸自己的（谁输谁疼）
+  const shared = ctx.realResidents(house, life.id).length > 0;
+  const relics: Relic[] = [
+    ...(shared ? [] : house.treasures.map(t => ({ ...t, from: 'shelf' as const }))),
+    ...life.person.personalTreasures.map(t => ({ ...t, from: 'own' as const })),
+  ];
   const options: NightOptions = { seed, lossBase: house.chest, spouse: !!spouse && house.residents.includes(spouse),
-    kin: kin.map(k => k.id) };
+    kin: kin.map(k => k.id), relics };
   const night: NightDoc = {
     id: ctx.id('night'), lifeId: life.id, houseId: house.id, realDate: ctx.today, day: life.person.day, seed,
     plan: planNightLoot(seed, house.treasures),
     // 开打那一刻房里还住着别的真人 → 谁输谁疼（11-28 定）
-    lossMode: ctx.realResidents(house, life.id).length ? 'shared' : 'solo',
+    lossMode: shared ? 'shared' : 'solo',
     start: { house: snapshot(house), person: clone(life.person), options }, status: 'open',
   };
   ctx.w.nights[night.id] = night;
@@ -156,6 +162,14 @@ export function nightEnd(ctx: Ctx, life: Life, nightId: string, log: NightLog, c
   const n = replayNight({ ...night.start, options: { ...night.start.options, kin: auto ? [auto] : [] } }, cleanJoins(log, live));
   if (!n.over || !n.result) fail('这一夜还没打完');
   const house = ctx.house(night.houseId);
+  // 拼了砸掉的那件，真的没了（先拿掉，再算门破了抢什么）
+  const smashed = n.result.sacrificed;
+  if (smashed) {
+    const shelf = smashed.from === 'shelf' ? house.treasures : life.person.personalTreasures;
+    const at = shelf.findIndex(t => t.n === smashed.n && t.v === smashed.v);
+    if (at >= 0) shelf.splice(at, 1);
+    ctx.tell({ houseId: house.id }, 'desperate', `${life.name}守夜时砸了${smashed.from === 'shelf' ? '家里的' : '自己的'}${smashed.n}，拼死把鬼震退了。`);
+  }
   const won = n.result.won;
   const pay = nightPayout(night.plan, { purse: life.person.purse, chest: house.chest, treasures: house.treasures }, won, n.result.coins);
   let chestLost = pay.chestLost, lostIndex = pay.lostTreasureIndex;

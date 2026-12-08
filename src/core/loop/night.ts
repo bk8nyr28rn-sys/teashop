@@ -1,6 +1,6 @@
 import { Rng } from '../rng';
 import { AGE_FX, balanceAge, CFG, nextRandom, RULE_VERSION } from './base';
-import { COMBO, COOP, DOORS, FIRST_NIGHT_PERKS, GHOSTS, KING, MULT, NIGHT, PERKS, pairSweepSpawns, perkHasTarget, waveCounts } from './night-config';
+import { COMBO, COOP, DESPERATE, DOORS, FIRST_NIGHT_PERKS, GHOSTS, KING, MULT, NIGHT, PERKS, pairSweepSpawns, perkHasTarget, waveCounts } from './night-config';
 import type { GhostType, PerkId, WaveType } from './night-config';
 import type { House, Item, Person, Treasure } from './state';
 import { nightPayout, planNightLoot, type NightLootPlan } from './settlement';
@@ -18,6 +18,8 @@ export interface NightOptions {
   childPowers?: readonly number[];
   /** 同族能喊来帮忙的人，不用攒交情（多人版由服务器给；他自己能在设置里关掉）。单机样机不给 */
   kin?: readonly string[];
+  /** 「拼了」能砸的宝物。不给就是家里宝物架上的（单机）。多人版由服务器按谁输谁疼给 */
+  relics?: readonly Relic[];
   // 兼容第一阶段模拟器的显式钱箱余额。
   lossBase?: number;
 }
@@ -32,6 +34,8 @@ export type NightAction =
   | { type: 'item'; item: Item; by?: string }
   | { type: 'perk'; id: PerkId; by?: string }
   | { type: 'join'; by: string; item?: Item; power?: number; hp?: number; day?: number }
+  /** 拼了：砸掉 relics 里第几件。只有主人能砸 */
+  | { type: 'desperate'; index: number }
   /** 喊人帮忙。id 是自己挑的那个人（见 helpCandidates）；不给就喊交情最深的邻居 */
   | { type: 'help'; id?: string };
 
@@ -67,6 +71,9 @@ interface Spawn { at: number; type: GhostType; wave: number; lane?: number }
 interface Crossbow { x: number; y: number; cd: number }
 interface FamilyHelper { dmg: number; rate: number; cd: number }
 interface Ally { id: string; t: number; cd: number }
+/** 「拼了」能砸的一件宝物：家里宝物架上的（shelf）还是自己身上的（own） */
+export type Relic = Treasure & { from: 'shelf' | 'own' };
+
 /** 一起打的援兵：他自己的家伙、强弱、体力、年纪 */
 export interface NightGuest { id: string; item: Item; power: number; hp: number; d: number; combo?: number; comboT?: number }
 
@@ -87,6 +94,8 @@ export interface NightResult {
   held: number;
   broken: number;
   friendship: Record<string, number>;
+  /** 拼了砸掉的那件 */
+  sacrificed?: Relic;
 }
 
 export interface NightState {
@@ -134,6 +143,10 @@ export interface NightState {
   comboT?: number;
   bestCombo?: number;
   joints?: number;
+  /** 拼了：能砸的、用过没有、砸了哪件 */
+  relics?: Relic[];
+  desperateUsed?: boolean;
+  sacrificed?: Relic | null;
   /** 这一轮挑本事要等谁挑完（主人是 'host'），谁已经挑了 */
   pickers?: string[];
   pickedBy?: string[];
@@ -220,6 +233,7 @@ export function startNight(house: House, person: Person, options: NightOptions):
     traps: { ...house.traps }, lossBase: options.lossBase ?? house.chest,
     purse: person.purse, lootPlan: planNightLoot(options.seed, house.treasures),
     treasures: house.treasures.map(t => ({ ...t })),
+    relics: (options.relics ?? house.treasures.map(t => ({ ...t, from: 'shelf' as const }))).map(t => ({ ...t })),
     friends: { ...person.friends }, friendship: {}, t: 0, door: door.hp, doorMax: door.hp,
     wave: -1, spawns: [], ghosts: [], pk: {}, offer: [], picking: false,
     bows, fam: familyHelpers(options), ally: null, helpUsed: false, kin: [...(options.kin ?? [])], helper: null,
@@ -459,6 +473,29 @@ function callHelp(n: NightState, choice?: string): void {
   if (neighbors.includes(id)) n.friendship[id] = Math.min(NIGHT.ally.friendship, NIGHT.ally.maxFriendship - n.friends[id]!);
 }
 
+/** 现在能不能拼：门血到两成以下、这一夜还没拼过、有东西可砸（护家神的夜不行；规则版本 4 起） */
+export function canDesperate(n: NightState): boolean {
+  return n.ruleVersion >= 4 && !n.over && !n.picking && !n.guardian && !n.desperateUsed
+    && !!n.relics?.length && n.door <= n.doorMax * DESPERATE.below;
+}
+
+/** 拼了：砸掉一件宝物，全场的鬼往后震退、各掉三成五的血。家里的那件从宝物架上拿掉，门破了也不会再被抢一次 */
+function desperate(n: NightState, index: number): void {
+  if (!canDesperate(n) || !Number.isInteger(index) || !n.relics![index]) return;
+  const [relic] = n.relics!.splice(index, 1);
+  n.sacrificed = relic!;
+  n.desperateUsed = true;
+  if (relic!.from === 'shelf') {
+    const at = n.treasures.findIndex(t => t.n === relic!.n && t.v === relic!.v);
+    if (at >= 0) n.treasures.splice(at, 1);
+  }
+  for (const g of n.ghosts.slice()) {
+    g.y = Math.max(NIGHT.lane.depthStart + 6, g.y - DESPERATE.push);
+    g.state = 'walk';
+    hurtGhost(n, g, Math.max(1, Math.round(g.max * DESPERATE.damage)));
+  }
+}
+
 /** 援兵进来：最多一个；护家神的夜不来援兵 */
 function join(n: NightState, a: Extract<NightAction, { type: 'join' }>): void {
   n.guests ??= [];
@@ -471,6 +508,8 @@ function join(n: NightState, a: Extract<NightAction, { type: 'join' }>): void {
 export function applyNightAction(n: NightState, action: NightAction): void {
   if (n.over) return;
   if (action.type === 'join') return join(n, action);
+  // 拼了只有主人能用：援兵传过来的不算
+  if (action.type === 'desperate') { if (!('by' in action)) desperate(n, action.index); return; }
   // 援兵点的：找不到这个援兵（没进来、被服务器拦下）就不算
   const by = 'by' in action ? action.by : undefined;
   const guest = by === undefined ? undefined : n.guests?.find(g => g.id === by);
@@ -583,6 +622,7 @@ function endNight(n: NightState, won: boolean): void {
     lostMoney: payout.purseLost + payout.chestLost,
     held: won && !n.guardian ? 1 : 0, broken: !won && !n.guardian ? 1 : 0,
     friendship: { ...n.friendship },
+    ...(n.sacrificed ? { sacrificed: { ...n.sacrificed } } : {}),
   };
 }
 

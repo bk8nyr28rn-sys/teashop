@@ -1,4 +1,4 @@
-import { MULT, nearestGhost, nightStep, startNight, type Item, type NightAction, type NightOptions, type NightState } from '../../src/core/loop';
+import { canDesperate, MULT, nearestGhost, nightStep, startNight, type Item, type NightAction, type NightOptions, type NightState } from '../../src/core/loop';
 import { beijing, Server, type HauntLog, type NightLog, type Request, type Response } from '../../src/server';
 import type { House, Person } from '../../src/core/loop';
 
@@ -30,12 +30,14 @@ export function clock(date: string, hour = 12) {
 
 /** 手机上打一夜：active 每步点最近的鬼、换克它的家伙，挑本事拿第一个；不 active 就站着不动 */
 export function playNight(start: { house: House; person: Person; options: NightOptions }, active: boolean, help?: string,
-  guest?: { id: string; power?: number }) {
+  guest?: { id: string; power?: number }, smash?: number) {
   const n: NightState = startNight(JSON.parse(JSON.stringify(start.house)), JSON.parse(JSON.stringify(start.person)), start.options);
   const log: NightLog = [];
   for (let call = 0; call < 40000 && !n.over; call++) {
     const actions: NightAction[] = [];
     if (help && call === 0) actions.push({ type: 'help', id: help });
+    // 拼了：门一掉到两成就砸第 smash 件
+    if (smash !== undefined && canDesperate(n)) actions.push({ type: 'desperate', index: smash });
     // 一起打：援兵第 0 步进来，拿弓；守住一波两个人各挑一个
     if (guest && call === 0) actions.push({ type: 'join', by: guest.id, item: 'bow', power: guest.power });
     if (n.picking) {

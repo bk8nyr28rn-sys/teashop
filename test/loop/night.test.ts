@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyNightAction, comboMult, ghostAt, ghostCenter, helpCandidates, nearestGhost, nightStep, perkAvailable, revealed, startNight, startWave, tapMult, waveCounts,
+  applyNightAction, canDesperate, comboMult, ghostAt, ghostCenter, helpCandidates, nearestGhost, nightStep, perkAvailable, revealed, startNight, startWave, tapMult, waveCounts,
 } from '../../src/core/loop/night.js';
 import type { NightAction, NightGhost, NightState } from '../../src/core/loop/night.js';
-import { COMBO, DOORS, GHOSTS, KING, MULT, NIGHT, PERKS, type GhostType, type PerkId } from '../../src/core/loop/night-config.js';
+import { COMBO, DESPERATE, DOORS, GHOSTS, KING, MULT, NIGHT, PERKS, type GhostType, type PerkId } from '../../src/core/loop/night-config.js';
 import { AGE_FX, balanceAge } from '../../src/core/loop/base.js';
 import { fight, inputs, newTrial, STEP_LIMIT, type Replay } from '../../scripts/loop-night-bot.js';
 
@@ -633,5 +633,62 @@ describe('鬼王压轴（12-01 定，刺激 + 爽）', () => {
     const hp = (n: NightState) => n.ghosts.find(g => g.type === 'king')!.max;
     expect(hp(guided) / hp(plain)).toBeCloseTo(KING.firstNight, 6);
     expect(hp(duo) / hp(plain)).toBeCloseTo(KING.coop, 6);
+  });
+});
+
+describe('拼了（12-08 定，刺激）', () => {
+  function brink(options: Partial<Parameters<typeof startNight>[2]> = {}) {
+    const { house, person } = inputs(setup);
+    house.treasures = [{ n: '古玉', v: 90 }, { n: '青铜剑', v: 110 }];
+    const { n, add } = encounter(startNight(house, person, { seed: 4, ...options }));
+    const near = add('evil', { y: 400, hp: 100, max: 100 });
+    const king = add('armor', { y: 380, hp: 300, max: 300 });
+    return { n, near, king };
+  }
+
+  it('门血到两成以下才能拼；砸一件：全场的鬼往后退一大截、各掉三成五的血；一夜一次', () => {
+    const { n, near, king } = brink();
+    expect(canDesperate(n)).toBe(false);
+    applyNightAction(n, { type: 'desperate', index: 0 });
+    expect(n.sacrificed ?? null).toBeNull();
+    n.door = n.doorMax * DESPERATE.below;
+    expect(canDesperate(n)).toBe(true);
+    applyNightAction(n, { type: 'desperate', index: 1 });
+    expect(n.sacrificed).toEqual({ n: '青铜剑', v: 110, from: 'shelf' });
+    expect(n.treasures).toEqual([{ n: '古玉', v: 90 }]);
+    expect(near.y).toBe(400 - DESPERATE.push);
+    expect([100 - near.hp, 300 - king.hp]).toEqual([35, 105]);
+    expect(canDesperate(n)).toBe(false);
+    applyNightAction(n, { type: 'desperate', index: 0 });
+    expect(n.relics).toEqual([{ n: '古玉', v: 90, from: 'shelf' }]);
+  });
+
+  it('只能砸给了的那些（房里还住着别的真人时只给自己的）；援兵、护家神、旧版本的夜都不能拼', () => {
+    const own = brink({ relics: [{ n: '玉佩', v: 30, from: 'own' }] });
+    own.n.door = 1;
+    applyNightAction(own.n, { type: 'desperate', index: 0 });
+    expect(own.n.sacrificed).toEqual({ n: '玉佩', v: 30, from: 'own' });
+    expect(own.n.treasures).toHaveLength(2);
+    const guest = brink();
+    guest.n.door = 1;
+    applyNightAction(guest.n, { type: 'join', by: 'kin-1' });
+    applyNightAction(guest.n, { type: 'desperate', index: 0, by: 'kin-1' } as NightAction);
+    expect(guest.n.desperateUsed ?? false).toBe(false);
+    const guard = brink({ guardian: true });
+    guard.n.door = 1;
+    expect(canDesperate(guard.n)).toBe(false);
+    const old = brink();
+    old.n.door = 1; old.n.ruleVersion = 3;
+    expect(canDesperate(old.n)).toBe(false);
+  });
+
+  it('砸掉的家里宝物，门破了也不会再被抢一次；结果里记着砸了哪件', () => {
+    const { n } = brink();
+    n.lootPlan = { ...n.lootPlan, treasureIndex: 0, treasure: { n: '古玉', v: 90 } };
+    n.door = 1;
+    applyNightAction(n, { type: 'desperate', index: 0 });
+    n.ghosts = []; n.spawns = []; n.door = 0;
+    nightStep(n);
+    expect(n.result).toMatchObject({ won: false, lostTreasure: null, sacrificed: { n: '古玉', v: 90, from: 'shelf' } });
   });
 });

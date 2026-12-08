@@ -163,3 +163,35 @@ describe('红线天亮涨，一个现实日只涨一次', () => {
     expect(bond().love).toBe(love + 8);
   });
 });
+
+describe('拼了：能砸哪些按谁输谁疼（12-08 定）', () => {
+  test('房里只住着自己一个真人：家里的宝物也能砸，砸了就从宝物架上没了', () => {
+    const s = new Server({ now: clock('2026-12-08').now, seed: 3 });
+    const p = start(s);
+    p.house.treasures = [{ n: '古玉', v: 90 }];
+    p.life.person.personalTreasures = [{ n: '玉佩', v: 30 }];
+    const begin = p.ok({ type: 'nightBegin', mode: 'hand' });
+    expect(begin.options.relics).toEqual([{ n: '古玉', v: 90, from: 'shelf' }, { n: '玉佩', v: 30, from: 'own' }]);
+    const local = playNight(begin.start, false, undefined, undefined, 0);
+    expect(local.state.result!.sacrificed).toEqual({ n: '古玉', v: 90, from: 'shelf' });
+    p.ok({ type: 'nightEnd', nightId: begin.nightId, log: local.log });
+    expect(p.house.treasures).toEqual([]);
+    expect(p.life.person.personalTreasures).toEqual([{ n: '玉佩', v: 30 }]);
+    expect(s.world.inbox.some(m => m.kind === 'desperate' && /古玉/.test(m.text))).toBe(true);
+  });
+
+  test('房里还住着别的真人：只能砸自己身上的，传家宝砸不了', () => {
+    const s = new Server({ now: clock('2026-12-08').now, seed: 3 });
+    const { a, b } = twoAdults(s);
+    marry(a, b);
+    moveTogether(a, b);
+    a.house.treasures = [{ n: '古玉', v: 90 }];
+    b.life.person.personalTreasures = [{ n: '玉佩', v: 30 }];
+    const begin = b.ok({ type: 'nightBegin', mode: 'hand' });
+    expect(begin.options.relics).toEqual([{ n: '玉佩', v: 30, from: 'own' }]);
+    const local = playNight(begin.start, false, undefined, undefined, 0);
+    b.ok({ type: 'nightEnd', nightId: begin.nightId, log: local.log });
+    expect(a.house.treasures).toEqual([{ n: '古玉', v: 90 }]);
+    expect(b.life.person.personalTreasures).toEqual([]);
+  });
+});

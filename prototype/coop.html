@@ -66,6 +66,10 @@ h2 { font-family: var(--font-display); font-weight: 400; font-size: 21px; margin
 .dmg { font-size: 13px; font-weight: 700; fill: #FFE7A8; paint-order: stroke; stroke: #0B0F1E; stroke-width: 3px; pointer-events: none; }
 .dmg.guest { fill: #A8E6FF; }
 .dmg.good { fill: var(--good); }
+.desp { border: 2px solid var(--seal); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; background: var(--panel-2); }
+.desp b { font-family: var(--font-display); font-weight: 400; font-size: 18px; color: var(--seal); }
+.smash { display: flex; gap: 6px; }
+.smash button { flex: 1; min-width: 0; min-height: 48px; border-radius: 12px; border: 0; background: var(--seal); color: var(--on-seal); font-weight: 700; }
 .dmg.big { font-family: var(--font-display); font-weight: 400; font-size: 24px; fill: var(--gold); }
 .combo { font-family: var(--font-display); font-size: 20px; fill: var(--gold); paint-order: stroke; stroke: #0B0F1E; stroke-width: 4px; pointer-events: none; transition: opacity 0.3s; }
 </style>
@@ -816,7 +820,9 @@ function renderMenu() {
 // ---------- 主人：规则核心跑一夜 ----------
 function startHost(bot) {
   role = 'host';
-  const house = { ...L.makeHouse(), door: 1, traps: { crossbow: 1, lamp: 0, talisman: 0 }, chest: 120 };
+  // 宝物架上摆两件，门快破时可以「拼了」
+  const house = { ...L.makeHouse(), door: 1, traps: { crossbow: 1, lamp: 0, talisman: 0 }, chest: 120,
+    treasures: [{ n: '古玉', v: 90 }, { n: '青铜剑', v: 110 }] };
   const person = { ...L.makePerson(), day: 3, time: 1080 };
   const seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
   const options = { seed, helpEnabled: false };
@@ -860,9 +866,21 @@ function hostLoop(now) {
   H.acc += Math.min(0.1, (now - H.last) / 1000);
   H.last = now;
   let steps = 0;
+  // 族人掉线或者不挑：8 秒后主人这边替他挑第一个能挑的，不然一直卡在挑本事（这一下也记进记录，重放对得上）
+  const n = H.n;
+  const waitingGuest = n.picking && n.pickers && n.pickers.includes(GUEST.id) && !n.pickedBy.includes(GUEST.id);
+  if (!waitingGuest) H.pickWait = null;
+  else if (H.pickWait === null || H.pickWait === undefined) H.pickWait = now;
+  else if (now - H.pickWait > 8000) {
+    const id = n.offer.find((p) => !(n.pk[p] && !L.PERKS[p].stack)) || n.offer[0];
+    H.queue.push({ type: 'perk', id, by: GUEST.id });
+    H.pickWait = null;
+    toast(`${GUEST.name}没挑，替他挑了「${L.PERKS[id].n}」`);
+  }
   while (H.acc >= STEP && steps < 6 && !H.n.over) {
     const actions = H.queue.splice(0);
-    if (H.bot) actions.push(...botActions(H.n, H.call));
+    // botIdle：电脑族人歇手（测试用，模拟族人掉线）
+    if (H.bot && !H.botIdle) actions.push(...botActions(H.n, H.call));
     if (actions.some((a) => a.type === 'join') && !H.joinedAt) { H.joinedAt = H.call; toast(`${GUEST.name}来帮忙了！下一波起鬼会变多`); }
     if (actions.length) H.log.push([H.call, actions]);
     L.nightStep(H.n, actions);
@@ -881,6 +899,7 @@ function snapshot(n) {
     pickers: n.pickers || [], pickedBy: n.pickedBy || [], pk: n.pk, item: n.item, guests: n.guests || [],
     kills: n.kills, coins: n.coins, over: n.over, won: n.result ? n.result.won : null, bows: n.bows.length,
     t: n.t, combo: n.combo || 0, comboT: n.comboT ?? -9, joints: n.joints || 0,
+    can: L.canDesperate(n), relics: (n.relics || []).map((t) => ({ n: t.n, v: t.v })), smashed: n.sacrificed ? n.sacrificed.n : null,
     ghosts: n.ghosts.map((g) => ({ id: g.id, type: g.type, x: +g.x.toFixed(1), y: +g.y.toFixed(1), ox: +g.ox.toFixed(1), k: +g.k.toFixed(3),
       hp: +g.hp.toFixed(1), max: +g.max.toFixed(1), vis: L.revealed(n, g) ? 1 : 0, name: g.name, seed: g.lookSeed, big: g.big || 1 })),
   };
@@ -941,12 +960,13 @@ function showPopup(msg) {
 // ---------- 两边共用：守夜画面 ----------
 function buildNight(me) {
   ghostEls = new Map();
-  drawnPlayers = ''; pickKey = ''; lastJoints = 0; lastTen = 0;
+  drawnPlayers = ''; pickKey = ''; lastJoints = 0; lastTen = 0; despKey = ''; lastSmashed = null;
   $('app').innerHTML = `<div class="hud"><span class="wave" id="nwave">第 1 波</span>
       <div class="doorbar"><span>门</span><div class="bar" id="nd-bar"><i></i></div><b id="nd-num"></b></div></div>
     <svg viewBox="0 0 360 500" class="stage" id="nsvg" role="application" aria-label="守夜：点鬼打它">${stageSvg()}</svg>
     <p class="status" id="nstatus"></p>
     <div class="items" role="group" aria-label="你手里拿什么">${ITEMS.map(([k, g, c]) => `<button type="button" class="item" data-item="${k}" aria-pressed="false"><i style="background:${c}"></i>${g}</button>`).join('')}</div>
+    <div id="desp"></div>
     <p class="note" id="perkline"></p>
     <div id="pickbox"></div>`;
   const svg = $('nsvg');
@@ -1057,6 +1077,7 @@ function drawView(s) {
   $('bows').innerHTML = [40, 320, 92, 268].slice(0, s.bows).map((x) => `<g transform="translate(${x} 410)"><rect x="-12" y="-6" width="24" height="12" rx="3" fill="#5A4632"/><line x1="-14" y1="-8" x2="14" y2="-8" stroke="#C9A76A" stroke-width="2"/></g>`).join('');
   drawPlayers(s);
   drawCombo(s);
+  drawDesperate(s);
   const mine = role === 'host' ? s.item : (s.guests[0] || {}).item;
   $('app').querySelectorAll('[data-item]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.item === mine)));
   const guest = s.guests[0];
@@ -1086,6 +1107,26 @@ function drawCombo(s) {
   lastTen = live ? ten : 0;
   if (s.joints > lastJoints) floatText(180, 160, '合击！', 'big');
   lastJoints = s.joints;
+}
+
+// 拼了：只有主人能砸（是主人家的宝物）。族人看到砸了哪件
+let despKey = '', lastSmashed = null;
+function drawDesperate(s) {
+  const box = $('desp');
+  const show = role === 'host' && s.can;
+  const key = show ? s.relics.map((t) => t.n).join(',') : '';
+  if (key !== despKey) {
+    despKey = key;
+    const list = s.relics.map((t, i) => ({ ...t, i })).sort((a, b) => a.v - b.v).slice(0, 3);
+    box.innerHTML = show ? `<div class="desp" role="group" aria-label="拼了"><b>门要破了！拼了？</b><span class="note">砸一件宝物，把鬼全震退，各掉三成多的血。一夜只能拼一次</span>
+      <div class="smash">${list.map((t) => `<button type="button" data-smash="${t.i}">砸${esc(t.n)}</button>`).join('')}</div></div>` : '';
+    box.querySelectorAll('[data-smash]').forEach((b) => { b.onclick = () => act({ type: 'desperate', index: +b.dataset.smash }); });
+  }
+  if (s.smashed && s.smashed !== lastSmashed) {
+    floatText(180, 210, `拼了！${s.smashed}碎了！`, 'big');
+    if (role === 'guest') toast(`${HOST.name}砸了${s.smashed}，拼死把鬼震退了！`);
+  }
+  lastSmashed = s.smashed;
 }
 
 let pickKey = '';

@@ -15,5 +15,6 @@ export * from './home';
 export { applyNightAction, ghostCenter, ghostAt, helpCandidates, lampHeld, nearestGhost, nightStep, revealed, startNight } from './night';
 export { COMBO, COOP, DOORS, GHOSTS, KING, MULT, NIGHT, PERKS, TRAPS } from './night-config';
 export { FIRST_NIGHT_PERKS, pairSweepSpawns, perkHasTarget } from './night-config';
-export { comboMult } from './night';
+export { canDesperate, comboMult } from './night';
+export { DESPERATE } from './night-config';
 export { makeHouse, makePerson } from './state';

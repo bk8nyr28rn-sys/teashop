@@ -27,6 +27,7 @@ var LoopCore = (() => {
     BANK_CAP: () => BANK_CAP,
     COMBO: () => COMBO,
     COOP: () => COOP,
+    DESPERATE: () => DESPERATE,
     DOORS: () => DOORS,
     FAMILY: () => FAMILY,
     FIREWOOD_PER_LOG: () => FIREWOOD_PER_LOG,
@@ -56,6 +57,7 @@ var LoopCore = (() => {
     canAccompany: () => canAccompany,
     canBirth: () => canBirth,
     canCook: () => canCook,
+    canDesperate: () => canDesperate,
     canGift: () => canGift,
     canTakeDisciple: () => canTakeDisciple,
     carryFriends: () => carryFriends,
@@ -1081,6 +1083,7 @@ var LoopCore = (() => {
     guardian: { power: 1.25, slow: 0.65 }
   };
   var COMBO = { window: 1.5, every: 5, step: 0.08, cap: 0.4, jointWindow: 0.5, joint: 2 };
+  var DESPERATE = { below: 0.2, push: 160, damage: 0.35 };
   var COOP = { maxGuests: 1, ghostScale: 1.5 };
   function waveCounts(d, w, swordOnly = false) {
     const c = NIGHT.counts;
@@ -1826,6 +1829,7 @@ var LoopCore = (() => {
       purse: person.purse,
       lootPlan: planNightLoot(options.seed, house.treasures),
       treasures: house.treasures.map((t) => ({ ...t })),
+      relics: (options.relics ?? house.treasures.map((t) => ({ ...t, from: "shelf" }))).map((t) => ({ ...t })),
       friends: { ...person.friends },
       friendship: {},
       t: 0,
@@ -2072,6 +2076,24 @@ var LoopCore = (() => {
     n.ally = { id, t: NIGHT.ally.duration, cd: NIGHT.ally.firstCd };
     if (neighbors.includes(id)) n.friendship[id] = Math.min(NIGHT.ally.friendship, NIGHT.ally.maxFriendship - n.friends[id]);
   }
+  function canDesperate(n) {
+    return n.ruleVersion >= 4 && !n.over && !n.picking && !n.guardian && !n.desperateUsed && !!n.relics?.length && n.door <= n.doorMax * DESPERATE.below;
+  }
+  function desperate(n, index) {
+    if (!canDesperate(n) || !Number.isInteger(index) || !n.relics[index]) return;
+    const [relic] = n.relics.splice(index, 1);
+    n.sacrificed = relic;
+    n.desperateUsed = true;
+    if (relic.from === "shelf") {
+      const at = n.treasures.findIndex((t) => t.n === relic.n && t.v === relic.v);
+      if (at >= 0) n.treasures.splice(at, 1);
+    }
+    for (const g of n.ghosts.slice()) {
+      g.y = Math.max(NIGHT.lane.depthStart + 6, g.y - DESPERATE.push);
+      g.state = "walk";
+      hurtGhost(n, g, Math.max(1, Math.round(g.max * DESPERATE.damage)));
+    }
+  }
   function join(n, a) {
     n.guests ?? (n.guests = []);
     if (n.guardian || n.guests.length >= COOP.maxGuests || n.guests.some((g) => g.id === a.by) || a.by === "host") return;
@@ -2081,6 +2103,10 @@ var LoopCore = (() => {
   function applyNightAction(n, action) {
     if (n.over) return;
     if (action.type === "join") return join(n, action);
+    if (action.type === "desperate") {
+      if (!("by" in action)) desperate(n, action.index);
+      return;
+    }
     const by = "by" in action ? action.by : void 0;
     const guest = by === void 0 ? void 0 : n.guests?.find((g) => g.id === by);
     if (by !== void 0 && !guest) return;
@@ -2188,7 +2214,8 @@ var LoopCore = (() => {
       lostMoney: payout.purseLost + payout.chestLost,
       held: won && !n.guardian ? 1 : 0,
       broken: !won && !n.guardian ? 1 : 0,
-      friendship: { ...n.friendship }
+      friendship: { ...n.friendship },
+      ...n.sacrificed ? { sacrificed: { ...n.sacrificed } } : {}
     };
   }
   function nightStep(n, actions = []) {

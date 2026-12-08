@@ -73,12 +73,17 @@ async function solo(browser) {
     await page.goto(url('prototype/coop.html'));
     await page.locator('[data-a=bot]').click();
     await page.waitForFunction(() => view && view.guests.length === 1, null, { timeout: 15000 });
+    // 电脑族人歇手、主人也不打，等鬼把门砸到两成以下：主人能「拼了」，砸一件宝物（不改数，重放才对得上）
+    await page.evaluate(() => { H.botIdle = true; });
+    await page.locator('[data-smash]').first().waitFor({ timeout: 90000 });
+    await page.locator('[data-smash]').first().click();
+    await page.waitForFunction(() => view && view.smashed === '古玉');
     await page.evaluate(drive('host'));
     await page.locator('#verify').waitFor({ timeout: 120000 });
     assert.match(await page.locator('#verify').innerText(), /一致/);
     assert.match(await page.locator('.stat').innerText(), /林大（电脑）/);
     assert.deepEqual(errors, []);
-    console.log('PASS 一个人试：电脑当族人进来一起打，离线版也能打，重放一致');
+    console.log('PASS 一个人试：电脑当族人进来一起打，门快破时主人能拼了，离线版也能打，重放一致');
   } finally { await page.close(); }
 }
 

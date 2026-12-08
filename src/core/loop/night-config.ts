@@ -123,6 +123,12 @@ export const NIGHT = {
  */
 export const COMBO = { window: 1.5, every: 5, step: 0.08, cap: 0.4, jointWindow: 0.5, joint: 2 } as const;
 
+/**
+ * 拼了（12-08 定，刺激）：门血掉到 below 以下，砸掉一件宝物，全场的鬼往后震退 push、各掉 damage 的血。一夜一次。
+ * 能砸哪些由调用方给（relics）：只有自己一个真人住的房，家里的和自己的都能砸；房里还住着别的真人，只能砸自己的（谁输谁疼）
+ */
+export const DESPERATE = { below: 0.2, push: 160, damage: 0.35 } as const;
+
 /** 两个人一起打（族人被砸门时点「去帮忙」，11-28 定）：最多来一个援兵；援兵到了以后，下一波起鬼变多 */
 export const COOP = { maxGuests: 1, ghostScale: 1.5 } as const;
 
