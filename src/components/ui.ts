@@ -18,7 +18,7 @@ export const ui = {
   buttonGhost: `${buttonBase} border border-line bg-surface text-ink hover:border-accent/50 hover:text-accent`,
   buttonDanger: `${buttonBase} bg-danger text-white hover:opacity-90`,
   buttonSmall:
-    "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-muted transition hover:bg-surface-2 hover:text-ink",
+    "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-muted transition hover:bg-surface-2 hover:text-ink pointer-coarse:min-h-10 pointer-coarse:px-3.5",
   error: "rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger",
   success: "rounded-xl bg-success-soft px-3 py-2 text-sm text-success",
   notice: "rounded-2xl bg-accent-soft px-4 py-3 text-sm",

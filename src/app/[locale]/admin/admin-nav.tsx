@@ -20,7 +20,7 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`block whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                className={`block whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium pointer-coarse:py-2.5 transition ${
                   active ? "bg-surface text-accent shadow-soft" : "text-muted hover:text-ink"
                 }`}
               >

@@ -33,8 +33,12 @@ export async function SiteHeader() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/85 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4">
-          <Link href={`/${locale}${member ? "/home" : ""}`} aria-label="Home">
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 px-4 group-has-[.admin-wide]/body:max-w-5xl xl:group-has-[.admin-wide]/body:max-w-6xl">
+          <Link
+            href={`/${locale}${member ? "/home" : ""}`}
+            aria-label="Home"
+            className="inline-flex items-center pointer-coarse:min-h-10"
+          >
             <Logo />
           </Link>
           <TopNav items={items} />
@@ -47,7 +51,7 @@ export async function SiteHeader() {
             {member && (
               <Link
                 href={`/${locale}/notifications`}
-                className="relative inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
+                className="relative inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-ink pointer-coarse:size-10"
                 aria-label={unread ? `${dict.notifications.title} (${unread})` : dict.notifications.title}
                 data-testid="notification-bell"
               >

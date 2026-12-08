@@ -33,7 +33,7 @@ export function QuickExit({ url, label, title }: { url: string; label: string; t
       onClick={() => leaveNow(url)}
       title={title}
       aria-label={title}
-      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line px-3 text-sm text-muted hover:text-ink"
+      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line px-3 text-sm text-muted hover:text-ink pointer-coarse:min-h-10"
       data-testid="quick-exit"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden className="size-4">

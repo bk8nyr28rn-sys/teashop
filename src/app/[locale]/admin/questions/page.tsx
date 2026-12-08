@@ -41,7 +41,7 @@ async function QuestionList({ searchParams }: Pick<Props, "searchParams">) {
             key={f}
             href={`/${locale}/admin/questions${f === "all" ? "" : `?f=${f}`}`}
             aria-current={f === filter ? "true" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm transition ${
+            className={`rounded-full border px-3 py-1.5 text-sm transition pointer-coarse:py-2.5 ${
               f === filter
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line bg-surface text-muted hover:text-ink"

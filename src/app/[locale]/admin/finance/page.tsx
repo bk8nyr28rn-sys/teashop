@@ -39,7 +39,7 @@ async function Finance({ searchParams }: Pick<Props, "searchParams">) {
               key={d}
               href={`/${locale}/admin/finance?days=${d}`}
               aria-current={d === days ? "true" : undefined}
-              className={`rounded-full px-3 py-1 text-sm ${d === days ? "bg-surface text-accent shadow-soft" : "text-muted"}`}
+              className={`rounded-full px-3 py-1 text-sm pointer-coarse:py-2.5 ${d === days ? "bg-surface text-accent shadow-soft" : "text-muted"}`}
             >
               {format(f.range, { n: d })}
             </Link>

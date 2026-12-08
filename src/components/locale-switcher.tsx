@@ -54,7 +54,7 @@ export function LocaleSwitcher({ current, label, signedIn }: { current: Locale; 
           aria-label={localeLabels[l]}
           aria-pressed={l === current}
           onClick={() => switchTo(l)}
-          className={`rounded-full px-2.5 py-1 transition ${
+          className={`rounded-full px-2.5 py-1 transition pointer-coarse:min-h-10 pointer-coarse:min-w-10 ${
             l === current ? "bg-surface text-ink shadow-soft" : "text-muted hover:text-ink"
           }`}
         >

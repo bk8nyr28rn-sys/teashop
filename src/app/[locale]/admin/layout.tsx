@@ -13,7 +13,7 @@ function StaticAdminNav({ items }: { items: AdminNavItem[] }) {
           <li key={item.href}>
             <Link
               href={item.href}
-              className="block whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium text-muted"
+              className="block whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium pointer-coarse:py-2.5 text-muted"
             >
               {item.label}
             </Link>

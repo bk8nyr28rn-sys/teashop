@@ -181,7 +181,7 @@ async function AllCommunities() {
                         </span>
                       )}
                       <button
-                        className="text-muted hover:text-danger"
+                        className="-my-1 grid size-6 place-items-center rounded-full text-muted hover:text-danger pointer-coarse:size-10"
                         aria-label={mt.removeModerator}
                         title={mt.removeModerator}
                       >
@@ -193,7 +193,7 @@ async function AllCommunities() {
               </div>
               <CommunityModeratorForm locale={locale} communityId={c.id} t={mt} />
               <details className="text-sm">
-                <summary className="cursor-pointer text-muted hover:text-ink">{t.edit}</summary>
+                <summary className="cursor-pointer text-muted hover:text-ink pointer-coarse:py-2.5">{t.edit}</summary>
                 <div className="mt-3">
                   <CommunityTextForm
                     locale={locale}
@@ -215,7 +215,9 @@ async function AllCommunities() {
                   action={setCommunityClosedAction.bind(null, locale, c.id, !c.archivedAt)}
                   className="flex flex-wrap items-center gap-3 text-sm"
                 >
-                  <button className={c.archivedAt ? ui.buttonGhost : "text-muted hover:text-danger"}>
+                  <button
+                    className={c.archivedAt ? ui.buttonGhost : "text-muted hover:text-danger pointer-coarse:min-h-10"}
+                  >
                     {c.archivedAt ? t.reopen : t.close}
                   </button>
                   {!c.archivedAt && <span className="text-xs text-muted">{t.closeNote}</span>}

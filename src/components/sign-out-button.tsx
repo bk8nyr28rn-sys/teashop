@@ -12,7 +12,7 @@ export function SignOutButton({ locale, label }: { locale: string; label: string
     <button
       type="button"
       disabled={pending}
-      className="text-sm text-muted hover:text-ink disabled:opacity-50"
+      className="text-sm text-muted hover:text-ink disabled:opacity-50 pointer-coarse:min-h-10"
       onClick={() =>
         start(async () => {
           await authClient.signOut();

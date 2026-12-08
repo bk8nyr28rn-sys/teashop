@@ -55,7 +55,7 @@ export function TopNav({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
+            className={`rounded-full px-3 py-1.5 text-sm font-medium transition pointer-coarse:py-2.5 ${
               active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-2 hover:text-ink"
             }`}
           >
