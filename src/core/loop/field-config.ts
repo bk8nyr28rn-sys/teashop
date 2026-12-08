@@ -70,8 +70,14 @@ export const TREASURES = [
   { n: '金步摇', v: 120 }, { n: '玉玺残片', v: 160 }, { n: '夜行衣', v: 80 },
 ] as const;
 
+/**
+ * 禁地「再挖一铲」（12-08 定，刺激）：只在禁地。每铲花 minutes 分钟、挖出一件；第 n 铲挖出宝物的机会 = 这里本来的宝物比例 + treasureStep×n
+ * （最多 treasureCap），出事的几率 = riskBase + riskStep×n（结伴打六折）。出了事，打赢的机会每层少 fightPenalty。一天最多 maxLevel 铲，随时收手
+ */
+export const DIG = { ring: 2, minutes: 20, riskBase: .12, riskStep: .1, treasureStep: .15, treasureCap: .85, maxLevel: 5, fightPenalty: .06 } as const;
+
 export const FIELD_CONFIG = {
-  RINGS, SPOTS, HOME, TREASURES,
+  RINGS, SPOTS, HOME, TREASURES, DIG,
   soloWalk: .8, soloShortcutMinutes: 10,
   clueWeight: 30, baseWeightScale: .7, safeClueRisk: .25, richCount: [2, 3],
   visitFactors: [1, .5, .25], riskLevels: [.12, .32],

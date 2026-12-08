@@ -1,6 +1,6 @@
 import { Rng } from '../rng';
 import { AGE_FX, balanceAge, CFG, nextRandom, RULE_VERSION } from './base';
-import { FIELD_CONFIG as F, HOME, RINGS, SPOTS, TREASURES, type Spot } from './field-config';
+import { DIG, FIELD_CONFIG as F, HOME, RINGS, SPOTS, TREASURES, type Spot } from './field-config';
 import { makeHouse, makePerson, type House, type Loot, type Person } from './state';
 import { unpackBag } from './economy';
 
@@ -13,6 +13,8 @@ interface FieldDay {
   visits: Record<number, number>;
   bonus: Record<number, true>;
   tomorrow: Record<number, true>;
+  /** 禁地：今天在哪儿挖了几铲（旧档没有） */
+  digs?: Record<number, number>;
 }
 
 export interface FieldState {
@@ -29,6 +31,8 @@ export interface FieldState {
   shareRemainder: Record<string, number>;
   /** 按地点存放，跨游戏日保留；其他玩家的访问由上层实现。 */
   ground: Record<number, Loot[]>;
+  /** 这回遇险是挖得太深惹出来的：第几铲（打赢的机会少一些） */
+  digDanger?: number;
 }
 
 export function makeField(seed: number, house = makeHouse(), person = makePerson()): FieldState {
@@ -171,6 +175,39 @@ export function gather(s: FieldState, rich = false) {
   return loot;
 }
 
+/** 下一铲：第几铲、挖出宝物的机会、出事的几率。不在禁地返回 null；挖满了 done */
+export function digInfo(s: FieldState) {
+  if (s.phase !== 'map' || s.at === 'home' || !s.today) return null;
+  const sp = spotAt(s.at);
+  if (sp.ring !== DIG.ring) return null;
+  const level = (s.today.digs?.[s.at] ?? 0) + 1;
+  return {
+    level, done: level > DIG.maxLevel, minutes: DIG.minutes,
+    treasure: Math.min(DIG.treasureCap, (sp.loot['宝物'] ?? 0) / 100 + DIG.treasureStep * level),
+    risk: (DIG.riskBase + DIG.riskStep * level) * (s.buddy ? F.buddyRisk : 1),
+  };
+}
+
+/** 再挖一铲：越挖越值钱，也越危险 */
+export function digDeeper(s: FieldState): Loot | null {
+  const info = digInfo(s);
+  if (!info || info.done || s.at === 'home' || s.person.bag.length >= bagCap(s)) return null;
+  const id = s.at;
+  s.today!.digs = { ...(s.today!.digs ?? {}), [id]: info.level };
+  const item: Loot = nextRandom(s) < info.treasure
+    ? { ...TREASURES[Math.floor(nextRandom(s) * TREASURES.length)]!, tre: true } : rollLoot(s, id);
+  s.person.bag.push(item);
+  s.person.time += info.minutes;
+  if (s.person.time >= CFG.dusk) dusk(s, 'gather');
+  else if (nextRandom(s) < info.risk) {
+    const foes = RINGS[spotAt(id).ring].foes;
+    s.encounter = foes[Math.floor(nextRandom(s) * foes.length)]!;
+    s.digDanger = info.level;
+    s.phase = 'danger';
+  }
+  return item;
+}
+
 export function markSpot(s: FieldState): boolean {
   if (s.phase !== 'map' || s.at === 'home' || s.person.day >= CFG.lifeDays || s.today!.tomorrow[s.at]) return false;
   s.today!.tomorrow[s.at] = true;
@@ -187,7 +224,7 @@ export function fightChance(s: FieldState): number | null {
   if (s.phase !== 'danger' || s.at === 'home') return null;
   const ring = RINGS[spotAt(s.at).ring];
   return chance(ring.fight + (s.buddy ? F.buddyFight : 0) + AGE_FX[balanceAge(s.person.day)].fight
-    - (s.person.hp < CFG.hpMax ? F.woundedFightPenalty : 0));
+    - (s.person.hp < CFG.hpMax ? F.woundedFightPenalty : 0) - (s.digDanger ?? 0) * DIG.fightPenalty);
 }
 
 function arriveHome(s: FieldState) {
@@ -248,6 +285,7 @@ export function fight(s: FieldState) {
   if (probability === null || s.at === 'home') return null;
   s.phase = 'map';
   s.encounter = null;
+  s.digDanger = 0;
   if (nextRandom(s) < probability) return { outcome: 'won' as const, ...collectLoot(s, s.at, 1) };
   s.person.hp -= F.fightInjury;
   if (s.person.hp <= 0) return knocked(s, s.at);
@@ -257,6 +295,7 @@ export function fight(s: FieldState) {
 export function flee(s: FieldState) {
   if (s.phase !== 'danger' || s.at === 'home') return null;
   s.encounter = null;
+  s.digDanger = 0;
   s.phase = 'map';
   s.person.time += F.fleeMinutes;
   const bag = s.person.bag;

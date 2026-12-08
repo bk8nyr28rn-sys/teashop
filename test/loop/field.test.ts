@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../src/core/rng';
 import { CFG, RULE_VERSION } from '../../src/core/loop/base';
-import { FIELD_CONFIG, RINGS, SPOTS, TREASURES } from '../../src/core/loop/field-config';
+import { DIG, FIELD_CONFIG, RINGS, SPOTS, TREASURES } from '../../src/core/loop/field-config';
 import {
-  bagCap, escapeChance, escapeDusk, fieldAction, fieldWeights, fight, fightChance, flee,
+  bagCap, digDeeper, digInfo, escapeChance, escapeDusk, fieldAction, fieldWeights, fight, fightChance, flee,
   gather, goHome, goOut, makeField, markSpot, routeTo, siteClue, walkMin, walkTo, type FieldState,
 } from '../../src/core/loop/field';
 import type { Loot } from '../../src/core/loop/state';
@@ -439,5 +439,55 @@ describe('遇险、倒下和遇暮', () => {
     };
     expect(run(false, false)).toEqual(run(false, false));
     expect(run(true, true)).toEqual(run(false, false));
+  });
+});
+
+describe('禁地「再挖一铲」（12-08 定，刺激）', () => {
+  const tomb = SPOTS.findIndex(sp => sp.name === '古墓');
+  const near = SPOTS.findIndex(sp => sp.ring === 0);
+
+  it('只在禁地有；越往下挖，挖出宝物的机会越大、出事的几率越高；一天最多五铲', () => {
+    expect(digInfo(atSite(near, null, 3))).toBeNull();
+    const s = atSite(tomb, null, 3);
+    const first = digInfo(s)!;
+    expect(first).toMatchObject({ level: 1, done: false, minutes: DIG.minutes });
+    expect(first.treasure).toBeCloseTo(0.2 + DIG.treasureStep, 6);
+    expect(first.risk).toBeCloseTo(DIG.riskBase + DIG.riskStep, 6);
+    s.today!.digs = { [tomb]: 4 };
+    expect(digInfo(s)!.treasure).toBeCloseTo(DIG.treasureCap, 6);
+    expect(digInfo(s)!.risk).toBeCloseTo(DIG.riskBase + DIG.riskStep * 5, 6);
+    s.today!.digs = { [tomb]: DIG.maxLevel };
+    expect(digInfo(s)!.done).toBe(true);
+    expect(digDeeper(s)).toBeNull();
+  });
+
+  it('挖一铲：花 20 分钟、背包多一件、记下挖到第几铲；背包满了挖不了；结伴出事少四成', () => {
+    const s = atSite(tomb, null, 3);
+    const time = s.person.time;
+    const item = digDeeper(s);
+    expect(item).not.toBeNull();
+    expect(s.person.bag).toHaveLength(1);
+    expect(s.person.time).toBe(time + DIG.minutes);
+    expect(s.today!.digs![tomb]).toBe(1);
+    const full = atSite(tomb, null, 3);
+    full.person.bag = Array.from({ length: bagCap(full) }, () => ({ n: '柴' }));
+    expect(digDeeper(full)).toBeNull();
+    const pair = atSite(tomb, 'wang', 3);
+    expect(digInfo(pair)!.risk).toBeCloseTo((DIG.riskBase + DIG.riskStep) * FIELD_CONFIG.buddyRisk, 6);
+  });
+
+  it('挖得越深，惹出来的东西越凶：打赢的机会每层少一点；打完就不算了', () => {
+    let s: FieldState | null = null;
+    for (let seed = 1; seed < 200 && !s; seed++) {
+      const t = atSite(tomb, null, 3, seed);
+      t.today!.digs = { [tomb]: 3 };
+      digDeeper(t);
+      if (t.phase === 'danger') s = t;
+    }
+    expect(s!.digDanger).toBe(4);
+    const base = { ...s!, digDanger: 0 };
+    expect(fightChance(s!)! - fightChance(base)!).toBeCloseTo(-4 * DIG.fightPenalty, 6);
+    fight(s!);
+    expect(s!.digDanger).toBe(0);
   });
 });

@@ -17,4 +17,5 @@ export { COMBO, COOP, DOORS, GHOSTS, KING, MULT, NIGHT, PERKS, TRAPS } from './n
 export { FIRST_NIGHT_PERKS, pairSweepSpawns, perkHasTarget } from './night-config';
 export { canDesperate, comboMult } from './night';
 export { DESPERATE } from './night-config';
+export { DIG } from './field-config';
 export { makeHouse, makePerson } from './state';

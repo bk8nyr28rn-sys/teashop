@@ -28,6 +28,7 @@ var LoopCore = (() => {
     COMBO: () => COMBO,
     COOP: () => COOP,
     DESPERATE: () => DESPERATE,
+    DIG: () => DIG,
     DOORS: () => DOORS,
     FAMILY: () => FAMILY,
     FIREWOOD_PER_LOG: () => FIREWOOD_PER_LOG,
@@ -445,6 +446,7 @@ var LoopCore = (() => {
     { n: "玉玺残片", v: 160 },
     { n: "夜行衣", v: 80 }
   ];
+  var DIG = { ring: 2, minutes: 20, riskBase: 0.12, riskStep: 0.1, treasureStep: 0.15, treasureCap: 0.85, maxLevel: 5, fightPenalty: 0.06 };
 
   // src/core/loop/haunt.ts
   var HAUNT = {

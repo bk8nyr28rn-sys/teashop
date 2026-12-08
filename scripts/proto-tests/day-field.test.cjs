@@ -29,7 +29,8 @@ const { wrap, enableAllFeatures } = require('./lib.cjs');
       assert.ok(text.includes(expected), '地图线索 ' + i);
       await button('go').click();
       await page.locator('.field-scene').waitFor();
-      assert.equal(await page.locator('.field-acts button').count(), 3);
+      // 禁地多一个「再挖一铲」（12-08）
+      assert.equal(await page.locator('.field-acts button').count(), await page.evaluate(i => SPOTS[i].ring === 2 ? 4 : 3, i));
       assert.match(await button('gather').innerText(), /分钟.*件.*危险[低中高]/);
       assert.match(await button('rich').innerText(), /分钟.*件.*危险[低中高]/);
       assert.match(await button('mark').innerText(), /10 分钟.*翻倍.*无危险/);

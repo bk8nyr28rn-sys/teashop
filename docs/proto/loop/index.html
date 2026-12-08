@@ -77,6 +77,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .big.main { background: var(--seal); border-color: var(--seal); color: var(--on-seal); }
 .big.main small { color: inherit; opacity: 0.85; }
 .big.ghosty { border-style: dashed; }
+/* 禁地再挖一铲：暗紫，越挖越重 */
+.big.deep { border-color: #7E6F96; background: color-mix(in srgb, #7E6F96 18%, var(--panel)); }
 /* 院里不是天天要用的事收成一排小按钮，免得第 4 天起一屏放不下 */
 .yard-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin: 8px 0; }
 .yard-more .more { min-width: 0; min-height: 46px; padding: 5px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); text-align: left; display: flex; flex-direction: column; gap: 1px; font-weight: 500; }
@@ -2051,6 +2053,32 @@ function fieldWeights(sp) {
   weights[focus] = (weights[focus] || 0) + 30;
   return weights;
 }
+// 禁地「再挖一铲」（规则在 src/core/loop/field.ts 的 digDeeper）：越挖越值钱，也越危险；一天最多五铲，随时收手
+const DIG = LoopCore.DIG;
+function digInfo() {
+  if (G.phase !== 'map' || G.at === 'home' || !G.field) return null;
+  const sp = SPOTS[G.at];
+  if (sp.ring !== DIG.ring) return null;
+  const level = ((G.field.digs || {})[sp.id] || 0) + 1;
+  return { level, done: level > DIG.maxLevel, minutes: DIG.minutes,
+    treasure: Math.min(DIG.treasureCap, (sp.loot['宝物'] || 0) / 100 + DIG.treasureStep * level),
+    risk: (DIG.riskBase + DIG.riskStep * level) * (G.buddy ? 0.6 : 1) };
+}
+function digDeeper() {
+  const info = digInfo();
+  if (busy || !info || info.done || G.field.encounter || G.bag.length >= bagCap()) return;
+  const sp = SPOTS[G.at];
+  G.field.digs = { ...(G.field.digs || {}), [sp.id]: info.level };
+  let item;
+  if (Math.random() < info.treasure) { const [n, v] = pick(TREASURES); item = { n, v, tre: true }; } else item = rollLoot(sp);
+  G.bag.push(item);
+  G.time += info.minutes;
+  if (G.time < CFG.dusk && Math.random() < info.risk) { G.field.encounter = pick(RINGS[sp.ring].foes); G.field.digDanger = info.level; }
+  save();
+  toast(`第 ${info.level} 铲：挖出${item.n}${item.tre ? '！' : '。'}`);
+  if (G.time >= CFG.dusk) return dusk('挖着挖着，天黑了。');
+  render();
+}
 function rollLoot(sp) {
   let r = Math.random() * 100;
   let name;
@@ -2142,9 +2170,12 @@ function renderMap() {
         const hint = rich ? `今日易得${clue.focus}` : `当地特产${Object.keys(here.loot)[0]}`;
         return `<button type="button" class="big${rich ? '' : ' main'}" data-a="${rich ? 'rich' : 'gather'}"${full || !a.factor ? ' disabled' : ''}>${a.name}<small>${a.minutes} 分钟 · ${hint}，${quantity} 件 · 危险${level} ${pct(a.risk)}</small></button>`;
       }).join('');
+      // 禁地：再挖一铲
+      const dig = digInfo();
+      const deeper = dig ? `<button type="button" class="big deep" data-a="dig"${full || dig.done ? ' disabled' : ''}>${dig.done ? '今天挖到底了（五铲）' : `再挖一铲 · 第 ${dig.level} 铲`}<small>${dig.done ? '明天再来' : `${dig.minutes} 分钟 · 挖出宝物 ${pct(dig.treasure)} · 出事 ${pct(dig.risk)}${dig.level > 1 ? ' · 阴气 ' + '●'.repeat(dig.level - 1) + '○'.repeat(DIG.maxLevel - dig.level + 1) : ''}`}</small></button>` : '';
       const marked = field.tomorrow[here.id];
       const note = G.day < CFG.lifeDays ? `<button type="button" class="big ghosty" data-a="mark"${marked ? ' disabled' : ''}>${marked ? '已给明天留了记号' : '记下位置，明天带人来'}<small>10 分钟 · 今天空手，明天在此结伴首采翻倍 · 无危险</small></button>` : '';
-      acts = `<div class="field-acts">${buttons}${note}</div>`;
+      acts = `<div class="field-acts">${buttons}${deeper}${note}</div>`;
     }
     acts += `<button type="button" class="big" data-a="home">回家<small>走 ${dur(back)}，到家是 ${hm(G.time + back)}${G.time + back > CFG.dusk ? ' · <b class="warn">路上就天黑了</b>' : ''}</small></button>`;
   } else {
@@ -2154,7 +2185,7 @@ function renderMap() {
     ${clockHtml()}
     <div class="bag"><span class="lab">背包 ${G.bag.length}/${bagCap()}</span>${chips || '<span class="note">空的</span>'}</div>
     ${plan}${acts}`;
-  bindActs({ go: () => walkTo(t.id), gather: () => gather(false), rich: () => gather(true), mark: markSpot, home: goHome });
+  bindActs({ go: () => walkTo(t.id), gather: () => gather(false), rich: () => gather(true), dig: digDeeper, mark: markSpot, home: goHome });
   Guidance.update();
   if (field.encounter) danger(RINGS[here.ring], field.encounter);
   else if (!atHome && G.time >= CFG.dusk) duskChoices(field.duskLead || '天黑了。');
@@ -2204,15 +2235,17 @@ function gather(rich = false) {
   render();
 }
 function danger(ring, foe) {
-  const chance = clamp(ring.fight + (G.buddy ? 0.2 : 0) + AGE_FX[balanceAge(G.day)].fight - (G.hp < CFG.hpMax ? 0.1 : 0), 0.05, 0.95);
+  // 挖得越深，惹出来的越凶
+  const deep = G.field.digDanger || 0;
+  const chance = clamp(ring.fight + (G.buddy ? 0.2 : 0) + AGE_FX[balanceAge(G.day)].fight - (G.hp < CFG.hpMax ? 0.1 : 0) - deep * DIG.fightPenalty, 0.05, 0.95);
   sheet({
     title: `${foe}！`,
-    body: `<p>在${SPOTS[G.at].name}遇到了${foe}。</p>${G.buddy ? `<p class="note">${nb(G.buddy).who}在旁边，打赢的机会更大。</p>` : ''}`,
+    body: `<p>${deep ? `挖到第 ${deep} 铲，惊动了${foe}！` : `在${SPOTS[G.at].name}遇到了${foe}。`}</p>${G.buddy ? `<p class="note">${nb(G.buddy).who}在旁边，打赢的机会更大。</p>` : ''}`,
     buttons: [[`打（成功率 ${pct(chance)}）`, () => fight(chance, ring, foe), 'main'], ['跑（耽误 30 分钟，可能丢一件东西）', flee]],
   });
 }
 function fight(chance, ring, foe) {
-  G.field.encounter = null;
+  G.field.encounter = null; G.field.digDanger = 0;
   if (Math.random() < chance) {
     const got = collectFieldLoot(SPOTS[G.at], 1);
     return afterEvent('赢了', `打赢了${foe}。${got}`);
@@ -2222,7 +2255,7 @@ function fight(chance, ring, foe) {
   afterEvent('受伤了', `被${foe}伤到了，体力 −1。`);
 }
 function flee() {
-  G.field.encounter = null;
+  G.field.encounter = null; G.field.digDanger = 0;
   G.time += 30;
   let msg = '跑掉了，耽误了 30 分钟。';
   if (G.bag.length && Math.random() < 0.5) { const it = G.bag.splice(Math.floor(Math.random() * G.bag.length), 1)[0]; msg += `慌乱中丢了${it.n}。`; }
