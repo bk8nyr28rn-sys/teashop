@@ -49,7 +49,7 @@ async function CircleView({ params }: Pick<PageProps<"/[locale]/c/[slug]">, "par
       <header className="flag-head space-y-2">
         {flag && <FlagTheme slug={flag} />}
         {parent && (
-          <Link href={`/${locale}/communities/${parent.path}`} className="text-sm text-muted hover:text-ink">
+          <Link href={`/${locale}/communities/${parent.path}`} className={ui.quietLink}>
             ← {parent.name[locale] ?? parent.name.en}
           </Link>
         )}

@@ -34,7 +34,7 @@ async function Compose({ params }: Pick<Props, "params">) {
 
   return (
     <div className="space-y-6">
-      <Link href={`/${locale}/ask`} className="text-sm text-muted hover:text-ink">
+      <Link href={`/${locale}/ask`} className={ui.quietLink}>
         ← {t.title}
       </Link>
       <header className="flex items-center gap-3">

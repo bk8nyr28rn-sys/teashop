@@ -44,7 +44,7 @@ export function AnnouncementBoard(props: {
       })}
       {props.compact && (
         <li>
-          <Link href={`/${props.locale}/announcements`} className="text-sm text-muted hover:text-ink">
+          <Link href={`/${props.locale}/announcements`} className={ui.quietLink}>
             {t.all} →
           </Link>
         </li>

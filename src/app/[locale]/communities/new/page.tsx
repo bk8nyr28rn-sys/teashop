@@ -24,7 +24,7 @@ async function Propose() {
   const t = dict.communities;
   return (
     <div className="space-y-4">
-      <Link href={`/${locale}/circles`} className="text-sm text-muted hover:text-ink">
+      <Link href={`/${locale}/circles`} className={ui.quietLink}>
         ← {t.back}
       </Link>
       <h1 className={ui.h1}>{t.proposeTitle}</h1>

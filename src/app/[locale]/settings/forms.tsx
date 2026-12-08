@@ -42,12 +42,12 @@ export function PronounsForm({
     <form action={action} className="space-y-3" data-testid="pronouns-form">
       <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
         {options.map(([value, label]) => (
-          <label key={value || "none"} className="flex items-center gap-1.5">
+          <label key={value || "none"} className="flex items-center gap-1.5 pointer-coarse:min-h-10">
             <input type="radio" name="pronouns" value={value} defaultChecked={choice === value} />
             {label}
           </label>
         ))}
-        <label className="flex items-center gap-1.5">
+        <label className="flex items-center gap-1.5 pointer-coarse:min-h-10">
           <input type="radio" name="pronouns" value="custom" defaultChecked={choice === "custom"} />
           {t.custom}
         </label>

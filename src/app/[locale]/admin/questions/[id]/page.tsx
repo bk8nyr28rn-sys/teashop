@@ -36,7 +36,7 @@ async function Detail({ params, searchParams }: Pick<Props, "params" | "searchPa
 
   return (
     <div className="space-y-5">
-      <Link href={`/${locale}/admin/questions`} className="text-sm text-muted hover:text-ink">
+      <Link href={`/${locale}/admin/questions`} className={ui.quietLink}>
         ← {c.nav.questions}
       </Link>
       <h1 className={ui.h1}>{format(c.detailTitle, { id: qCode(meta.id) })}</h1>
@@ -105,7 +105,7 @@ async function Detail({ params, searchParams }: Pick<Props, "params" | "searchPa
           <fieldset className="space-y-1.5">
             <legend className="mb-1 font-medium">{c.reasonTitle}</legend>
             {UNLOCK_REASONS.map((r) => (
-              <label key={r} className="flex items-center gap-2 text-sm">
+              <label key={r} className="flex items-center gap-2 text-sm pointer-coarse:min-h-10">
                 <input
                   type="radio"
                   name="reason"

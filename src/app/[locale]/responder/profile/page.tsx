@@ -40,7 +40,7 @@ async function ProfileEditor({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <div className="space-y-6">
-      <Link href={`/${locale}/responder`} className="text-sm text-muted hover:text-ink">
+      <Link href={`/${locale}/responder`} className={ui.quietLink}>
         ← {dict.nav.responder}
       </Link>
       <p className={ui.muted}>{t.profileIntro}</p>

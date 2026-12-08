@@ -37,7 +37,7 @@ async function ModView({ params }: Pick<Props, "params">) {
   if (lock) {
     return (
       <div className="space-y-6">
-        <Link href={`/${locale}/c/${c.slug}`} className="text-xs text-muted hover:text-ink">
+        <Link href={`/${locale}/c/${c.slug}`} className={ui.quietLink}>
           ← {c.name[locale] ?? c.name.en}
         </Link>
         <ModGate lock={lock} locale={locale} next={`/${locale}/c/${c.slug}/mod`} t={dict.common.modGate} />
@@ -55,7 +55,7 @@ async function ModView({ params }: Pick<Props, "params">) {
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <Link href={`/${locale}/c/${c.slug}`} className="text-xs text-muted hover:text-ink">
+        <Link href={`/${locale}/c/${c.slug}`} className={ui.quietLink}>
           ← {c.name[locale] ?? c.name.en}
         </Link>
         <h1 className={ui.h1}>{format(t.title, { circle: c.name[locale] ?? c.name.en })}</h1>
@@ -105,9 +105,7 @@ async function ModView({ params }: Pick<Props, "params">) {
                 <span className="flex gap-3">
                   {isAdmin && (
                     <form action={setModeratorAction.bind(null, locale, c.id, m.userId, m.role !== "moderator")}>
-                      <button className="text-xs text-muted hover:text-ink">
-                        {m.role === "moderator" ? t.removeMod : t.makeMod}
-                      </button>
+                      <button className={ui.textAction}>{m.role === "moderator" ? t.removeMod : t.makeMod}</button>
                     </form>
                   )}
                   {(isAdmin || m.role !== "moderator") && (

@@ -44,7 +44,7 @@ export async function SiteHeader() {
           <TopNav items={items} />
           <div className="ml-auto flex items-center gap-2">
             {needsMfa && (
-              <Link className={ui.badgeDanger} href={`/${locale}/settings/security`}>
+              <Link className={`${ui.badgeDanger} ${ui.touchChip}`} href={`/${locale}/settings/security`}>
                 {viewer.staffMfa === "setup" ? dict.nav.mfaSetup : dict.nav.mfaVerify}
               </Link>
             )}

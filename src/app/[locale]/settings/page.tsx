@@ -49,7 +49,10 @@ async function Settings({ searchParams }: Pick<Props, "searchParams">) {
           </div>
         </dl>
         {viewer.staffMfa !== null && (
-          <Link href={`/${locale}/settings/security`} className="text-sm text-accent underline">
+          <Link
+            href={`/${locale}/settings/security`}
+            className="text-sm text-accent underline pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center"
+          >
             {t.securityLink}
           </Link>
         )}
@@ -111,7 +114,9 @@ async function Settings({ searchParams }: Pick<Props, "searchParams">) {
               )}
             </p>
             <details className="text-sm">
-              <summary className="cursor-pointer text-muted hover:text-ink">{t.consentWithdraw}</summary>
+              <summary className="cursor-pointer text-muted hover:text-ink pointer-coarse:py-2.5">
+                {t.consentWithdraw}
+              </summary>
               <form action={withdrawConsentAction.bind(null, locale, "settings")} className="mt-2 space-y-2">
                 <p className="text-xs text-muted">{t.consentWithdrawNote}</p>
                 <button className={ui.buttonGhost}>{t.consentWithdrawConfirm}</button>

@@ -28,7 +28,7 @@ export default async function PostPage({ params }: Props) {
   );
 }
 
-const small = "text-xs text-muted hover:text-ink";
+const small = ui.textAction;
 
 async function PostView({ params }: Pick<Props, "params">) {
   const [{ slug, postId }, locale, dict] = await Promise.all([params, getLocale(), getDictionary()]);

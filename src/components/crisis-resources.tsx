@@ -14,7 +14,7 @@ export function CrisisResources() {
             href={r.href}
             rel="noreferrer noopener"
             target={r.href.startsWith("http") ? "_blank" : undefined}
-            className="rounded-full bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent"
+            className="rounded-full bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent pointer-coarse:py-2.5"
           >
             {r.contact}
           </a>

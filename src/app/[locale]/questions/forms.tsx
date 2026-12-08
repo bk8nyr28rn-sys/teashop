@@ -72,7 +72,7 @@ export function AskForm(props: {
           <Link href={`/${props.locale}/help`} className={`${ui.link} text-sm`}>
             {t.crisisHelpLink}
           </Link>
-          <label className="flex items-start gap-2 text-sm font-medium">
+          <label className="flex items-start gap-2 text-sm font-medium pointer-coarse:min-h-10">
             <input type="checkbox" name="crisisAck" required className="mt-1" />
             {t.crisisAck}
           </label>
@@ -216,7 +216,7 @@ export function ResponderProfileForm(props: {
   const { t, initial } = props;
   const [state, action, pending] = useActionState(saveResponderProfileAction.bind(null, props.locale), undefined);
   const chip =
-    "cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent";
+    "cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent pointer-coarse:py-2.5";
   return (
     <form action={action} className="space-y-4">
       <label className={ui.label}>
@@ -287,7 +287,7 @@ export function ResponderProfileForm(props: {
         />
         <span className="mt-1 block text-xs font-normal text-muted">{props.priceHint}</span>
       </label>
-      <label className="flex items-center gap-3 text-sm font-medium">
+      <label className="flex items-center gap-3 text-sm font-medium pointer-coarse:min-h-10">
         <input
           type="checkbox"
           name="accepting"

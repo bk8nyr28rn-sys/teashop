@@ -29,4 +29,12 @@ export const ui = {
     "shrink-0 whitespace-nowrap rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success",
   badgeWarn: "shrink-0 whitespace-nowrap rounded-full bg-warn-soft px-2.5 py-0.5 text-xs font-medium text-warn",
   link: "text-accent underline-offset-4 hover:underline",
+  // Small text controls. On touch screens they grow to a 40px target; desktop looks unchanged.
+  quietLink:
+    "text-sm text-muted hover:text-ink pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center",
+  textAction:
+    "text-xs text-muted hover:text-ink pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center",
+  textSummary: "cursor-pointer text-xs text-muted hover:text-ink pointer-coarse:py-3",
+  // Add to a badge that is a link.
+  touchChip: "pointer-coarse:inline-flex pointer-coarse:min-h-10 pointer-coarse:items-center pointer-coarse:px-3.5",
 } as const;

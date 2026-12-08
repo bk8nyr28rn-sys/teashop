@@ -34,7 +34,9 @@ async function List() {
     <div className="space-y-3">
       {anyUnread && (
         <form action={markAllReadAction.bind(null, locale)} className="flex justify-end">
-          <button className="text-sm text-muted hover:text-ink">{t.markAll}</button>
+          <button className="text-sm text-muted hover:text-ink pointer-coarse:min-h-10 pointer-coarse:px-2">
+            {t.markAll}
+          </button>
         </form>
       )}
       <ul className="space-y-2" data-testid="notification-list">

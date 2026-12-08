@@ -9,7 +9,7 @@ import { applyResponderAction } from "../../questions/actions";
 export function ApplyForm({ locale, t }: { locale: string; t: Dictionary["qa"] }) {
   const [state, action, pending] = useActionState(applyResponderAction.bind(null, locale), undefined);
   const chip =
-    "cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent";
+    "cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm transition has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:checked]:text-accent pointer-coarse:py-2.5";
   return (
     <form action={action} className="space-y-4">
       <label className={ui.label}>
@@ -28,7 +28,7 @@ export function ApplyForm({ locale, t }: { locale: string; t: Dictionary["qa"] }
           ))}
         </div>
       </fieldset>
-      <label className="flex items-start gap-2 text-sm">
+      <label className="flex items-start gap-2 text-sm pointer-coarse:min-h-10">
         <input type="checkbox" name="guidelines" required className="mt-1 size-4 accent-[var(--accent)]" />
         <span>{t.applyGuidelines}</span>
       </label>

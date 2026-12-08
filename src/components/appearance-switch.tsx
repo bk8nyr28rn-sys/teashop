@@ -52,7 +52,7 @@ export function AppearanceSwitch({ t, compact }: { t: T; compact?: boolean }) {
             type="button"
             aria-pressed={value === option}
             onClick={() => choose(option)}
-            className="rounded-full px-3 py-1.5 text-sm text-muted aria-pressed:bg-accent aria-pressed:text-accent-ink"
+            className="rounded-full px-3 py-1.5 text-sm text-muted aria-pressed:bg-accent aria-pressed:text-accent-ink pointer-coarse:min-h-10 pointer-coarse:px-4"
           >
             {option === "flags" ? t.flags : t.neutral}
           </button>

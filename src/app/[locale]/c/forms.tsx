@@ -120,7 +120,7 @@ export function EditPostForm(props: {
   const v = state?.values;
   return (
     <details className="text-sm" data-testid="edit-post">
-      <summary className="cursor-pointer text-xs text-muted hover:text-ink">{t.edit}</summary>
+      <summary className={ui.textSummary}>{t.edit}</summary>
       <form action={action} className="mt-2 space-y-2 rounded-xl border border-line p-3">
         <input
           name="title"
@@ -154,7 +154,7 @@ export function BlockButton(props: { locale: string; handle: string; backTo?: st
   const { t } = props;
   return (
     <details className="text-sm" data-testid="block">
-      <summary className="cursor-pointer text-xs text-muted hover:text-ink">{t.block}</summary>
+      <summary className={ui.textSummary}>{t.block}</summary>
       <form
         action={blockAction.bind(null, props.locale, props.handle, props.backTo)}
         className="mt-2 space-y-2 rounded-xl border border-line p-3"
@@ -182,12 +182,12 @@ export function ReportForm(props: {
   if (state?.done) return <p className="text-xs text-muted">{t.reported}</p>;
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer text-xs text-muted hover:text-ink">{t.report}</summary>
+      <summary className={ui.textSummary}>{t.report}</summary>
       <form action={action} className="mt-2 space-y-2 rounded-xl border border-line p-3">
         <fieldset className="space-y-1">
           <legend className="mb-1 font-medium">{t.reportTitle}</legend>
           {REASONS.map((r) => (
-            <label key={r} className="flex items-center gap-2">
+            <label key={r} className="flex items-center gap-2 pointer-coarse:min-h-10">
               <input type="radio" name="reason" value={r} required />
               {t.reasons[r]}
             </label>

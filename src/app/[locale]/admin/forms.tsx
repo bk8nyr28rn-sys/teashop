@@ -235,7 +235,7 @@ export function AnnouncementForm(props: {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 text-sm font-medium">
+        <label className="flex items-center gap-2 text-sm font-medium pointer-coarse:min-h-10">
           <input type="checkbox" name="pinned" defaultChecked={v ? v.pinned === "on" : initial?.pinned} />
           {t.pinnedLabel}
         </label>

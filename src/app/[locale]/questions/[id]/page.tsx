@@ -43,10 +43,7 @@ async function Question({ params, searchParams }: Pick<Props, "params" | "search
 
   return (
     <div className="space-y-5">
-      <Link
-        href={`/${locale}/${isResponder ? "responder" : "questions"}`}
-        className="text-sm text-muted hover:text-ink"
-      >
+      <Link href={`/${locale}/${isResponder ? "responder" : "questions"}`} className={ui.quietLink}>
         ← {isResponder ? dict.nav.responder : t.myQuestions}
       </Link>
 

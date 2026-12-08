@@ -52,7 +52,7 @@ async function CommunityView({ params }: Pick<Props, "params">) {
   const header = (
     <header className="flag-head space-y-2" data-testid="community-head">
       {flag && <FlagTheme slug={flag} />}
-      <Link href={`/${locale}/circles`} className="text-sm text-muted hover:text-ink">
+      <Link href={`/${locale}/circles`} className={ui.quietLink}>
         ← {t.back}
       </Link>
       <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +221,9 @@ async function CommunityView({ params }: Pick<Props, "params">) {
 
       {view.role && c.kind === "interest" && (
         <form action={leaveInterestAction.bind(null, locale, c.id)}>
-          <button className="text-sm text-muted hover:text-danger">{t.leave}</button>
+          <button className="text-sm text-muted hover:text-danger pointer-coarse:min-h-10 pointer-coarse:px-2">
+            {t.leave}
+          </button>
         </form>
       )}
 
