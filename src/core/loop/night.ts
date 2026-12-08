@@ -1,7 +1,7 @@
 import { Rng } from '../rng';
 import { AGE_FX, balanceAge, CFG, nextRandom, RULE_VERSION } from './base';
-import { COOP, DOORS, FIRST_NIGHT_PERKS, GHOSTS, MULT, NIGHT, PERKS, pairSweepSpawns, perkHasTarget, waveCounts } from './night-config';
-import type { GhostType, PerkId } from './night-config';
+import { COMBO, COOP, DOORS, FIRST_NIGHT_PERKS, GHOSTS, KING, MULT, NIGHT, PERKS, pairSweepSpawns, perkHasTarget, waveCounts } from './night-config';
+import type { GhostType, PerkId, WaveType } from './night-config';
 import type { House, Item, Person, Treasure } from './state';
 import { nightPayout, planNightLoot, type NightLootPlan } from './settlement';
 
@@ -55,6 +55,12 @@ export interface NightGhost {
   flash: number;
   name: string;
   lookSeed: number;
+  /** 上一下是谁打的、什么时候（合击用） */
+  lastBy?: string;
+  lastT?: number;
+  /** 鬼王：个子大几倍；离下一次吼还有几秒 */
+  big?: number;
+  summonT?: number;
 }
 
 interface Spawn { at: number; type: GhostType; wave: number; lane?: number }
@@ -62,7 +68,7 @@ interface Crossbow { x: number; y: number; cd: number }
 interface FamilyHelper { dmg: number; rate: number; cd: number }
 interface Ally { id: string; t: number; cd: number }
 /** 一起打的援兵：他自己的家伙、强弱、体力、年纪 */
-export interface NightGuest { id: string; item: Item; power: number; hp: number; d: number }
+export interface NightGuest { id: string; item: Item; power: number; hp: number; d: number; combo?: number; comboT?: number }
 
 export interface NightResult {
   won: boolean;
@@ -84,7 +90,7 @@ export interface NightResult {
 }
 
 export interface NightState {
-  ruleVersion: 1 | 2 | typeof RULE_VERSION;
+  ruleVersion: 1 | 2 | 3 | typeof RULE_VERSION;
   seed: number;
   rngState: number;
   cosmeticSeedState: number;
@@ -123,6 +129,11 @@ export interface NightState {
   helper?: string | null;
   /** 一起打的援兵（旧快照没有） */
   guests?: NightGuest[];
+  /** 连击（主人的）；最高连击；合击次数。旧快照没有 */
+  combo?: number;
+  comboT?: number;
+  bestCombo?: number;
+  joints?: number;
   /** 这一轮挑本事要等谁挑完（主人是 'host'），谁已经挑了 */
   pickers?: string[];
   pickedBy?: string[];
@@ -134,7 +145,7 @@ export interface NightState {
   result: NightResult | null;
 }
 
-const ghostTypes = Object.keys(GHOSTS) as GhostType[];
+const ghostTypes = (Object.keys(GHOSTS) as GhostType[]).filter((t): t is WaveType => t !== 'king');
 const perkIds = Object.keys(PERKS) as PerkId[];
 const equipmentPerks: readonly PerkId[] = ['pierce', 'burn', 'lampstr', 'bowplus', 'bowfast'];
 const neighbors = ['wang', 'li', 'zhao'];
@@ -230,6 +241,8 @@ export function startWave(n: NightState, wave: number): void {
   orderNightDeck(types, () => draw.next());
   n.spawns = types.map((type, i) => ({ at: n.t + NIGHT.waveDelay + i * NIGHT.spread / types.length, type, wave }));
   if (n.ruleVersion >= 3 && swordOnly && n.d === 1 && n.offer.includes('sweep') && n.pk.sweep) pairSweepSpawns(n.spawns);
+  // 第五波压轴：鬼王（规则版本 4 起；旧的打到一半的夜照旧没有鬼王）
+  if (n.ruleVersion >= 4 && wave === NIGHT.waves - 1) n.spawns.push({ at: n.t + NIGHT.waveDelay + NIGHT.spread + KING.delay, type: 'king', wave });
   n.wave = wave;
   n.spawnedInWave = 0;
   n.offer = [];
@@ -278,7 +291,11 @@ function spawnGhost(n: NightState, sp: Spawn): void {
   const between = ([lo, hi]: readonly [number, number]) => lo + rng.next() * (hi - lo);
   const cfg = NIGHT.spawn;
   const ghost = GHOSTS[sp.type];
-  const max = ghost.hp * ((1 + NIGHT.hpPerDay * (n.d - 1)) * (1 + NIGHT.hpPerWave * sp.wave));
+  const king = sp.type === 'king';
+  // 鬼王：带路的第一晚只有一半的血；一起打时多一半
+  const kingHp = !king ? 1 : (n.ruleVersion >= 2 && !n.guardian && !n.advancedItems ? KING.firstNight : 1)
+    * (n.guests?.length ? KING.coop : 1);
+  const max = ghost.hp * ((1 + NIGHT.hpPerDay * (n.d - 1)) * (1 + NIGHT.hpPerWave * sp.wave)) * kingHp;
   const look = new Rng(n.cosmeticSeedState);
   look.setState(n.cosmeticSeedState);
   const name = look.pick(surnames) + '家的' + look.pick(given);
@@ -298,11 +315,22 @@ function spawnGhost(n: NightState, sp: Spawn): void {
   rng.next();
   g.ph = between(cfg.phase);
   if (sp.lane !== undefined) { g.lane = sp.lane; g.y = 110; }
+  if (king) { g.big = KING.size; g.summonT = KING.summonFirst; g.name = '鬼王·' + g.name; }
   n.ghosts.push(g);
 }
 
+/** 鬼王活着时每隔一会儿吼一声，巷子口再冒一只恶鬼 */
+function kingSummons(n: NightState): void {
+  for (const king of n.ghosts.filter(g => g.type === 'king')) {
+    king.summonT = (king.summonT ?? KING.summonEvery) - NIGHT.step;
+    if (king.summonT > 0) continue;
+    king.summonT = KING.summonEvery;
+    spawnGhost(n, { at: n.t, type: 'evil', wave: n.wave });
+  }
+}
+
 export function ghostCenter(g: NightGhost): { x: number; y: number } {
-  return { x: g.x + g.ox, y: g.y - NIGHT.lane.centerHeight * g.k };
+  return { x: g.x + g.ox, y: g.y - NIGHT.lane.centerHeight * g.k * (g.big ?? 1) };
 }
 
 export function ghostAt(n: NightState, x: number, y: number): NightGhost | null {
@@ -311,7 +339,7 @@ export function ghostAt(n: NightState, x: number, y: number): NightGhost | null 
   for (const ghost of n.ghosts) {
     const c = ghostCenter(ghost);
     const d = Math.hypot(x - c.x, y - c.y);
-    if (d < distance && d < NIGHT.lane.hitRadius * Math.max(ghost.k, NIGHT.lane.minHitScale)) {
+    if (d < distance && d < NIGHT.lane.hitRadius * Math.max(ghost.k, NIGHT.lane.minHitScale) * (ghost.big ?? 1)) {
       nearest = ghost;
       distance = d;
     }
@@ -354,7 +382,8 @@ function hurtGhost(n: NightState, g: NightGhost, dmg: number, byPlayer = false):
   if (g.hp > 0) return;
   n.ghosts.splice(n.ghosts.indexOf(g), 1);
   n.kills++;
-  n.coins += (byPlayer ? NIGHT.weapon.playerCoins : 0) + NIGHT.perk.coins * (n.pk.coins ?? 0);
+  n.coins += (byPlayer ? NIGHT.weapon.playerCoins : 0) + NIGHT.perk.coins * (n.pk.coins ?? 0)
+    + (g.type === 'king' ? KING.bounty : 0);
   if (n.pk.soul) n.door = Math.min(n.doorMax, n.door + NIGHT.perk.soul * n.pk.soul);
   if (n.pk.rain && ++n.rainCount >= NIGHT.perk.rainKills) {
     n.rainCount = 0;
@@ -362,10 +391,25 @@ function hurtGhost(n: NightState, g: NightGhost, dmg: number, byPlayer = false):
   }
 }
 
+/** 连击倍数：每满 every 连 +step，最多 +cap */
+export function comboMult(combo: number): number {
+  return 1 + Math.min(COMBO.cap, COMBO.step * Math.floor(combo / COMBO.every));
+}
+
+/** 这一下打中了：间隔不超过 window 接着数，超过了从 1 数起 */
+function countCombo(n: NightState, who: { combo?: number; comboT?: number }): number {
+  who.combo = who.comboT !== undefined && n.t - who.comboT <= COMBO.window ? (who.combo ?? 0) + 1 : 1;
+  who.comboT = n.t;
+  if (who === n) n.bestCombo = Math.max(n.bestCombo ?? 0, who.combo);
+  return who.combo;
+}
+
 function hit(n: NightState, g: NightGhost | null, guest?: NightGuest): void {
-  if (!g) return;
+  const who: { combo?: number; comboT?: number } = guest ?? n;
+  // 点空、点看不见的鬼：连击断了
+  if (!g) { who.combo = 0; return; }
   const hidden = !revealed(n, g);
-  if (hidden && !n.pk.ear) return;
+  if (hidden && !n.pk.ear) { who.combo = 0; return; }
   const multiplier = tapMult(n, g, guest?.item ?? n.item) * (hidden ? NIGHT.perk.ear : 1);
   const hp = guest?.hp ?? n.hp;
   const guardian = !guest && n.guardian;
@@ -373,7 +417,16 @@ function hit(n: NightState, g: NightGhost | null, guest?: NightGuest): void {
   const age = guardian ? AGE_FX.child : AGE_FX[balanceAge(guest?.d ?? n.d)];
   const power = guardian ? NIGHT.guardian.power : (guest ? guest.power : n.power) || 1;
   const crit = nextRandom(n) < Math.min(NIGHT.perk.critCap, NIGHT.perk.critChance * (n.pk.crit ?? 0));
-  const dmg = Math.max(1, Math.round(NIGHT.tap * multiplier * age.dmg * hurt * power * (crit ? NIGHT.perk.critDamage : 1)));
+  // 连击、合击从规则版本 4 起算
+  const combo = n.ruleVersion >= 4 ? comboMult(countCombo(n, who)) : 1;
+  // 合击：另一个人刚打过这只鬼
+  const me = guest?.id ?? 'host';
+  const joint = n.ruleVersion >= 4 && g.lastBy !== undefined && g.lastBy !== me && n.t - (g.lastT ?? -Infinity) <= COMBO.jointWindow;
+  if (joint) n.joints = (n.joints ?? 0) + 1;
+  g.lastBy = me;
+  g.lastT = n.t;
+  const dmg = Math.max(1, Math.round(NIGHT.tap * multiplier * age.dmg * hurt * power * (crit ? NIGHT.perk.critDamage : 1)
+    * combo * (joint ? COMBO.joint : 1)));
   const center = ghostCenter(g);
   hurtGhost(n, g, dmg, true);
   if (!n.pk.sweep) return;
@@ -539,6 +592,7 @@ export function nightStep(n: NightState, actions: readonly NightAction[] = []): 
   if (n.over || n.picking) return n;
   n.t += NIGHT.step;
   while (n.spawns.length && n.spawns[0]!.at <= n.t) spawnGhost(n, n.spawns.shift()!);
+  kingSummons(n);
   advanceGhosts(n);
   fireBows(n);
   burnGhosts(n);

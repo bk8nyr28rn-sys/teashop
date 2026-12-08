@@ -94,7 +94,7 @@ const ok = (n, c, extra = '') => console.log((c ? 'PASS ' : 'FAIL ') + n + (extr
         const gs = N.ghosts.slice().sort((a, b) => b.y - a.y);
         const g = gs[0];
         if (!g) return;
-        if (mode === 'smart') { const want = { evil: 'sword', fly: 'bow', shade: 'lamp', armor: 'sword' }[g.type]; if (G.item !== want) setItem(want); }
+        if (mode === 'smart') { const want = { evil: 'sword', fly: 'bow', shade: 'lamp', armor: 'sword', king: 'sword' }[g.type]; if (G.item !== want) setItem(want); }
         if (mode !== 'idle') { const c = ghostCenter(g); hitAt(c.x, c.y); }
       }, mode);
       if (!shot && Date.now() - t0 > 4000) { shot = true; await p.screenshot({ path: path.join(shots, `6-night-${mode}.png`) }); }

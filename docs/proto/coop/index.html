@@ -66,6 +66,8 @@ h2 { font-family: var(--font-display); font-weight: 400; font-size: 21px; margin
 .dmg { font-size: 13px; font-weight: 700; fill: #FFE7A8; paint-order: stroke; stroke: #0B0F1E; stroke-width: 3px; pointer-events: none; }
 .dmg.guest { fill: #A8E6FF; }
 .dmg.good { fill: var(--good); }
+.dmg.big { font-family: var(--font-display); font-weight: 400; font-size: 24px; fill: var(--gold); }
+.combo { font-family: var(--font-display); font-size: 20px; fill: var(--gold); paint-order: stroke; stroke: #0B0F1E; stroke-width: 4px; pointer-events: none; transition: opacity 0.3s; }
 </style>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -878,8 +880,9 @@ function snapshot(n) {
     door: n.door, doorMax: n.doorMax, wave: n.wave, waves: L.NIGHT.waves, picking: n.picking, offer: n.offer,
     pickers: n.pickers || [], pickedBy: n.pickedBy || [], pk: n.pk, item: n.item, guests: n.guests || [],
     kills: n.kills, coins: n.coins, over: n.over, won: n.result ? n.result.won : null, bows: n.bows.length,
+    t: n.t, combo: n.combo || 0, comboT: n.comboT ?? -9, joints: n.joints || 0,
     ghosts: n.ghosts.map((g) => ({ id: g.id, type: g.type, x: +g.x.toFixed(1), y: +g.y.toFixed(1), ox: +g.ox.toFixed(1), k: +g.k.toFixed(3),
-      hp: +g.hp.toFixed(1), max: +g.max.toFixed(1), vis: L.revealed(n, g) ? 1 : 0, name: g.name, seed: g.lookSeed })),
+      hp: +g.hp.toFixed(1), max: +g.max.toFixed(1), vis: L.revealed(n, g) ? 1 : 0, name: g.name, seed: g.lookSeed, big: g.big || 1 })),
   };
 }
 
@@ -938,7 +941,7 @@ function showPopup(msg) {
 // ---------- 两边共用：守夜画面 ----------
 function buildNight(me) {
   ghostEls = new Map();
-  drawnPlayers = ''; pickKey = '';
+  drawnPlayers = ''; pickKey = ''; lastJoints = 0; lastTen = 0;
   $('app').innerHTML = `<div class="hud"><span class="wave" id="nwave">第 1 波</span>
       <div class="doorbar"><span>门</span><div class="bar" id="nd-bar"><i></i></div><b id="nd-num"></b></div></div>
     <svg viewBox="0 0 360 500" class="stage" id="nsvg" role="application" aria-label="守夜：点鬼打它">${stageSvg()}</svg>
@@ -977,20 +980,25 @@ function stageSvg() {
     <rect x="118" y="${lane.gateY - 2}" width="124" height="12" rx="3" fill="#6B4A2E" id="gate"/>
     <g id="players"></g>
     <g id="glabels"></g>
-    <g id="fx"></g>`;
+    <g id="fx"></g>
+    <text id="ncombo" class="combo" x="346" y="30" text-anchor="end" opacity="0"></text>`;
 }
 
 function ghostEl(g) {
   const face = lookFromSeed(g.seed);
   const el = document.createElementNS(NS, 'g');
-  el.innerHTML = `<g class="gb"><ellipse cx="0" cy="-44" rx="32" ry="48" fill="url(#gglow)"/>${ghostSvg(face.look, face.expr, face.age, 0, 0, 0.2)}</g>`;
+  // 鬼王：红光、歪冠，个子大一号
+  el.innerHTML = g.type === 'king'
+    ? `<g class="gb"><ellipse cx="0" cy="-44" rx="40" ry="56" fill="#E0654F" opacity="0.22"/>${ghostSvg(face.look, 'rage', face.age, 0, 0, 0.2)}<path d="M-11 -84 L-8 -96 L-3 -88 L1 -99 L5 -88 L10 -96 L12 -84 Z" fill="#E8BE5C" stroke="#6B3A12" stroke-width="1.2"/></g>`
+    : `<g class="gb"><ellipse cx="0" cy="-44" rx="32" ry="48" fill="url(#gglow)"/>${ghostSvg(face.look, face.expr, face.age, 0, 0, 0.2)}</g>`;
+  if (g.type === 'king') toast('鬼王来了！打散它多爆一把纸钱');
   const tag = L.GHOSTS[g.type].tag;
   const label = document.createElementNS(NS, 'g');
   label.innerHTML = `<rect x="-17" y="-3" width="34" height="6" rx="3" fill="#0B0F1E" opacity="0.85"/><rect class="hpb" x="-17" y="-3" width="34" height="6" rx="3" fill="#FF6B6B"/>
     ${tag ? `<g transform="translate(0 -15)"><circle r="10" fill="${tag[1]}" stroke="#0B0F1E" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="700" fill="#1E2A2C">${tag[0]}</text></g>` : ''}`;
   $('glayer').append(el);
   $('glabels').append(label);
-  return { el, gb: el.querySelector('.gb'), label, hpb: label.querySelector('.hpb'), hp: g.hp, x: g.x, y: g.y, k: g.k };
+  return { el, gb: el.querySelector('.gb'), label, hpb: label.querySelector('.hpb'), hp: g.hp, x: g.x, y: g.y, k: g.k, king: g.type === 'king' };
 }
 
 function floatText(x, y, text, cls) {
@@ -1035,19 +1043,20 @@ function drawView(s) {
     if (!r) { r = ghostEl(g); ghostEls.set(g.id, r); }
     if (g.hp < r.hp - 0.5) floatText(g.x + g.ox, g.y - 70 * g.k, '-' + Math.round(r.hp - g.hp));
     r.hp = g.hp; r.x = g.x + g.ox; r.y = g.y; r.k = g.k;
-    r.el.setAttribute('transform', `translate(${(g.x + g.ox).toFixed(1)} ${g.y.toFixed(1)}) scale(${g.k})`);
+    r.el.setAttribute('transform', `translate(${(g.x + g.ox).toFixed(1)} ${g.y.toFixed(1)}) scale(${(g.k * g.big).toFixed(3)})`);
     r.gb.setAttribute('opacity', g.type === 'shade' ? (g.vis ? '0.9' : '0.07') : '0.95');
-    r.label.setAttribute('transform', `translate(${(g.x + g.ox).toFixed(1)} ${(g.y - 96 * g.k).toFixed(1)})`);
+    r.label.setAttribute('transform', `translate(${(g.x + g.ox).toFixed(1)} ${(g.y - 96 * g.k * g.big).toFixed(1)})`);
     r.label.setAttribute('opacity', g.vis ? '1' : '0');
     r.hpb.setAttribute('width', (34 * clamp(g.hp / g.max, 0, 1)).toFixed(1));
   }
   for (const [id, r] of ghostEls) {
     if (seen.has(id)) continue;
-    floatText(r.x, r.y - 40, '散了', 'good');
+    floatText(r.x, r.y - 40, r.king ? `鬼王散了！+${L.KING.bounty} 文` : '散了', r.king ? 'big' : 'good');
     r.el.remove(); r.label.remove(); ghostEls.delete(id);
   }
   $('bows').innerHTML = [40, 320, 92, 268].slice(0, s.bows).map((x) => `<g transform="translate(${x} 410)"><rect x="-12" y="-6" width="24" height="12" rx="3" fill="#5A4632"/><line x1="-14" y1="-8" x2="14" y2="-8" stroke="#C9A76A" stroke-width="2"/></g>`).join('');
   drawPlayers(s);
+  drawCombo(s);
   const mine = role === 'host' ? s.item : (s.guests[0] || {}).item;
   $('app').querySelectorAll('[data-item]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.item === mine)));
   const guest = s.guests[0];
@@ -1057,6 +1066,26 @@ function drawView(s) {
   const pk = Object.entries(s.pk);
   $('perkline').textContent = pk.length ? '今晚的本事：' + pk.map(([k, n]) => L.PERKS[k].n + (n > 1 ? ` ×${n}` : '')).join('、') : '守住一波，挑一个本事。';
   drawPick(s);
+}
+
+// 连击：只显示自己的；每满 10 连喊一声。合击：两个人半秒内打中同一只鬼
+const CN_TENS = ['', '十', '二十', '三十', '四十', '五十', '六十', '七十', '八十', '九十'];
+let lastJoints = 0, lastTen = 0;
+function drawCombo(s) {
+  const me = role === 'host' ? { combo: s.combo, comboT: s.comboT } : (s.guests[0] || { combo: 0, comboT: -9 });
+  const combo = me.combo || 0;
+  const live = combo >= 3 && s.t - (me.comboT ?? -9) <= L.COMBO.window;
+  const el = $('ncombo');
+  el.setAttribute('opacity', live ? '1' : '0');
+  if (live) {
+    const bonus = Math.round((L.comboMult(combo) - 1) * 100);
+    el.textContent = `${combo} 连斩` + (bonus ? ` · 伤害 +${bonus}%` : '');
+  }
+  const ten = Math.floor(combo / 10);
+  if (ten > lastTen && live) floatText(180, 120, (CN_TENS[ten] || ten * 10) + '连斩！', 'big');
+  lastTen = live ? ten : 0;
+  if (s.joints > lastJoints) floatText(180, 160, '合击！', 'big');
+  lastJoints = s.joints;
 }
 
 let pickKey = '';

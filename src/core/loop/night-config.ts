@@ -18,14 +18,24 @@ export const GHOSTS = {
   fly: { name: '飞鬼', hp: 30, speed: 34, hit: 5, tag: ['飞', '#9CC9F0'] },
   shade: { name: '隐身鬼', hp: 34, speed: 24, hit: 8, tag: ['隐', '#B9A2E8'] },
   armor: { name: '铁甲鬼', hp: 70, speed: 18, hit: 11, tag: ['甲', '#B8BFC9'] },
+  king: { name: '鬼王', hp: 240, speed: 14, hit: 16, tag: ['王', '#E0654F'] },
 } as const;
 export type GhostType = keyof typeof GHOSTS;
+/** 每波按数量出的鬼。鬼王不按数量出，第五波压轴 */
+export type WaveType = Exclude<GhostType, 'king'>;
 
 export const MULT = {
-  sword: { evil: 1.5, fly: 0.3, shade: 1, armor: 0.5 },
-  bow: { evil: 0.9, fly: 2, shade: 0.9, armor: 0.5 },
-  lamp: { evil: 0.6, fly: 0.6, shade: 1.5, armor: 0.4 },
+  sword: { evil: 1.5, fly: 0.3, shade: 1, armor: 0.5, king: 1 },
+  bow: { evil: 0.9, fly: 2, shade: 0.9, armor: 0.5, king: 1 },
+  lamp: { evil: 0.6, fly: 0.6, shade: 1.5, armor: 0.4, king: 0.8 },
 } as const;
+
+/**
+ * 鬼王压轴（12-01 定，刺激 + 爽）：第五波的鬼出完，再过 delay 秒鬼王登场。个子大 size 倍，
+ * 活着时每 summonEvery 秒吼一声，巷子口再冒一只恶鬼；打散它额外爆 bounty 文。
+ * 带路的第一晚只有 firstNight 倍的血；一起打时多 coop 倍的血
+ */
+export const KING = { delay: 2.5, size: 1.5, summonFirst: 4, summonEvery: 6, bounty: 20, firstNight: 0.5, coop: 1.5 } as const;
 
 export const PERKS = {
   heavy: { n: '重手', d: '点一下伤害 +40%，铁甲也挡不住', stack: true },
@@ -107,13 +117,19 @@ export const NIGHT = {
   guardian: { power: 1.25, slow: 0.65 },
 } as const;
 
+/**
+ * 连击（12-01 定，爽度）：连着打中、每下间隔不超过 window 秒，连击数往上加；每满 every 连，伤害 +step，最多 +cap。
+ * 点空、点看不见的鬼就断。一起打时两个人在 jointWindow 秒内打中同一只鬼是「合击」，这一下伤害 ×joint
+ */
+export const COMBO = { window: 1.5, every: 5, step: 0.08, cap: 0.4, jointWindow: 0.5, joint: 2 } as const;
+
 /** 两个人一起打（族人被砸门时点「去帮忙」，11-28 定）：最多来一个援兵；援兵到了以后，下一波起鬼变多 */
 export const COOP = { maxGuests: 1, ghostScale: 1.5 } as const;
 
 export const NIGHT_CONFIG = { DOORS, TRAPS, GHOSTS, MULT, PERKS, NIGHT } as const;
 
 // w 从零起算，最后一波的 w 是 4。不同鬼的增兵门槛与样机相同。
-export function waveCounts(d: number, w: number, swordOnly = false): Record<GhostType, number> {
+export function waveCounts(d: number, w: number, swordOnly = false): Record<WaveType, number> {
   const c = NIGHT.counts;
   if (d === 1 && swordOnly) return { evil: c.firstNightEvil[w]!, fly: 0, shade: 0, armor: 0 };
   return {

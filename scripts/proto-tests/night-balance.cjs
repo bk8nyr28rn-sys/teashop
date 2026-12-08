@@ -49,7 +49,7 @@ async function simulateBatch({ day, door, bows, rate, strategy, first, count, ov
   };
   try {
     Object.assign(NIGHT, overrides);
-    const items = { evil: 'sword', fly: 'bow', shade: 'lamp', armor: 'sword' };
+    const items = { evil: 'sword', fly: 'bow', shade: 'lamp', armor: 'sword', king: 'sword' };
     for (trial = first; trial < first + count; trial++) {
       Math.random = stream(seed(-1, 0));
       if (compareCore) combatRoll = stream(seed(-1, 0));

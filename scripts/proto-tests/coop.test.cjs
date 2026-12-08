@@ -56,6 +56,8 @@ async function twoTabs(browser, width, height, entry) {
     for (const p of [A, B]) assert.match(await p.locator('#verify').innerText(), /一致/);
     assert.equal(await A.locator('h1').innerText(), await B.locator('h1').innerText());
     assert.match(await A.locator('.stat').innerText(), /林小 \+ 林大/);
+    // 两个人一直打同一只鬼：有合击
+    assert.ok(await A.evaluate(() => view.joints) > 0, '合击');
     await noOverflow(A);
     assert.deepEqual(errors, []);
     console.log(`PASS ${width}×${height} 两个标签一起打：不去就不进来、去了一起打、族人换家伙主人看得到、两边结果一样、重放一致`);

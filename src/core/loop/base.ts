@@ -1,6 +1,7 @@
 import { Rng } from '../rng';
 
-export const RULE_VERSION = 3;
+// 4：连击、合击、鬼王压轴（12-01）。旧版本打到一半的夜照旧版规则打完、重放
+export const RULE_VERSION = 4;
 export const CFG = {
   lifeDays: 5, dayStart: 360, dusk: 1080, hpMax: 3, bag: 6, bagBuddy: 3,
   buddyAt: 20, helpAt: 40,

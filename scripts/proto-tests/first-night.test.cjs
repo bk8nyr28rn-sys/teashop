@@ -41,7 +41,10 @@ const { wrap } = require('./lib.cjs');
         }
         return [...seen.values()];
       });
-      assert.deepEqual(spawned, Array(count).fill('evil'), '第 ' + (wave + 1) + ' 波的实际敌阵');
+      // 最后一波压轴一只鬼王（第一晚只有一半的血，剑就能打）；它吼来的也是普通鬼
+      const regular = spawned.filter(t => t !== 'king');
+      assert.ok(regular.every(t => t === 'evil') && (wave < 4 ? regular.length === count : regular.length >= count), '第 ' + (wave + 1) + ' 波的实际敌阵');
+      assert.equal(spawned.includes('king'), wave === 4, '第五波压轴鬼王');
       if (wave < 4) {
         const offer = await page.evaluate(() => N.offer);
         assert.ok(offer.every(id => !['qi','ear','eye','lampstr'].includes(id)));
@@ -49,10 +52,15 @@ const { wrap } = require('./lib.cjs');
         await page.locator('#sheet .perk').first().tap();
       }
     }
+    // 连着打中有连击，舞台右上角写着几连斩
+    assert.ok(await page.evaluate(() => N.bestCombo) >= 10, '连击');
+    assert.match(await page.locator('#ncombo').textContent(), /连斩/);
     await page.getByRole('button', { name: '天亮了', exact: true }).click();
     await page.waitForFunction(() => G.day === 2);
-    assert.deepEqual(await page.evaluate(() => [G.day, G.kills, G.held]), [2, 29, 1]);
-    console.log('PASS 带路首夜五波实际出生 3、4、6、7、9 只普通鬼，挑完四次本事后自然天亮');
+    const [day, kills, held] = await page.evaluate(() => [G.day, G.kills, G.held]);
+    assert.deepEqual([day, held], [2, 1]);
+    assert.ok(kills >= 30, '29 只普通鬼加鬼王');
+    console.log('PASS 带路首夜五波实际出生 3、4、6、7、9 只普通鬼，最后压轴鬼王；挑完四次本事后自然天亮');
   } finally {
     await browser.close();
   }

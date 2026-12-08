@@ -206,6 +206,9 @@ textarea { width: 100%; box-sizing: border-box; min-height: 64px; border-radius:
 .dmg.door { fill: #FF6B6B; font-size: 15px; }
 .dmg.miss { fill: #C9D2E2; font-size: 12px; }
 .dmg.good { fill: #7FD6C2; font-size: 15px; }
+.dmg.combo { fill: #FFD25E; font: 400 24px var(--font-display); }
+/* 连击数：舞台右上角，断了就淡掉 */
+.combo { font: 400 22px var(--font-display); fill: #FFD25E; paint-order: stroke; stroke: #0B0F1E; stroke-width: 4px; transition: opacity 0.3s; pointer-events: none; }
 @keyframes rise { to { transform: translateY(-26px); opacity: 0; } }
 .shake { animation: shake 0.18s; }
 @keyframes shake { 25% { transform: translate(-4px, 2px); } 50% { transform: translate(3px, -2px); } 75% { transform: translate(-2px, 1px); } }
@@ -978,7 +981,7 @@ const TRAPS = {
 // 手里的东西只写“它擅长什么”，不写“该打哪种鬼”：怎么对付由玩家自己想
 const ITEMS = [['sword', '剑', '近身，打得狠', '#C9D2E2'], ['bow', '弓', '射得到天上', '#E0B46A'], ['lamp', '灯', '照出看不见的', '#FF9A4D']];
 const ITEM = Object.fromEntries(ITEMS.map(([k, g, hint, c]) => [k, { g, hint, c }]));
-const MULT = { sword: { evil: 1.5, fly: 0.3, shade: 1, armor: 0.5 }, bow: { evil: 0.9, fly: 2, shade: 0.9, armor: 0.5 }, lamp: { evil: 0.6, fly: 0.6, shade: 1.5, armor: 0.4 } };
+const MULT = { sword: { evil: 1.5, fly: 0.3, shade: 1, armor: 0.5, king: 1 }, bow: { evil: 0.9, fly: 2, shade: 0.9, armor: 0.5, king: 1 }, lamp: { evil: 0.6, fly: 0.6, shade: 1.5, armor: 0.4, king: 0.8 } };
 // 鬼头上只标特点（tag）。每个特点都有好几种解法：
 // 飞 → 弓、弩机、剑气；隐 → 提灯、灯笼串、火眼、听声辨位；甲 → 弩机（不怕甲）、重手、灯光烧鬼、会心一击
 const GHOSTS = {
@@ -986,7 +989,10 @@ const GHOSTS = {
   fly: { name: '飞鬼', hp: 30, speed: 34, hit: 5, tag: ['飞', '#9CC9F0'] },
   shade: { name: '隐身鬼', hp: 34, speed: 24, hit: 8, tag: ['隐', '#B9A2E8'] },
   armor: { name: '铁甲鬼', hp: 70, speed: 18, hit: 11, tag: ['甲', '#B8BFC9'] },
+  king: { name: '鬼王', hp: 240, speed: 14, hit: 16, tag: ['王', '#E0654F'] },
 };
+// 鬼王压轴（规则在 src/core/loop/night-config.ts 的 KING）：第五波的鬼出完再过一会儿登场，个子大、血厚、会吼来恶鬼，打散爆一把纸钱
+const KING = LoopCore.KING;
 // 守夜的难度：一晚 5 波，守住一波挑一个本事；鬼的血按第几天、第几波变大
 const NIGHT = { waves: 5, spread: 3.5, hpPerDay: 0.2, hpPerWave: 0.06, hitPerDay: 0.12, tap: 10, bowDmg: 12, bowCd: 1.4, allyDmg: 12, counts: { firstNightEvil: [3, 4, 6, 7, 9] } };
 function waveCounts(d, w, swordOnly = false) {
@@ -2396,9 +2402,11 @@ function startWave(w) {
   const types = Object.entries(c).flatMap(([t, n]) => Array(n).fill(t)).sort(() => Math.random() - 0.5);
   N.spawns = types.map((type, i) => ({ at: N.t + 1.5 + (i * NIGHT.spread) / types.length, type, wave: w, c }));
   if (N.d === 1 && !N.guardian && !Guidance.open(2) && N.offer.includes('sweep') && N.pk.sweep) LoopCore.pairSweepSpawns(N.spawns);
+  const last = w === NIGHT.waves - 1;
+  if (last) N.spawns.push({ at: N.t + 1.5 + NIGHT.spread + KING.delay, type: 'king', wave: w, c });
   N.wave = w;
   N.picking = false;
-  $('nwave').textContent = `第 ${w + 1} 波 / 共 ${NIGHT.waves} 波：` + Object.entries(c).filter(([, n]) => n).map(([t, n]) => `${GHOSTS[t].name} ×${n}`).join(' · ');
+  $('nwave').textContent = `第 ${w + 1} 波 / 共 ${NIGHT.waves} 波：` + Object.entries(c).filter(([, n]) => n).map(([t, n]) => `${GHOSTS[t].name} ×${n}`).join(' · ') + (last ? ' · 最后鬼王压轴' : '');
 }
 function perkAvailable(id) {
   const p = PERKS[id], have = N.pk[id] || 0;
@@ -2570,12 +2578,13 @@ function nightSvg() {
   s += `<g id="nbows"></g><g id="glayer"></g><g id="nplayer"></g><g id="nfam"></g><g id="nally"></g>`;
   if (N.guardian) s += `<g id="nguardian" class="float">${ghostSvg(ME, 'smug', 'elder', 300, 470, 0.22)}</g>`;
   s += `<g pointer-events="none"><g class="rain1"><rect x="-40" y="-500" width="440" height="1000" fill="url(#rainA)"/></g><g class="rain2"><rect x="-40" y="-500" width="440" height="1000" fill="url(#rainB)"/></g></g><g id="fx"></g>
-    <g pointer-events="none"><path id="gleaders" fill="none" stroke="#DCE8F7" stroke-opacity=".65" stroke-linecap="round"/><g id="glabels"></g></g>`;
+    <g pointer-events="none"><path id="gleaders" fill="none" stroke="#DCE8F7" stroke-opacity=".65" stroke-linecap="round"/><g id="glabels"></g></g>
+    <text id="ncombo" class="combo" x="346" y="34" text-anchor="end" opacity="0"></text>`;
   return s;
 }
 // 远小近大：鬼从巷子深处走到院门口
 const depthK = (y) => 0.55 + 0.45 * clamp((y - 90) / (424 - 90), 0, 1);
-function ghostCenter(g) { return { x: g.x + g.ox, y: g.y - 44 * (g.k || 1) }; }
+function ghostCenter(g) { return { x: g.x + g.ox, y: g.y - 44 * (g.k || 1) * (g.big || 1) }; }
 function litAt(x, y) { return (G.item === 'lamp' && Math.hypot(x - LAMP.x, y - LAMP.y) < LAMP.r) || N.lights.some((l) => Math.hypot(x - l.x, y - l.y) < l.r * 0.8); }
 function drawPlayer() {
   const it = G.item;
@@ -2597,7 +2606,7 @@ function renderNightPanel() {
   if (Guidance.open(4) && helper && !N.helpUsed) $('callhelp').onclick = () => callHelp(helper);
 }
 function setItem(k) {
-  if ((!Guidance.open(2) && k !== 'sword') || !N || N.over || G.item === k) return;
+  if (!ITEM[k] || (!Guidance.open(2) && k !== 'sword') || !N || N.over || G.item === k) return;
   G.item = k;
   drawPlayer();
   $('panel').querySelectorAll('[data-item]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.item === k)));
@@ -2618,9 +2627,12 @@ function revealed(g) {
 }
 function spawnGhost(sp) {
   const T = GHOSTS[sp.type], hpMul = (1 + NIGHT.hpPerDay * (N.d - 1)) * (1 + NIGHT.hpPerWave * sp.wave);
-  const g = { id: ++gidN, type: sp.type, hp: T.hp * hpMul, max: T.hp * hpMul, lane: rnd(-0.85, 0.85), x: 180, y: rnd(96, 122), ox: 0, k: 0.55, tx: 180 + rnd(-48, 48), ty: 424 + rnd(-6, 4), speed: T.speed * rnd(0.85, 1.15), state: 'walk', bashT: rnd(0.2, 0.8), name: ghostName(), ph: rnd(0, 6.28), hit: T.hit, flash: 0, lit: null };
+  // 鬼王：带路的第一晚只有一半的血
+  const kingHp = sp.type !== 'king' ? 1 : !N.guardian && !Guidance.open(2) ? KING.firstNight : 1;
+  const g = { id: ++gidN, type: sp.type, hp: T.hp * hpMul * kingHp, max: T.hp * hpMul * kingHp, lane: rnd(-0.85, 0.85), x: 180, y: rnd(96, 122), ox: 0, k: 0.55, tx: 180 + rnd(-48, 48), ty: 424 + rnd(-6, 4), speed: T.speed * rnd(0.85, 1.15), state: 'walk', bashT: rnd(0.2, 0.8), name: ghostName(), ph: rnd(0, 6.28), hit: T.hit, flash: 0, lit: null };
   if (sp.type === 'fly') g.ty -= 34;
   if (sp.lane !== undefined) { g.lane = sp.lane; g.y = 110; }
+  if (sp.type === 'king') { g.big = KING.size; g.summonT = KING.summonFirst; g.name = '鬼王·' + g.name; }
   N.names.push(g.name);
   g.look = randomLook(); g.expr = pick(['angry', 'rage', 'gloomy']); g.age = Math.random() < 0.5 ? 'elder' : 'adult';
   mountGhost(g);
@@ -2630,7 +2642,10 @@ function mountGhost(g) {
   const el = document.createElementNS(NS, 'g');
   el.setAttribute('class', 'ghost ' + g.type);
   const tag = T.tag ? `<g transform="translate(0 -15)"><circle r="10" fill="${T.tag[1]}" stroke="#0B0F1E" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="700" fill="#1E2A2C">${T.tag[0]}</text></g>` : '';
-  el.innerHTML = `<g class="gb"><ellipse cx="0" cy="-44" rx="32" ry="48" fill="url(#gglow)"/>${ghostSvg(g.look, g.expr, g.age, 0, 0, 0.2)}</g>`;
+  // 鬼王：红光、头顶一顶歪冠
+  el.innerHTML = g.type === 'king'
+    ? `<g class="gb"><ellipse cx="0" cy="-44" rx="40" ry="56" fill="#E0654F" opacity="0.22"/>${ghostSvg(g.look, 'rage', g.age, 0, 0, 0.2)}<path d="M-11 -84 L-8 -96 L-3 -88 L1 -99 L5 -88 L10 -96 L12 -84 Z" fill="#E8BE5C" stroke="#6B3A12" stroke-width="1.2"/></g>`
+    : `<g class="gb"><ellipse cx="0" cy="-44" rx="32" ry="48" fill="url(#gglow)"/>${ghostSvg(g.look, g.expr, g.age, 0, 0, 0.2)}</g>`;
   const label = document.createElementNS(NS, 'g');
   label.innerHTML = `<g class="hpw"><rect x="-17" y="-3" width="34" height="6" rx="3" fill="#0B0F1E" opacity="0.85"/><rect class="hpb" x="-17" y="-3" width="34" height="6" rx="3" fill="#FF6B6B"/></g>
       ${tag}
@@ -2665,7 +2680,7 @@ function layoutGateLabels(ghosts) {
   const lines = [];
   if (ghosts.length) {
     ghosts.sort((a, b) => a.tx - b.tx || a.id - b.id);
-    const baseY = Math.min(...ghosts.map(g => g.y - 96 * g.k));
+    const baseY = Math.min(...ghosts.map(g => g.y - 96 * g.k * (g.big || 1)));
     const perRow = 7, gap = 46;
     for (let i = 0; i < ghosts.length; i += perRow) {
       const row = ghosts.slice(i, i + perRow);
@@ -2676,7 +2691,7 @@ function layoutGateLabels(ghosts) {
       row.forEach((g, j) => {
         const x = start + j * span / Math.max(1, row.length - 1);
         g.label.setAttribute('transform', `translate(${x} ${y})`);
-        const headX = g.x + g.ox, headY = g.y - 84 * g.k;
+        const headX = g.x + g.ox, headY = g.y - 84 * g.k * (g.big || 1);
         lines.push(`M${x} ${y + 5} L${headX} ${headY}`);
       });
     }
@@ -2698,7 +2713,7 @@ function line(x1, y1, x2, y2, color, w = 2) {
 }
 function ghostAt(x, y) {
   let best = null, bd = 1e9;
-  for (const g of N.ghosts) { const c = ghostCenter(g), d = Math.hypot(x - c.x, y - c.y); if (d < 36 * Math.max(g.k, 0.8) && d < bd) { best = g; bd = d; } }
+  for (const g of N.ghosts) { const c = ghostCenter(g), d = Math.hypot(x - c.x, y - c.y); if (d < 36 * Math.max(g.k, 0.8) * (g.big || 1) && d < bd) { best = g; bd = d; } }
   return best;
 }
 // 点一下的伤害：手里的东西 × 特点，再算上本事
@@ -2713,14 +2728,16 @@ function hitAt(x, y) {
   const g = ghostAt(x, y);
   // 提示字别刷屏：同一句话至少隔 0.7 秒
   const say = (msg) => { if (N.t > (N.missT || 0)) { N.missT = N.t + 0.7; floatText(x, y, msg, 'miss'); } };
-  if (!g) return say('没打中');
+  // 点空、点看不见的鬼：连击断了
+  if (!g) { N.combo = 0; showCombo(); return say('没打中'); }
   const hidden = !revealed(g);
-  if (hidden && !N.pk.ear) return say('看不见！');
+  if (hidden && !N.pk.ear) { N.combo = 0; showCombo(); return say('看不见！'); }
   const m = tapMult(g) * (hidden ? 0.5 : 1);
   const hurt = N.guardian ? 1 : G.hp >= CFG.hpMax ? 1 : G.hp <= 1 ? 0.6 : 0.85;
   const age = N.guardian ? AGE_FX.child : AGE_FX[balanceAge(G.day)];
   const crit = Math.random() < Math.min(0.75, 0.25 * (N.pk.crit || 0));
-  const dmg = Math.max(1, Math.round(NIGHT.tap * m * age.dmg * hurt * (N.guardian ? 1.25 : G.power || 1) * (crit ? 3 : 1)));
+  const combo = LoopCore.comboMult(countCombo());
+  const dmg = Math.max(1, Math.round(NIGHT.tap * m * age.dmg * hurt * (N.guardian ? 1.25 : G.power || 1) * (crit ? 3 : 1) * combo));
   if (m < 0.7 && !crit && N.t > N.hintT) { N.hintT = N.t + 1.5; floatText(g.x + g.ox, g.y - 124 * g.k, '打不动', 'weak'); }
   const c = ghostCenter(g);
   hurtGhost(g, dmg, crit || m >= 1.5 ? 'crit' : m < 0.7 ? 'weak' : '', true);
@@ -2731,6 +2748,22 @@ function hitAt(x, y) {
     line(c.x, c.y, near.x, near.y, '#ffe196', 4);
     hurtGhost(other, Math.max(1, Math.round(dmg / 2)), 'weak', true);
   }
+}
+// 连击（规则在 src/core/loop/night.ts 的 countCombo）：间隔不超过 1.5 秒接着数，超过了从 1 数起；每满 10 连喊一声
+const CN_TENS = ['', '十', '二十', '三十', '四十', '五十', '六十', '七十', '八十', '九十'];
+function countCombo() {
+  N.combo = N.comboT !== undefined && N.t - N.comboT <= LoopCore.COMBO.window ? (N.combo || 0) + 1 : 1;
+  N.comboT = N.t;
+  N.bestCombo = Math.max(N.bestCombo || 0, N.combo);
+  if (N.combo % 10 === 0) floatText(180, 120, (CN_TENS[N.combo / 10] || N.combo) + '连斩！', 'combo');
+  showCombo();
+  return N.combo;
+}
+function showCombo() {
+  const el = $('ncombo'); if (!el) return;
+  const live = N.combo >= 3 && N.t - (N.comboT ?? -9) <= LoopCore.COMBO.window;
+  el.setAttribute('opacity', live ? '1' : '0');
+  if (live) el.textContent = `${N.combo} 连斩` + (LoopCore.comboMult(N.combo) > 1 ? ` · 伤害 +${Math.round((LoopCore.comboMult(N.combo) - 1) * 100)}%` : '');
 }
 // 空格：打离门最近、看得见的鬼
 function autoHit() { const g = N.ghosts.filter(revealed).sort((a, b) => b.y - a.y)[0]; if (g) { const c = ghostCenter(g); hitAt(c.x, c.y); } }
@@ -2743,11 +2776,21 @@ function hurtGhost(g, dmg, cls, byPlayer, quiet) {
     g.label.remove();
     N.ghosts = N.ghosts.filter((x) => x !== g);
     N.kills++;
-    N.coins += (byPlayer ? 2 : 0) + 3 * (N.pk.coins || 0);
-    floatText(g.x + g.ox, g.y - 40, '散了', 'good');
+    N.coins += (byPlayer ? 2 : 0) + 3 * (N.pk.coins || 0) + (g.type === 'king' ? KING.bounty : 0);
+    floatText(g.x + g.ox, g.y - 40, g.type === 'king' ? `鬼王散了！+${KING.bounty} 文` : '散了', g.type === 'king' ? 'combo' : 'good');
     if (N.pk.soul) { N.door = Math.min(N.doorMax, N.door + 3 * N.pk.soul); updateDoor(); }
     if (N.pk.rain && ++N.rainCount >= 5) { N.rainCount = 0; swordRain(); }
   } else refreshGhost(g);
+}
+// 鬼王活着时每隔一会儿吼一声，巷子口再冒一只恶鬼（和规则核心的 kingSummons 一样）
+function kingSummons(dt) {
+  for (const king of N.ghosts.filter((g) => g.type === 'king')) {
+    king.summonT -= dt;
+    if (king.summonT > 0) continue;
+    king.summonT = KING.summonEvery;
+    floatText(king.x + king.ox, king.y - 150 * king.k, '鬼王一吼！', 'door');
+    spawnGhost({ at: N.t, type: 'evil', wave: N.wave });
+  }
 }
 function swordRain() {
   floatText(180, 230, '剑雨！', 'crit');
@@ -2770,7 +2813,9 @@ function nightLoop(now) {
 function nightStep(dt) {
   if (N.picking) return;
   N.t += dt;
+  if (N.combo) showCombo();
   while (N.spawns.length && N.spawns[0].at <= N.t) spawnGhost(N.spawns.shift());
+  kingSummons(dt);
   const slowNear = Math.pow(0.72, N.traps.talisman) * Math.pow(0.7, N.pk.slow || 0) * (N.guardian ? 0.65 : 1);
   let bashed = false;
   const atGate = [];
@@ -2798,9 +2843,9 @@ function nightStep(dt) {
     const bob = Math.sin(N.t * 3 + g.ph) * 3;
     g.k = depthK(g.y);
     g.el.setAttribute('transform', `translate(${(g.x + g.ox).toFixed(1)} ${(g.y + bob).toFixed(1)})`);
-    g.gb.setAttribute('transform', `scale(${g.k.toFixed(3)})`);
+    g.gb.setAttribute('transform', `scale(${(g.k * (g.big || 1)).toFixed(3)})`);
     if (g.ty - g.y < 20) atGate.push(g);
-    else g.label.setAttribute('transform', `translate(${g.x + g.ox} ${g.y + bob - 96 * g.k})`);
+    else g.label.setAttribute('transform', `translate(${g.x + g.ox} ${g.y + bob - 96 * g.k * (g.big || 1)})`);
     const c = ghostCenter(g);
     if (revealed(g) !== wasVis || g.type === 'shade' || litAt(c.x, c.y) !== g.lit) refreshGhost(g);
   }

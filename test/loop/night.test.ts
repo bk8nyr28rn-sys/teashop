@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyNightAction, ghostAt, ghostCenter, helpCandidates, nearestGhost, nightStep, perkAvailable, revealed, startNight, startWave, tapMult, waveCounts,
+  applyNightAction, comboMult, ghostAt, ghostCenter, helpCandidates, nearestGhost, nightStep, perkAvailable, revealed, startNight, startWave, tapMult, waveCounts,
 } from '../../src/core/loop/night.js';
 import type { NightAction, NightGhost, NightState } from '../../src/core/loop/night.js';
-import { DOORS, GHOSTS, MULT, NIGHT, PERKS, type GhostType, type PerkId } from '../../src/core/loop/night-config.js';
+import { COMBO, DOORS, GHOSTS, KING, MULT, NIGHT, PERKS, type GhostType, type PerkId } from '../../src/core/loop/night-config.js';
 import { AGE_FX, balanceAge } from '../../src/core/loop/base.js';
 import { fight, inputs, newTrial, STEP_LIMIT, type Replay } from '../../scripts/loop-night-bot.js';
 
@@ -54,7 +54,10 @@ describe('五波、目标和动作', () => {
         for (const [wave, evil] of firstNight.entries()) {
           if (wave > 0) { night.picking = true; startWave(night, wave); }
           const counts = { evil: 0, fly: 0, shade: 0, armor: 0 };
-          for (const spawn of night.spawns) counts[spawn.type]++;
+          // 第五波最后压轴一只鬼王，另外数
+          const kings = night.spawns.filter(spawn => spawn.type === 'king').length;
+          expect(kings).toBe(wave === 4 ? 1 : 0);
+          for (const spawn of night.spawns) if (spawn.type !== 'king') counts[spawn.type]++;
           const expected = day === 1 && !advancedItems && !guardian
             ? { evil, fly: 0, shade: 0, armor: 0 } : waveCounts(guardian ? 5 : day, wave);
           expect(counts).toEqual(expected);
@@ -305,6 +308,7 @@ describe('本事、机关和帮手', () => {
       let crits = 0;
       for (let i = 0; i < 300; i++) {
         const before = g.hp;
+        n.combo = 0;
         hit(n, g);
         const dmg = before - g.hp;
         expect([16, 47]).toContain(dmg);
@@ -525,5 +529,109 @@ describe('两个人一起打（11-28 定，爽度优先）', () => {
     const a = run();
     expect(a).not.toBeNull();
     expect(run()).toEqual(a);
+  });
+});
+
+describe('连击和合击（12-01 定，爽度）', () => {
+  it('连着打中往上数，每满 5 连伤害 +8%，最多 +40%；隔太久从 1 数起；点空、点看不见的鬼就断', () => {
+    expect([0, 4, 5, 10, 25, 99].map(comboMult)).toEqual([1, 1, 1.08, 1.16, 1.4, 1.4]);
+    const { house, person } = inputs(setup);
+    const { n, add } = encounter(startNight(house, person, { seed: 4 }));
+    const g = add('evil', { hp: 50000 });
+    const damage = () => { const before = g.hp; applyNightAction(n, { type: 'hit', id: g.id }); return before - g.hp; };
+    const first = damage();
+    for (let i = 0; i < 3; i++) damage();
+    expect(n.combo).toBe(4);
+    expect(damage()).toBe(Math.round(first * 1.08));
+    n.t += COMBO.window + 0.01;
+    damage();
+    expect(n.combo).toBe(1);
+    damage();
+    applyNightAction(n, { type: 'hitAt', x: 5, y: 5 });
+    expect(n.combo).toBe(0);
+    expect(n.bestCombo).toBe(5);
+  });
+
+  it('一起打：两个人半秒内打中同一只鬼是合击，伤害翻倍；一个人连点不算', () => {
+    const { house, person } = inputs(setup);
+    const { n, add } = encounter(startNight(house, person, { seed: 4 }));
+    applyNightAction(n, { type: 'join', by: 'kin-1', item: 'sword', power: person.power, hp: person.hp, day: person.day });
+    const g = add('evil', { hp: 50000 });
+    const damage = (by?: string) => { const before = g.hp; applyNightAction(n, { type: 'hit', id: g.id, ...(by ? { by } : {}) }); return before - g.hp; };
+    const solo = damage();
+    expect(damage()).toBe(solo);
+    expect(n.joints ?? 0).toBe(0);
+    expect(damage('kin-1')).toBe(Math.round(solo * 2));
+    expect(n.joints).toBe(1);
+    n.t += COMBO.jointWindow + 0.01;
+    expect(damage()).toBe(solo);
+  });
+});
+
+describe('鬼王压轴（12-01 定，刺激 + 爽）', () => {
+  /** 直接跳到第五波，鬼一出来就清掉，只留鬼王 */
+  function lastWave(options: Partial<Parameters<typeof startNight>[2]> = {}, day = 3) {
+    const { house, person } = inputs({ ...setup, day });
+    const n = startNight(house, person, { seed: 4, ...options });
+    n.wave = 3; n.picking = true;
+    startWave(n, 4);
+    expect(n.wave).toBe(4);
+    return n;
+  }
+
+  it('第五波的鬼出完再过一会儿鬼王登场：个子大、名字带「鬼王」；别的波没有', () => {
+    const n = lastWave();
+    const king = n.spawns.at(-1)!;
+    expect(king.type).toBe('king');
+    expect(king.at).toBeCloseTo(n.spawns.at(-2)!.at + KING.delay, 0);
+    for (let i = 0; i < 400 && !n.ghosts.some(g => g.type === 'king'); i++) nightStep(n);
+    const g = n.ghosts.find(g => g.type === 'king')!;
+    expect(g).toMatchObject({ big: KING.size });
+    expect(g.name).toMatch(/^鬼王·/);
+    expect(g.max).toBeCloseTo(GHOSTS.king.hp * (1 + NIGHT.hpPerDay * 2) * (1 + NIGHT.hpPerWave * 4), 6);
+  });
+
+  it('活着每 6 秒吼来一只恶鬼；打散它多 20 文', () => {
+    const n = lastWave();
+    for (let i = 0; i < 400 && !n.ghosts.some(g => g.type === 'king'); i++) nightStep(n);
+    n.ghosts = n.ghosts.filter(g => g.type === 'king');
+    n.spawns = [];
+    const king = n.ghosts[0]!;
+    king.speed = 0;
+    // 数一数过了几步冒出第一只、第二只（浮点累减，允许差两步）
+    const until = (count: number) => {
+      let i = 0;
+      while (n.ghosts.filter(g => g.type === 'evil').length < count && i < 400) { nightStep(n); i++; }
+      return i;
+    };
+    expect(Math.abs(until(1) - KING.summonFirst / NIGHT.step)).toBeLessThanOrEqual(2);
+    expect(Math.abs(until(2) - KING.summonEvery / NIGHT.step)).toBeLessThanOrEqual(2);
+    const coins = n.coins;
+    king.hp = 1;
+    applyNightAction(n, { type: 'hit', id: king.id });
+    expect(n.coins - coins).toBe(NIGHT.weapon.playerCoins + KING.bounty);
+  });
+
+  it('规则版本 3 以前打到一半的夜：没有鬼王，也不算连击（服务器重放旧记录结果不变）', () => {
+    const { house, person } = inputs(setup);
+    const n = startNight(house, person, { seed: 4 });
+    n.ruleVersion = 3;
+    n.wave = 3; n.picking = true;
+    startWave(n, 4);
+    expect(n.spawns.some(sp => sp.type === 'king')).toBe(false);
+    const { add } = encounter(n);
+    const g = add('evil', { hp: 50000 });
+    const hits = Array.from({ length: 12 }, () => { const before = g.hp; applyNightAction(n, { type: 'hit', id: g.id }); return before - g.hp; });
+    expect(new Set(hits).size).toBe(1);
+  });
+
+  it('带路的第一晚鬼王只有一半的血；一起打时多一半', () => {
+    const plain = lastWave({}, 1), guided = lastWave({ advancedItems: false }, 1);
+    const duo = lastWave({}, 1);
+    applyNightAction(duo, { type: 'join', by: 'kin-1' });
+    for (const n of [plain, guided, duo]) for (let i = 0; i < 400 && !n.ghosts.some(g => g.type === 'king'); i++) nightStep(n);
+    const hp = (n: NightState) => n.ghosts.find(g => g.type === 'king')!.max;
+    expect(hp(guided) / hp(plain)).toBeCloseTo(KING.firstNight, 6);
+    expect(hp(duo) / hp(plain)).toBeCloseTo(KING.coop, 6);
   });
 });

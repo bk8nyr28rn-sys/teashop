@@ -25,6 +25,7 @@ var LoopCore = (() => {
     AFTERLIFE: () => AFTERLIFE,
     AUTO_DEFENSE: () => AUTO_DEFENSE,
     BANK_CAP: () => BANK_CAP,
+    COMBO: () => COMBO,
     COOP: () => COOP,
     DOORS: () => DOORS,
     FAMILY: () => FAMILY,
@@ -33,6 +34,7 @@ var LoopCore = (() => {
     GHOSTS: () => GHOSTS,
     GOODS: () => GOODS,
     HAUNT: () => HAUNT,
+    KING: () => KING,
     MULT: () => MULT,
     NIGHT: () => NIGHT,
     PERKS: () => PERKS,
@@ -59,6 +61,7 @@ var LoopCore = (() => {
     carryFriends: () => carryFriends,
     chanceLabel: () => chanceLabel,
     collectStove: () => collectStove,
+    comboMult: () => comboMult,
     dawnLove: () => dawnLove,
     dayPrices: () => dayPrices,
     decorCount: () => decorCount,
@@ -181,7 +184,7 @@ var LoopCore = (() => {
   };
 
   // src/core/loop/base.ts
-  var RULE_VERSION = 3;
+  var RULE_VERSION = 4;
   var CFG = {
     lifeDays: 5,
     dayStart: 360,
@@ -926,13 +929,15 @@ var LoopCore = (() => {
     evil: { name: "恶鬼", hp: 42, speed: 26, hit: 7, tag: null },
     fly: { name: "飞鬼", hp: 30, speed: 34, hit: 5, tag: ["飞", "#9CC9F0"] },
     shade: { name: "隐身鬼", hp: 34, speed: 24, hit: 8, tag: ["隐", "#B9A2E8"] },
-    armor: { name: "铁甲鬼", hp: 70, speed: 18, hit: 11, tag: ["甲", "#B8BFC9"] }
+    armor: { name: "铁甲鬼", hp: 70, speed: 18, hit: 11, tag: ["甲", "#B8BFC9"] },
+    king: { name: "鬼王", hp: 240, speed: 14, hit: 16, tag: ["王", "#E0654F"] }
   };
   var MULT = {
-    sword: { evil: 1.5, fly: 0.3, shade: 1, armor: 0.5 },
-    bow: { evil: 0.9, fly: 2, shade: 0.9, armor: 0.5 },
-    lamp: { evil: 0.6, fly: 0.6, shade: 1.5, armor: 0.4 }
+    sword: { evil: 1.5, fly: 0.3, shade: 1, armor: 0.5, king: 1 },
+    bow: { evil: 0.9, fly: 2, shade: 0.9, armor: 0.5, king: 1 },
+    lamp: { evil: 0.6, fly: 0.6, shade: 1.5, armor: 0.4, king: 0.8 }
   };
+  var KING = { delay: 2.5, size: 1.5, summonFirst: 4, summonEvery: 6, bounty: 20, firstNight: 0.5, coop: 1.5 };
   var PERKS = {
     heavy: { n: "重手", d: "点一下伤害 +40%，铁甲也挡不住", stack: true },
     crit: { n: "会心一击", d: "每下有 25% 机会打出三倍伤害", stack: true },
@@ -1075,6 +1080,7 @@ var LoopCore = (() => {
     ally: { duration: 18, firstCd: 0.4, rate: 0.45, idleCd: 0.15, friendship: 2, maxFriendship: 100 },
     guardian: { power: 1.25, slow: 0.65 }
   };
+  var COMBO = { window: 1.5, every: 5, step: 0.08, cap: 0.4, jointWindow: 0.5, joint: 2 };
   var COOP = { maxGuests: 1, ghostScale: 1.5 };
   function waveCounts(d, w, swordOnly = false) {
     const c = NIGHT.counts;
@@ -1747,7 +1753,7 @@ var LoopCore = (() => {
   }
 
   // src/core/loop/night.ts
-  var ghostTypes = Object.keys(GHOSTS);
+  var ghostTypes = Object.keys(GHOSTS).filter((t) => t !== "king");
   var perkIds = Object.keys(PERKS);
   var equipmentPerks = ["pierce", "burn", "lampstr", "bowplus", "bowfast"];
   var neighbors = ["wang", "li", "zhao"];
@@ -1857,6 +1863,7 @@ var LoopCore = (() => {
     orderNightDeck(types, () => draw2.next());
     n.spawns = types.map((type, i) => ({ at: n.t + NIGHT.waveDelay + i * NIGHT.spread / types.length, type, wave }));
     if (n.ruleVersion >= 3 && swordOnly && n.d === 1 && n.offer.includes("sweep") && n.pk.sweep) pairSweepSpawns(n.spawns);
+    if (n.ruleVersion >= 4 && wave === NIGHT.waves - 1) n.spawns.push({ at: n.t + NIGHT.waveDelay + NIGHT.spread + KING.delay, type: "king", wave });
     n.wave = wave;
     n.spawnedInWave = 0;
     n.offer = [];
@@ -1905,7 +1912,9 @@ var LoopCore = (() => {
     const between2 = ([lo, hi]) => lo + rng.next() * (hi - lo);
     const cfg = NIGHT.spawn;
     const ghost = GHOSTS[sp.type];
-    const max = ghost.hp * ((1 + NIGHT.hpPerDay * (n.d - 1)) * (1 + NIGHT.hpPerWave * sp.wave));
+    const king = sp.type === "king";
+    const kingHp = !king ? 1 : (n.ruleVersion >= 2 && !n.guardian && !n.advancedItems ? KING.firstNight : 1) * (n.guests?.length ? KING.coop : 1);
+    const max = ghost.hp * ((1 + NIGHT.hpPerDay * (n.d - 1)) * (1 + NIGHT.hpPerWave * sp.wave)) * kingHp;
     const look = new Rng(n.cosmeticSeedState);
     look.setState(n.cosmeticSeedState);
     const name = look.pick(surnames) + "家的" + look.pick(given);
@@ -1939,10 +1948,23 @@ var LoopCore = (() => {
       g.lane = sp.lane;
       g.y = 110;
     }
+    if (king) {
+      g.big = KING.size;
+      g.summonT = KING.summonFirst;
+      g.name = "鬼王·" + g.name;
+    }
     n.ghosts.push(g);
   }
+  function kingSummons(n) {
+    for (const king of n.ghosts.filter((g) => g.type === "king")) {
+      king.summonT = (king.summonT ?? KING.summonEvery) - NIGHT.step;
+      if (king.summonT > 0) continue;
+      king.summonT = KING.summonEvery;
+      spawnGhost(n, { at: n.t, type: "evil", wave: n.wave });
+    }
+  }
   function ghostCenter(g) {
-    return { x: g.x + g.ox, y: g.y - NIGHT.lane.centerHeight * g.k };
+    return { x: g.x + g.ox, y: g.y - NIGHT.lane.centerHeight * g.k * (g.big ?? 1) };
   }
   function ghostAt(n, x, y) {
     let nearest = null;
@@ -1950,7 +1972,7 @@ var LoopCore = (() => {
     for (const ghost of n.ghosts) {
       const c = ghostCenter(ghost);
       const d = Math.hypot(x - c.x, y - c.y);
-      if (d < distance && d < NIGHT.lane.hitRadius * Math.max(ghost.k, NIGHT.lane.minHitScale)) {
+      if (d < distance && d < NIGHT.lane.hitRadius * Math.max(ghost.k, NIGHT.lane.minHitScale) * (ghost.big ?? 1)) {
         nearest = ghost;
         distance = d;
       }
@@ -1984,17 +2006,33 @@ var LoopCore = (() => {
     if (g.hp > 0) return;
     n.ghosts.splice(n.ghosts.indexOf(g), 1);
     n.kills++;
-    n.coins += (byPlayer ? NIGHT.weapon.playerCoins : 0) + NIGHT.perk.coins * (n.pk.coins ?? 0);
+    n.coins += (byPlayer ? NIGHT.weapon.playerCoins : 0) + NIGHT.perk.coins * (n.pk.coins ?? 0) + (g.type === "king" ? KING.bounty : 0);
     if (n.pk.soul) n.door = Math.min(n.doorMax, n.door + NIGHT.perk.soul * n.pk.soul);
     if (n.pk.rain && ++n.rainCount >= NIGHT.perk.rainKills) {
       n.rainCount = 0;
       for (const other of n.ghosts.slice()) hurtGhost(n, other, NIGHT.perk.rainDamage * n.pk.rain);
     }
   }
+  function comboMult(combo) {
+    return 1 + Math.min(COMBO.cap, COMBO.step * Math.floor(combo / COMBO.every));
+  }
+  function countCombo(n, who) {
+    who.combo = who.comboT !== void 0 && n.t - who.comboT <= COMBO.window ? (who.combo ?? 0) + 1 : 1;
+    who.comboT = n.t;
+    if (who === n) n.bestCombo = Math.max(n.bestCombo ?? 0, who.combo);
+    return who.combo;
+  }
   function hit(n, g, guest) {
-    if (!g) return;
+    const who = guest ?? n;
+    if (!g) {
+      who.combo = 0;
+      return;
+    }
     const hidden = !revealed(n, g);
-    if (hidden && !n.pk.ear) return;
+    if (hidden && !n.pk.ear) {
+      who.combo = 0;
+      return;
+    }
     const multiplier = tapMult(n, g, guest?.item ?? n.item) * (hidden ? NIGHT.perk.ear : 1);
     const hp = guest?.hp ?? n.hp;
     const guardian = !guest && n.guardian;
@@ -2002,7 +2040,13 @@ var LoopCore = (() => {
     const age = guardian ? AGE_FX.child : AGE_FX[balanceAge(guest?.d ?? n.d)];
     const power = guardian ? NIGHT.guardian.power : (guest ? guest.power : n.power) || 1;
     const crit = nextRandom(n) < Math.min(NIGHT.perk.critCap, NIGHT.perk.critChance * (n.pk.crit ?? 0));
-    const dmg = Math.max(1, Math.round(NIGHT.tap * multiplier * age.dmg * hurt * power * (crit ? NIGHT.perk.critDamage : 1)));
+    const combo = n.ruleVersion >= 4 ? comboMult(countCombo(n, who)) : 1;
+    const me = guest?.id ?? "host";
+    const joint = n.ruleVersion >= 4 && g.lastBy !== void 0 && g.lastBy !== me && n.t - (g.lastT ?? -Infinity) <= COMBO.jointWindow;
+    if (joint) n.joints = (n.joints ?? 0) + 1;
+    g.lastBy = me;
+    g.lastT = n.t;
+    const dmg = Math.max(1, Math.round(NIGHT.tap * multiplier * age.dmg * hurt * power * (crit ? NIGHT.perk.critDamage : 1) * combo * (joint ? COMBO.joint : 1)));
     const center = ghostCenter(g);
     hurtGhost(n, g, dmg, true);
     if (!n.pk.sweep) return;
@@ -2152,6 +2196,7 @@ var LoopCore = (() => {
     if (n.over || n.picking) return n;
     n.t += NIGHT.step;
     while (n.spawns.length && n.spawns[0].at <= n.t) spawnGhost(n, n.spawns.shift());
+    kingSummons(n);
     advanceGhosts(n);
     fireBows(n);
     burnGhosts(n);

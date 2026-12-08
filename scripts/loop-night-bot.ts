@@ -8,7 +8,7 @@ import { makeHouse, makePerson, type Item } from '../src/core/loop/state.js';
 
 export const STEP = 0.05;
 export const STEP_LIMIT = 8000;
-export const equipment = { evil: 'sword', fly: 'bow', shade: 'lamp', armor: 'sword' } as const;
+export const equipment = { evil: 'sword', fly: 'bow', shade: 'lamp', armor: 'sword', king: 'sword' } as const;
 export type Strategy = 'smart' | 'commit' | 'sword' | 'firstNight';
 export type Trial = { day: number; door: number; bows: number; trial: number; lamp?: number };
 
