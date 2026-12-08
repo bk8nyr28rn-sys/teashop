@@ -1372,7 +1372,7 @@ function scheduleCalendar() {
 }
 
 // ================= 院子（白天） =================
-function homeSvg() {
+function homeSvg(exitLabel = '') {
   const f = dayFrac();
   const sky = f < 0.7 ? '#CFE3EE' : mixHex('#CFE3EE', '#F2A65A', (f - 0.7) / 0.3);
   const sunX = 30 + f * 300, sunY = 66 - Math.sin(f * Math.PI) * 44;
@@ -1409,13 +1409,13 @@ function homeSvg() {
   if (G.door >= 4) s += `<ellipse cx="180" cy="200" rx="86" ry="18" fill="none" stroke="#7FD6C2" stroke-width="2.5" class="glow"/>`;
   // 人
   const expr = G.hp <= 1 ? 'sad' : f > 0.8 ? 'surprised' : f < 0.2 ? 'happy' : 'calm';
-  s += person(ME, expr, ageOf(G.day), 220, 236, 0.24);
+  s += '<g class="yard-walker">' + person(ME, expr, ageOf(G.day), 220, 236, 0.24) + '</g>';
   if (G.spouse) s += person(G.spouse.look, 'happy', ageOf(G.day) === 'elder' ? 'elder' : 'adult', 258, 238, 0.23);
   G.kids.slice(0, 3).forEach((k, i) => { s += person(k.look, 'happy', k.kind === '徒' ? 'adult' : 'child', 150 - i * 30, 240, k.kind === '徒' ? 0.21 : 0.23); });
   if (G.own && !G.kids.length) s += person(G.parents[0].look, 'calm', 'adult', 150, 238, 0.22);
   s += River.yardStone(false);
   // 前墙和门
-  s += `<rect x="0" y="252" width="360" height="48" fill="#CBBFA8"/><rect x="0" y="246" width="360" height="8" fill="#4A4F5C"/>${doorSvg(G.door, 180, 300, 62, 58)}`;
+  s += `<path d="M0 252h145v48H0z M215 252h145v48H215z" fill="#CBBFA8"/><path d="M0 246h145v8H0z M215 246h145v8H215z" fill="#4A4F5C"/><g class="yard-leaf">${doorSvg(G.door, 180, 300, 62, 58)}</g>`;
   const knock = knockingNeighbor();
   if (knock) s += person(lookOf(INSPIRE[nb(knock.neighbor).look][1]), 'happy', 'adult', 118, 256, 0.21);
   if (G.plaque) s += `<rect x="156" y="232" width="48" height="16" rx="2" fill="#3A2420" stroke="#E3B341"/><text x="180" y="244" text-anchor="middle" font-size="11" fill="#E3B341" font-family="var(--font-display)">${surnameOf(G.fam)}府</text>`;
@@ -1426,6 +1426,9 @@ function homeSvg() {
   if (G.traps.lamp) { s += `<path d="M0 250 Q90 262 150 252 M210 252 Q270 262 360 250" stroke="#3A2C26" fill="none"/>`; for (const x of [40, 90, 270, 320]) s += lanternSvg(x, 262, 5); }
   for (let i = 0; i < G.traps.talisman; i++) s += talismanSvg(166 + i * 28, 272);
   if (f > 0.75) s += `<rect width="360" height="300" fill="#1B2340" opacity="${(((f - 0.75) / 0.25) * 0.38).toFixed(2)}"/>`;
+  if (exitLabel) s += `<g data-yard-exit role="button" tabindex="0" aria-label="${exitLabel}"><title>${exitLabel}</title>
+    <rect x="142" y="234" width="76" height="66" rx="4" fill="transparent"/>
+    <circle cx="180" cy="280" r="10" fill="#47392e" stroke="#f9db9c"/><path d="M180 274v11m-4-4 4 4 4-4" fill="none" stroke="#ffebb5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
   return s;
 }
 // 摆东西的位置（底边中点），按小院 3 个、中院 5 个、大宅 7 个依次用。避开宝物架、仓库、灶、院石和人站的地方
@@ -1440,13 +1443,24 @@ function decorSvg(kind, x, y) {
 function trapSummary() { return Object.entries(TRAPS).filter(([k]) => G.traps[k]).map(([k, t]) => ` · ${t.name} ${G.traps[k]}`).join(''); }
 function renderHome() {
   const left = CFG.dusk - G.time;
-  $('scene').innerHTML = `<svg viewBox="0 0 360 300" class="stage" role="img" aria-label="${G.fam}的院子：${DOORS[G.door].name}，宝物 ${G.treasures.length} 件">${homeSvg()}</svg>`;
+  const toWharf = !Guidance.open(2) || River.firstVisit();
+  const exitLabel = G.phase === 'home' && left > 0 ? (toWharf ? '推开院门去河埠' : '推开院门去野外') : '';
+  $('scene').innerHTML = `<svg viewBox="0 0 360 300" class="stage" role="${exitLabel ? 'group' : 'img'}" aria-label="${G.fam}的院子：${DOORS[G.door].name}，宝物 ${G.treasures.length} 件">${homeSvg(exitLabel)}</svg>`;
   if (G.phase === 'intro') {
     $('panel').innerHTML = '<div class="where"><b>家门口</b><span>第一天 · 清晨</span></div><div class="acts"><button type="button" class="big main" data-a="start">开始</button><button type="button" class="big" data-a="avatar">先捏个人</button></div>';
     bindActs({ start: firstMorning, avatar: () => openEditor(render) });
     return;
   }
-  const toWharf = !Guidance.open(2) || River.firstVisit();
+  const leave = () => askBuddy(toWharf);
+  const gate = $('scene').querySelector('[data-yard-exit]');
+  if (gate) {
+    gate.onclick = leave;
+    gate.onkeydown = event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (!event.repeat) leave();
+    };
+  }
   const heals = G.hp < CFG.hpMax ? ['金疮药', '草药'].filter(k => G.goods[k] > 0 || G.store[k] > 0) : [];
   $('panel').innerHTML = `${clockHtml()}
     <div class="acts">
@@ -1458,7 +1472,7 @@ function renderHome() {
     <div class="acts">
       <button type="button" class="big ${left > 0 ? 'ghosty' : 'main'}" data-a="night">${left > 0 ? '在家歇到天黑' : '天黑了，去守夜'}<small>${left > 0 ? `还有 ${dur(left)} 天黑，鬼会来砸门` : '鬼要来砸门了'}</small></button>
     </div>`;
-  bindActs({ out: () => askBuddy(toWharf), river: () => askBuddy(true), place: () => openArrange(), market: openMarket, build: openBuild, friends: () => openFriends(), family: openFamily, stove: openStove, night: chooseNightWatch });
+  bindActs({ out: leave, river: () => askBuddy(true), place: () => openArrange(), market: openMarket, build: openBuild, friends: () => openFriends(), family: openFamily, stove: openStove, night: chooseNightWatch });
   $('panel').querySelectorAll('[data-heal]').forEach(b => { b.onclick = () => heal(b.dataset.heal); });
 }
 // 不是天天要用的事：一排小按钮，第二行写一句状态（太长就省略）
@@ -1981,7 +1995,23 @@ function askBuddy(riverside = false) {
     buttons: [...ok.map((n) => [`和${n.who}一起去`, () => goOut(n.id, riverside), 'main']), ['一个人去', () => goOut(null, riverside), ok.length ? '' : 'main']],
   });
 }
-function goOut(b, riverside = false) { G.buddy = b; if (riverside) return River.enter(); G.phase = 'map'; G.at = 'home'; G.target = null; save(); render(); }
+function goOut(b, riverside = false) {
+  const gate = $('scene').querySelector('[data-yard-exit]'), yard = gate?.ownerSVGElement;
+  const bounds = yard?.getBoundingClientRect();
+  G.buddy = b;
+  if (riverside) River.enter();
+  else { G.phase = 'map'; G.at = 'home'; G.target = null; save(); render(); }
+  if (!bounds?.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  gate.remove();
+  const layer = document.createElement('div');
+  layer.className = 'yard-departure';
+  layer.inert = true;
+  layer.setAttribute('aria-hidden', 'true');
+  Object.assign(layer.style, {left: bounds.left + 'px', top: bounds.top + 'px', width: bounds.width + 'px'});
+  layer.append(yard);
+  document.body.append(layer);
+  layer.animate([{opacity:1}, {opacity:1, offset:.72}, {opacity:0}], {duration:550}).finished.then(() => layer.remove());
+}
 // 只在第一次看当日地图时抽线索。同一游戏日往返、刷新都沿用已经看到的线索。
 function fieldToday() {
   if (G.field?.day !== G.day) {
@@ -2356,12 +2386,14 @@ function startWave(w) {
   const c = waveCounts(N.d, w, !N.guardian && !Guidance.open(2));
   const types = Object.entries(c).flatMap(([t, n]) => Array(n).fill(t)).sort(() => Math.random() - 0.5);
   N.spawns = types.map((type, i) => ({ at: N.t + 1.5 + (i * NIGHT.spread) / types.length, type, wave: w, c }));
+  if (N.d === 1 && !N.guardian && !Guidance.open(2) && N.offer.includes('sweep') && N.pk.sweep) LoopCore.pairSweepSpawns(N.spawns);
   N.wave = w;
   N.picking = false;
   $('nwave').textContent = `第 ${w + 1} 波 / 共 ${NIGHT.waves} 波：` + Object.entries(c).filter(([, n]) => n).map(([t, n]) => `${GHOSTS[t].name} ×${n}`).join(' · ');
 }
 function perkAvailable(id) {
   const p = PERKS[id], have = N.pk[id] || 0;
+  if (!p || !LoopCore.perkHasTarget(id, N.d, N.wave, !N.guardian && !Guidance.open(2))) return false;
   if (!Guidance.open(2) && ['pierce','burn','lampstr','bowplus','bowfast'].includes(id)) return false;
   if (have && !p.stack) return false;
   if (id === 'bowfast' && !N.bows.length) return false;
@@ -2372,7 +2404,8 @@ function perkAvailable(id) {
 function offerPerks() {
   N.picking = true;
   const pool = Object.keys(PERKS).filter(perkAvailable).sort(() => Math.random() - 0.5);
-  N.offer = pool.slice(0, 3);
+  const opening = N.d === 1 && !N.guardian && !Guidance.open(2) && N.wave === 0;
+  N.offer = opening ? [...LoopCore.FIRST_NIGHT_PERKS] : pool.slice(0, 3);
   showPerkChoice();
 }
 function showPerkChoice() {
@@ -2454,7 +2487,13 @@ async function startNight(guardian) {
     }
     $('nwave').textContent = resume.waveText;
     if (N.ally) $('nally').innerHTML = person(lookOf(INSPIRE[N.ally.n.look][1]), 'angry', 'adult', 60, 498, 0.2);
-    if (N.picking) showPerkChoice();
+    if (N.picking) {
+      // 旧存档可能停在已不适用的选项上；仍有效的选项保留在原位置。
+      const choices = N.offer.filter(perkAvailable);
+      const extras = Object.keys(PERKS).filter(id => perkAvailable(id) && !choices.includes(id));
+      N.offer = N.offer.map(id => choices.includes(id) ? id : extras.shift());
+      showPerkChoice();
+    }
   } else startWave(0);
   if (guardian) toast('你是护家神：子孙在守门，你在旁边显灵。');
   N.last = performance.now();
@@ -2572,6 +2611,7 @@ function spawnGhost(sp) {
   const T = GHOSTS[sp.type], hpMul = (1 + NIGHT.hpPerDay * (N.d - 1)) * (1 + NIGHT.hpPerWave * sp.wave);
   const g = { id: ++gidN, type: sp.type, hp: T.hp * hpMul, max: T.hp * hpMul, lane: rnd(-0.85, 0.85), x: 180, y: rnd(96, 122), ox: 0, k: 0.55, tx: 180 + rnd(-48, 48), ty: 424 + rnd(-6, 4), speed: T.speed * rnd(0.85, 1.15), state: 'walk', bashT: rnd(0.2, 0.8), name: ghostName(), ph: rnd(0, 6.28), hit: T.hit, flash: 0, lit: null };
   if (sp.type === 'fly') g.ty -= 34;
+  if (sp.lane !== undefined) { g.lane = sp.lane; g.y = 110; }
   N.names.push(g.name);
   g.look = randomLook(); g.expr = pick(['angry', 'rage', 'gloomy']); g.age = Math.random() < 0.5 ? 'elder' : 'adult';
   mountGhost(g);
@@ -2675,7 +2715,13 @@ function hitAt(x, y) {
   if (m < 0.7 && !crit && N.t > N.hintT) { N.hintT = N.t + 1.5; floatText(g.x + g.ox, g.y - 124 * g.k, '打不动', 'weak'); }
   const c = ghostCenter(g);
   hurtGhost(g, dmg, crit || m >= 1.5 ? 'crit' : m < 0.7 ? 'weak' : '', true);
-  if (N.pk.sweep) for (const o of N.ghosts.slice()) { if (o === g || !revealed(o)) continue; const oc = ghostCenter(o); if (Math.hypot(oc.x - c.x, oc.y - c.y) < 70) hurtGhost(o, Math.max(1, Math.round(dmg / 2)), 'weak', true); }
+  if (N.pk.sweep) for (const other of N.ghosts.slice()) {
+    if (other === g || !revealed(other)) continue;
+    const near = ghostCenter(other);
+    if (Math.hypot(near.x - c.x, near.y - c.y) >= 70) continue;
+    line(c.x, c.y, near.x, near.y, '#ffe196', 4);
+    hurtGhost(other, Math.max(1, Math.round(dmg / 2)), 'weak', true);
+  }
 }
 // 空格：打离门最近、看得见的鬼
 function autoHit() { const g = N.ghosts.filter(revealed).sort((a, b) => b.y - a.y)[0]; if (g) { const c = ghostCenter(g); hitAt(c.x, c.y); } }

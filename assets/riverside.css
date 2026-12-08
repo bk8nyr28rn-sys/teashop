@@ -161,6 +161,28 @@ body[data-phase='river'] .hud {
 .rb-nudge {
   animation: rb-signal 0.5s ease-in-out 3 alternate;
 }
+[data-yard-exit] { cursor: pointer; }
+[data-yard-exit]:focus-visible > rect { stroke: #fff0bd; stroke-width: 3px; }
+.yard-departure { position: fixed; z-index: 10; pointer-events: none; }
+.yard-departure .yard-walker { animation: yard-walk 410ms ease-in-out both; }
+.yard-departure .yard-leaf {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: yard-open 300ms 70ms ease-out both;
+}
+@keyframes yard-walk { to { transform: translate(-40px, 40px); } }
+@keyframes yard-open { to { transform: scaleX(.16); } }
+@media (prefers-reduced-motion: no-preference) {
+  .rb-moor-guide { animation: rb-signal .9s ease-in-out infinite alternate; }
+  .rb-loose-log { animation: rb-bob 1.8s ease-in-out infinite alternate; }
+  .rb-loose-log.loose-1 { animation-delay: -.9s; }
+  .rb-tied-logs { animation: rb-bob 2.6s ease-in-out infinite alternate; }
+  .rb-loose-log.rb-join > g { animation: rb-settle .36s ease-out; }
+  .rb-tighten { animation: rb-wrap .48s ease-out; }
+}
+@keyframes rb-bob { to { transform: translateY(-1.6px); } }
+@keyframes rb-settle { from { translate: 12px -6px; } 70% { translate: -2px 0; } }
+@keyframes rb-wrap { from { stroke-dasharray: 19; stroke-dashoffset: 19; } to { stroke-dasharray: 19; stroke-dashoffset: 0; } }
 @keyframes rb-appear {
   from {
     opacity: 0.25;

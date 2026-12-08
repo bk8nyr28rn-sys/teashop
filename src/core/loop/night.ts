@@ -1,6 +1,6 @@
 import { Rng } from '../rng';
 import { AGE_FX, balanceAge, CFG, nextRandom, RULE_VERSION } from './base';
-import { COOP, DOORS, GHOSTS, MULT, NIGHT, PERKS, waveCounts } from './night-config';
+import { COOP, DOORS, FIRST_NIGHT_PERKS, GHOSTS, MULT, NIGHT, PERKS, pairSweepSpawns, perkHasTarget, waveCounts } from './night-config';
 import type { GhostType, PerkId } from './night-config';
 import type { House, Item, Person, Treasure } from './state';
 import { nightPayout, planNightLoot, type NightLootPlan } from './settlement';
@@ -57,7 +57,7 @@ export interface NightGhost {
   lookSeed: number;
 }
 
-interface Spawn { at: number; type: GhostType; wave: number }
+interface Spawn { at: number; type: GhostType; wave: number; lane?: number }
 interface Crossbow { x: number; y: number; cd: number }
 interface FamilyHelper { dmg: number; rate: number; cd: number }
 interface Ally { id: string; t: number; cd: number }
@@ -84,7 +84,7 @@ export interface NightResult {
 }
 
 export interface NightState {
-  ruleVersion: 1 | typeof RULE_VERSION;
+  ruleVersion: 1 | 2 | typeof RULE_VERSION;
   seed: number;
   rngState: number;
   cosmeticSeedState: number;
@@ -229,6 +229,7 @@ export function startWave(n: NightState, wave: number): void {
   const draw = eventRng(n.seed, wave, 0);
   orderNightDeck(types, () => draw.next());
   n.spawns = types.map((type, i) => ({ at: n.t + NIGHT.waveDelay + i * NIGHT.spread / types.length, type, wave }));
+  if (n.ruleVersion >= 3 && swordOnly && n.d === 1 && n.offer.includes('sweep') && n.pk.sweep) pairSweepSpawns(n.spawns);
   n.wave = wave;
   n.spawnedInWave = 0;
   n.offer = [];
@@ -237,6 +238,7 @@ export function startWave(n: NightState, wave: number): void {
 }
 
 export function perkAvailable(n: NightState, id: PerkId): boolean {
+  if (n.ruleVersion >= 3 && !perkHasTarget(id, n.d, n.wave, !n.guardian && !n.advancedItems)) return false;
   if ((!n.advancedItems && equipmentPerks.includes(id)) || (n.pk[id] && !PERKS[id].stack)) return false;
   if (id === 'bowfast') return n.bows.length > 0;
   if (id === 'lampstr') return !n.traps.lamp;
@@ -247,7 +249,8 @@ export function perkAvailable(n: NightState, id: PerkId): boolean {
 function offerPerks(n: NightState): void {
   const pool = perkIds.filter(id => perkAvailable(n, id));
   const draw = eventRng(n.seed, n.wave, 200);
-  n.offer = orderNightDeck(pool, () => draw.next()).slice(0, NIGHT.offerCount);
+  const opening = n.ruleVersion >= 3 && n.d === 1 && !n.guardian && !n.advancedItems && n.wave === 0;
+  n.offer = opening ? [...FIRST_NIGHT_PERKS] : orderNightDeck(pool, () => draw.next()).slice(0, NIGHT.offerCount);
   n.picking = true;
   // 两个人一起打：守住一波，两个人各挑一个本事
   if (n.guests?.length) { n.pickers = ['host', ...n.guests.map(g => g.id)]; n.pickedBy = []; }
@@ -294,6 +297,7 @@ function spawnGhost(n: NightState, sp: Spawn): void {
   rng.next();
   rng.next();
   g.ph = between(cfg.phase);
+  if (sp.lane !== undefined) { g.lane = sp.lane; g.y = 110; }
   n.ghosts.push(g);
 }
 

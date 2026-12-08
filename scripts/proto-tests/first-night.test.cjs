@@ -6,7 +6,7 @@ const { wrap } = require('./lib.cjs');
 (async () => {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, offline: true });
     await page.goto(pathToFileURL(wrap('loop')).href);
     await page.getByRole('button', { name: '开始', exact: true }).click();
     await page.locator('[data-a=night]').click();
@@ -16,6 +16,21 @@ const { wrap } = require('./lib.cjs');
 
     // 只加速等待和出剑，实际出怪、页面挑本事和第五波结算均走游戏入口。
     for (const [wave, count] of [3, 4, 6, 7, 9].entries()) {
+      if (wave === 1) {
+        const before = await page.evaluate(() => {
+          while (N.ghosts.length < 2) nightStep(.05);
+          return N.ghosts.slice(0, 2).map(g => g.hp);
+        });
+        const xy = await page.evaluate(() => {
+          const svg = $('nsvg'), p = svg.createSVGPoint();
+          Object.assign(p, ghostCenter(N.ghosts[0]));
+          const screen = p.matrixTransform(svg.getScreenCTM());
+          return {x: screen.x, y: screen.y};
+        });
+        await page.touchscreen.tap(xy.x, xy.y);
+        const after = await page.evaluate(() => N.ghosts.slice(0, 2).map(g => g.hp));
+        assert.ok(after[0] < before[0] && after[1] < before[1], '一剑让两只鬼同时掉血');
+      }
       const spawned = await page.evaluate(() => {
         cancelAnimationFrame(raf);
         const seen = new Map(N.ghosts.map(g => [g.id, g.type]));
@@ -27,7 +42,12 @@ const { wrap } = require('./lib.cjs');
         return [...seen.values()];
       });
       assert.deepEqual(spawned, Array(count).fill('evil'), '第 ' + (wave + 1) + ' 波的实际敌阵');
-      if (wave < 4) await page.locator('#sheet .perk').first().click();
+      if (wave < 4) {
+        const offer = await page.evaluate(() => N.offer);
+        assert.ok(offer.every(id => !['qi','ear','eye','lampstr'].includes(id)));
+        if (wave === 0) assert.deepEqual(offer, ['sweep', 'heavy', 'rain']);
+        await page.locator('#sheet .perk').first().tap();
+      }
     }
     await page.getByRole('button', { name: '天亮了', exact: true }).click();
     await page.waitForFunction(() => G.day === 2);
