@@ -55,6 +55,14 @@ const Guidance = (() => {
     return 'rest';
   }
   function wording(id) {
+    if (G.phase === 'river' && id === 'carry' && G.river.hand?.startsWith('wood') && !G.river.raft)
+      return ['把木头搬到码头，或带回家', '码头旁描着一道空位，点那里放下木头。抱回家则能劈成柴。', thoughts.carry[2]];
+    if (G.phase === 'river' && ['find', 'porter', 'carry'].includes(id) && G.river.focus === 'pair')
+      return [G.river.belt ? '给两根木头系上绳' : '找根绳，把木头系成排', '系好就能坐排回家，也可以搬走一根另作他用。', thoughts[id][2]];
+    if (G.phase === 'river' && ['find', 'porter'].includes(id) && G.river.belt && River.pairReady())
+      return ['带着绳回到两根木头旁', '点码头边并排的木头，就能系绳。', thoughts[id][2]];
+    if (G.phase === 'river' && ['find', 'carry'].includes(id) && G.river.focus === 'raft')
+      return ['坐自己扎的木排回家', '点木排旁的「回家」就能顺流回院子，路上花五分钟。', thoughts[id][2]];
     if (id === 'find' && G.river.belt && G.river.helped)
       return ['看看岸边还有什么能带走', '走近木头、石头或草药就能动手，空手回家也行。', thoughts.find[2]];
     if (id === 'dawn' && G.phase === 'intro')

@@ -50,7 +50,7 @@ const { wrap } = require('./lib.cjs');
       ]) {
         await page.locator('[data-r-target="' + id + '"] > rect:last-child').tap();
         await page.waitForFunction((id) => G.river.focus === id, id);
-        if (id === 'herb' || id === 'porter') await page.locator('[data-r-act="hail"]').tap();
+        if (id === 'porter') await page.locator('[data-r-act="hail"]').tap();
       }
       const result = await page.evaluate(() => {
         cancelAnimationFrame(window.frameSample);

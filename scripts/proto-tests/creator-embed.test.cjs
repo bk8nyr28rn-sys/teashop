@@ -7,7 +7,7 @@ const { ROOT, OUT } = require('./lib.cjs');
 async function checkEdition(browser, gamePath, creatorPath, takeScreenshots) {
   const gameURL = pathToFileURL(path.join(ROOT, gamePath)).href;
   const creatorURL = pathToFileURL(path.join(ROOT, creatorPath)).href;
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, offline: true });
+  const context = await browser.newContext({ viewport: { width: takeScreenshots ? 320 : 390, height: takeScreenshots ? 640 : 844 }, hasTouch: true, isMobile: true, offline: true });
   const external = [], errors = [];
   try {
     // 即使请求被断网阻止，只要尝试访问外部也让测试失败。
@@ -17,6 +17,13 @@ async function checkEdition(browser, gamePath, creatorPath, takeScreenshots) {
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
     await page.goto(creatorURL);
     assert.equal(await page.locator('#embed-actions').isVisible(), false);
+    await page.locator('#tab-face').tap();
+    await page.locator('#o-earShape-point').tap();
+    await page.locator('#tab-share').tap();
+    await page.getByRole('button', {name:'街头乐手'}).tap();
+    assert.equal(await page.evaluate(() => S.earShape), 'point', '直接打开灵感页也默认只换穿搭');
+    await page.locator('#restore-style').tap();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.locator('#tab-acc').click();
     await page.locator('#o-head-pin').click();
     const standalone = await page.evaluate(() => localStorage.getItem('wulin-creator'));
@@ -38,10 +45,23 @@ async function checkEdition(browser, gamePath, creatorPath, takeScreenshots) {
     assert.equal(page.frames()[1].url(), creatorURL + '?embed=1');
     await frame.locator('#tab-acc').click();
     assert.equal(await frame.locator('#o-head-none').getAttribute('aria-pressed'), 'true');
-    await frame.locator('#pick-style').click();
+    await frame.locator('#pick-character').tap();
     await frame.getByRole('button', { name: '海岸来客' }).click();
-    await frame.locator('#clothing-only').check();
-    await frame.getByRole('button', { name: '街头乐手' }).click();
+    const code = frame.locator('#code-out');
+    const original = await code.inputValue();
+    await frame.locator('#pick-style').tap();
+    await frame.getByRole('button', { name: '街头乐手' }).tap();
+    const dressed = await code.inputValue();
+    assert.notEqual(dressed, original);
+    await frame.locator('#restore-style').tap();
+    assert.equal(await code.inputValue(), original);
+    assert.equal(await frame.locator('#restore-style').isDisabled(), true);
+    await frame.getByRole('button', { name: '街头乐手' }).tap();
+    await frame.locator('#pick-character').tap();
+    await frame.getByRole('button', { name: '街头乐手' }).tap();
+    assert.notEqual(await code.inputValue(), dressed);
+    await frame.locator('#restore-style').tap();
+    assert.equal(await code.inputValue(), dressed);
     await frame.locator('#tab-acc').click();
     assert.equal(await frame.locator('#o-head-phones').getAttribute('aria-pressed'), 'true');
     await frame.locator('#o-head-hat').click();
@@ -54,6 +74,8 @@ async function checkEdition(browser, gamePath, creatorPath, takeScreenshots) {
     assert.equal(JSON.parse(saved).account.look.head, 'hat');
     assert.equal(JSON.parse(saved).account.look.earShape, 'fin');
     assert.equal(JSON.parse(saved).account.look.splitEyes, true);
+    assert.equal(JSON.parse(saved).account.look.hairBack, 'long');
+    assert.equal(JSON.parse(saved).account.look.skin, '#B1D7C2');
     assert.equal(JSON.parse(saved).account.look.top, 'hoodie');
     assert.equal(await page.evaluate(() => ME.head), 'hat');
     if (takeScreenshots) await page.screenshot({ path: path.join(OUT, 'back-in-game.png'), animations: 'disabled' });

@@ -47,6 +47,25 @@ export const PERKS = {
   coins: { n: '纸钱雨', d: '每打散一个鬼，多掉 3 文纸钱', stack: true },
 } as const;
 export type PerkId = keyof typeof PERKS;
+export const FIRST_NIGHT_PERKS: readonly PerkId[] = ['sweep', 'heavy', 'rain'];
+
+export function perkHasTarget(id: PerkId, day: number, completedWave: number, swordOnly: boolean): boolean {
+  const target = id === 'qi' ? 'fly' : ['ear', 'eye', 'lampstr'].includes(id) ? 'shade' : null;
+  if (!target) return true;
+  for (let w = completedWave + 1; w < NIGHT.waves; w++) {
+    if (waveCounts(day, w, swordOnly)[target] > 0) return true;
+  }
+  return false;
+}
+
+// 同时从两条相邻小路进场，两人都在横扫范围内，仍分别承受实际命中的伤害。
+export function pairSweepSpawns(spawns: { at: number; lane?: number }[]): void {
+  const [first, second] = spawns;
+  if (!first || !second) return;
+  first.lane = -.43;
+  second.lane = .43;
+  second.at = first.at;
+}
 
 export const NIGHT = {
   waves: 5, spread: 3.5, hpPerDay: 0.2, hpPerWave: 0.06, hitPerDay: 0.12,

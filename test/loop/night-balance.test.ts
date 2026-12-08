@@ -17,11 +17,13 @@ describe('亲守五波的难度回归', () => {
     expect(manualRow(1, 0, 0, 4, 'sword').wins).toBe(12);
   });
 
-  it.each([[1.5, 180], [2, 198], [3, 200], [4, 200]])(
+  // 第三版带路首夜保证可用的起手本事，选择横扫时有一对并肩出现的恶鬼。
+  it.each([[1.5, 200], [2, 200], [3, 200], [4, 200]])(
     '带路首夜每秒 %i 下，固定 200 局守住 %i 局', (rate, wins) => {
       const r = manualRow(1, 0, 0, rate, 'firstNight', 200);
       expect(r.wins).toBe(wins);
-      if (rate === 2) expect(100 * r.hpWhenWon!).toBeCloseTo(96.5, 1);
+      if (rate === 1.5) expect(100 * r.hpWhenWon!).toBeCloseTo(98.43, 2);
+      if (rate === 2) expect(r.hpWhenWon).toBe(1);
     });
 });
 

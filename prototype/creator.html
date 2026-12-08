@@ -172,7 +172,8 @@ html:has(body.embedded) { scroll-padding-bottom: calc(76px + env(safe-area-inset
     </div>
     <div class="rowbar">
       <button class="act main" id="random" type="button">随机捏一个</button>
-      <button class="act" id="pick-style" type="button">试造型</button>
+      <button class="act" id="pick-style" type="button">试穿搭</button>
+      <button class="act" id="pick-character" type="button">换整套人物</button>
       <button class="act" id="reset" type="button">恢复默认</button>
       <span class="count" id="count"></span>
     </div>
@@ -832,13 +833,19 @@ function background(kind) {
 // ---------------- 状态 ----------------
 const embedded = window.parent !== window && new URLSearchParams(location.search).get('embed') === '1';
 let S = (!embedded && loadState()) || { ...DEFAULT, ...EVERYDAY, draw: emptyDraw() };
+let previousStyle = null;
 const view = { expr: 'calm', age: 'adult', bg: 'day', tab: 'body', picker: null, open: new Set() };
 try { const o = JSON.parse(localStorage.getItem('wulin-open') || '[]'); if (Array.isArray(o)) view.open = new Set(o.map(String)); } catch (e) {}
 function loadState() {
   try { const raw = localStorage.getItem('wulin-creator'); if (raw) { const o = JSON.parse(raw); return { ...DEFAULT, ...o, draw: normDraw(o.draw) }; } } catch (e) {}
   return null;
 }
-function saveState() { if (!embedded) try { localStorage.setItem('wulin-creator', JSON.stringify(S)); } catch (e) {} }
+function saveState(undoStyle = null) {
+  previousStyle = undoStyle;
+  const undo = $('restore-style');
+  if (undo) undo.disabled = !undoStyle;
+  if (!embedded) try { localStorage.setItem('wulin-creator', JSON.stringify(S)); } catch (e) {}
+}
 
 // ---------------- 面板定义 ----------------
 const TABS = [
@@ -1633,13 +1640,13 @@ function drawingsWithPresetParts() {
   for (const layer of Object.values(presetLayers)) customOnly[layer] = false;
   return { ...draw, customOnly };
 }
-let clothingOnly = false;
+let clothingOnly = true;
 const wearKeys = ['top', 'sleeve', 'bottom', 'shoes', 'head', 'ear', 'neck', 'cape', 'weapon', 'weaponPos', 'pattern',
   'topColor', 'trimColor', 'bottomColor', 'shoeColor', 'headColor', 'earColor', 'neckColor', 'capeColor', 'weaponColor', 'beltColor', 'patternColor'];
 function sharePane() {
   const styles = INSPIRE.map(([name], index) => ({ name, index }));
   const ordered = [...styles.slice(6), ...styles.slice(0, 6)];
-  return `<div class="ctrl"><div class="name">试造型</div><label><input type="checkbox" id="clothing-only" ${clothingOnly ? 'checked' : ''}> 只换穿搭，保留我的脸和发型</label><div class="opts">${ordered.map(({name, index}) => `<button type="button" class="opt" id="ins-${index}">${name}</button>`).join('')}</div></div>
+  return `<div class="ctrl" id="style-options"><div class="name"><b>${clothingOnly ? '试穿搭 · 保留脸、发型和体型' : '换整套人物 · 同时换脸、发型和穿搭'}</b></div><div class="opts">${ordered.map(({name, index}) => `<button type="button" class="opt" id="ins-${index}">${name}</button>`).join('')}</div><div class="opts"><button type="button" class="act" id="restore-style" ${previousStyle ? '' : 'disabled'}>还原上次造型</button></div></div>
   <div class="code"><div class="sub">捏人码</div><p class="note">把这串码发给朋友，对方粘贴进来就能看到一模一样的人。</p>
     <textarea id="code-out" readonly>${encode(S)}</textarea>
     <div class="opts"><button type="button" class="act main" id="copy">复制捏人码</button></div>
@@ -1647,14 +1654,20 @@ function sharePane() {
     <div class="opts"><button type="button" class="act" id="load">载入</button></div><div class="toast" id="msg" role="status"></div></div>`;
 }
 function bindShare() {
-  $('clothing-only').onchange = e => { clothingOnly = e.target.checked; };
+  $('restore-style').onclick = () => {
+    if (!previousStyle) return;
+    S = previousStyle;
+    saveState(); refreshExprChips(); renderView(); renderPane();
+  };
   INSPIRE.forEach(([, o], i) => $(`ins-${i}`).addEventListener('click', () => {
+    const before = JSON.parse(JSON.stringify(S));
     const template = { ...DEFAULT, ...o };
     if (clothingOnly) {
       for (const key of wearKeys) S[key] = template[key];
       for (const layer of ['top', 'sleeve', 'bottom', 'shoes', 'head', 'back', 'cloth']) S.draw.customOnly[layer] = false;
     } else S = { ...template, draw: drawingsWithPresetParts() };
-    saveState(); renderView(); renderPane();
+    saveState(before);
+    refreshExprChips(); renderView(); renderPane();
   }));
   $('copy').addEventListener('click', () => {
     const t = $('code-out');
@@ -1716,10 +1729,13 @@ refreshExprChips();
 chipRow('age', [['child', '童年'], ['adult', '成年'], ['elder', '老年']], 'age');
 chipRow('bg', [['day', '院子白天'], ['night', '守夜'], ['plain', '纯色']], 'bg');
 $('random').addEventListener('click', randomize);
-$('pick-style').onclick = () => {
+function openStyles(onlyClothes) {
+  clothingOnly = onlyClothes;
   switchCreatorTab('share');
-  $('clothing-only').scrollIntoView({ block: 'center' });
-};
+  $('style-options').scrollIntoView({ block: 'center' });
+}
+$('pick-style').onclick = () => openStyles(true);
+$('pick-character').onclick = () => openStyles(false);
 $('reset').addEventListener('click', () => { S = { ...DEFAULT, ...EVERYDAY, draw: drawingsWithPresetParts() }; saveState(); renderView(); renderPane(); });
 renderTabs(); renderPane(); renderView(); countParts();
 if (embedded) {

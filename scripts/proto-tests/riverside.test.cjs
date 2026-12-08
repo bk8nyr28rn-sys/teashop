@@ -52,7 +52,7 @@ const { wrap, OUT, enableAllFeatures } = require('./lib.cjs');
     };
     await button('开始').click();
     await enableAllFeatures(page);
-    await click('[data-a="out"]');
+    await page.getByRole('button', { name: '推开院门去河埠' }).tap();
     await button('一个人去').click();
     const initial = await page.evaluate(() => JSON.stringify(LoopStorage.read()));
     const reset = async () => {
@@ -72,11 +72,13 @@ const { wrap, OUT, enableAllFeatures } = require('./lib.cjs');
     await page.reload();
     assert.equal(await page.locator('#rb-hint').count(), 0, '刷新不会再提示如何走路');
     assert.equal(await page.locator('#rb-description,.rb-panel').count(), 0);
-    for (const id of ['stone', 'herb', 'wood0', 'rope', 'porter']) {
+    for (const id of ['stone', 'herb', 'rope']) {
       await at(id);
-      await act('hail');
-      assert.ok((await study()).record.events.at(-1).内容.startsWith('招呼'));
+      assert.equal(await page.locator('[data-r-act="hail"]').count(), 0);
     }
+    await at('porter');
+    await act('hail');
+    assert.ok((await study()).record.events.at(-1).内容.startsWith('招呼'));
     assert.match(await page.locator('#rb-speech').innerText(), /我来搭手/);
     await page.locator('#rb-speech').waitFor({ state: 'detached', timeout: 5500 });
     await act('carry');
@@ -93,7 +95,19 @@ const { wrap, OUT, enableAllFeatures } = require('./lib.cjs');
     assert.equal(await page.locator('#rb-speech .rb-speaker').count(), 1, '初次道谢带周伯的头像');
     await page.reload();
     await at('wood0');
+    assert.equal(await page.locator('[data-r-act="tie"]').count(), 0, '单根木头不能直接系成排');
+    await at('wood1');
+    await act('carry');
+    await page.reload();
+    assert.equal((await study()).hand, 'wood1');
+    await at('dock');
+    await act('moor');
+    assert.equal((await study()).raft, false);
+    await page.reload();
+    assert.equal(await page.locator('.rb-loose-log').count(), 2);
+    const beforeTie = await page.evaluate(() => G.time);
     await act('tie');
+    assert.equal((await page.evaluate(() => G.time)) - beforeTie, 15);
     assert.equal((await study()).wood.filter((w) => w === 'raft').length, 2);
     assert.equal((await study()).belt, false);
     await snap('02-raft');
@@ -137,7 +151,7 @@ const { wrap, OUT, enableAllFeatures } = require('./lib.cjs');
     await page.setViewportSize({ width: 390, height: 844 });
     await act('untie');
     assert.equal((await study()).belt, true);
-    await at('wood0');
+    await at('pair');
     await act('tie');
     await at('wood2');
     const beforeLift = await page.evaluate(() => G.time);
@@ -212,7 +226,7 @@ const { wrap, OUT, enableAllFeatures } = require('./lib.cjs');
     await act('carry');
     assert.equal(await page.evaluate(() => G.bag[0].n), '草药');
     await at('rope');
-    await act('tie');
+    await act('carry');
     assert.equal((await study()).belt, true);
     await openHeld();
     await act('dropRope');
@@ -263,7 +277,7 @@ const { wrap, OUT, enableAllFeatures } = require('./lib.cjs');
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
     console.log(
-      'PASS 河埠 3 × 5 搭配、木柴出售、搭桥/解绳、三路回家、午集认人、夜间院石、跨日存档、试玩记录与离线加载',
+      'PASS 院门出发、手搬扎排与存档、河埠物件、木柴出售、搭桥/解绳、三路回家、午集认人、夜间院石与离线加载',
     );
   } finally {
     await browser.close();

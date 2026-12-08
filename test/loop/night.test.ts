@@ -71,6 +71,16 @@ describe('五波、目标和动作', () => {
     expect(n.spawns.filter(g => g.type === 'fly')).toHaveLength(1);
   });
 
+  it('新版首夜只推荐能用的本事，旧版战斗快照沿用原候选', () => {
+    const n = newTrial({ ...setup, day: 1 }, false);
+    for (const id of ['ear', 'eye', 'qi'] as const) expect(perkAvailable(n, id)).toBe(false);
+    n.ruleVersion = 2;
+    for (const id of ['ear', 'eye', 'qi'] as const) expect(perkAvailable(n, id)).toBe(true);
+    const later = make();
+    expect(perkAvailable(later, 'qi')).toBe(true);
+    expect(perkAvailable(later, 'ear')).toBe(true);
+  });
+
   it('第一波在 1.5 秒开始并均匀排队，移动速度和血量按鬼种及天数计算', () => {
     const n = newTrial({ ...setup, day: 5 });
     expect(n.spawns.map(s => s.at)).toEqual(n.spawns.map((_, i) => 1.5 + i * 3.5 / n.spawns.length));

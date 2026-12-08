@@ -13,18 +13,21 @@ const River = (() => {
     market: '集市口',
     ditch: '水沟',
     raft: '木排',
+    dock: '码头放木处',
+    pair: '并排的两根木头',
   };
   const verbs = { carry: '搬', tie: '用绳子', hail: '招呼' };
   const placeNames = ['宝物架旁', '院门左边', '院门右边'];
-  const initialWood = [
-    [66, 236],
-    [95, 250],
-    [116, 267],
-  ];
+  const berths = [[74, 211], [78, 220]];
+  const initialWood = [berths[0], [188, 329], [151, 114]];
   const type = (id) => (id?.startsWith('wood') ? 'wood' : id);
   const name = (id) => labels[type(id)] || '石板路';
   const point = (x, y) => ({ x, y });
   const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  // 位置直接存在原来的 wood 数组中。旧存档中的散木、桥料和成排木仍有各自的归属。
+  function berthedWood() {
+    return berths.map(([x, y]) => state().wood.findIndex(p => p?.x === x && p.y === y));
+  }
   const firstVisit = () => G.day === 1 && !G.river?.visited;
   const tide = () => clamp((G.time - CFG.dayStart) / 300, 0, 1);
   const high = () => tide() >= 0.72;
@@ -120,7 +123,10 @@ const River = (() => {
       r.herb = point(159, 280);
       r.helper = false;
       r.wood.forEach((w, i) => {
-        if (w === 'firewood') r.wood[i] = point(...initialWood[i]);
+        if (w === 'firewood') {
+          const occupied = i === 0 && (r.raft || berthedWood()[0] >= 0);
+          r.wood[i] = occupied ? point(215, 252) : point(...initialWood[i]);
+        }
       });
     }
     notice = null;
@@ -173,9 +179,13 @@ const River = (() => {
       { id: 'market', x: 269, y: 117 },
       { id: 'ditch', x: 155, y: 315 },
     ];
+    const slots = berthedWood();
+    const paired = slots.every(i => i >= 0);
     r.wood.forEach((pos, i) => {
-      if (pos && typeof pos === 'object') t.push({ id: 'wood' + i, ...pos });
+      if (pos && typeof pos === 'object' && !(paired && slots.includes(i))) t.push({ id: 'wood' + i, ...pos });
     });
+    if (paired) t.push({ id: 'pair', x: 76, y: 215 });
+    else if (!r.raft && type(r.hand) === 'wood') t.push({ id: 'dock', x: 106, y: 196 });
     for (const k of ['rope', 'stone', 'herb'])
       if (r[k] && typeof r[k] === 'object') t.push({ id: k, ...r[k] });
     let porter =
@@ -198,7 +208,7 @@ const River = (() => {
     return point(Math.round(clamp(p.x, left(y) + (high() ? 14 : 0), right)), Math.round(y));
   }
   function landing(t) {
-    if (t.id === 'raft' || (type(t.id) === 'wood' && t.x < left(t.y))) return point(107, 201);
+    if (['raft', 'pair', 'dock'].includes(t.id) || (type(t.id) === 'wood' && t.x < left(t.y))) return point(107, 201);
     return ground(t);
   }
   function woodArt(x, y, angle = 0) {
@@ -214,7 +224,8 @@ const River = (() => {
     return `<g transform="translate(${x} ${y})" stroke="#2b6448" stroke-width="1.3"><path d="M0 2q-14-2-11-14Q0-10 0 2q3-17 12-18Q15-3 0 2q-4-18 2-22Q8-12 0 2" fill="#73a854"/><g fill="#eac3cf" stroke="#aa6d89"><circle cx="-9" cy="-13" r="2.6"/><circle cx="3" cy="-20" r="2.7"/><circle cx="12" cy="-16" r="2.4"/></g></g>`;
   }
   function raftArt() {
-    return `<g transform="translate(76 215) rotate(-16)"><ellipse cy="6" rx="31" ry="13" fill="#315f5977"/>${[-6, 0, 6].map((y) => `<rect x="-27" y="${y - 3}" width="54" height="6" rx="3" fill="#b7844f" stroke="#674b34"/><path d="M-22 ${y}h42" stroke="#e1b878"/>`).join('')}<path d="M-16-10v20m3-20v20M15-10v20m3-20v20" stroke="#f3d385" stroke-width="2"/><path d="M18-8q8-12 25-10" fill="none" stroke="#b48542" stroke-width="2"/></g>`;
+    return `<g class="rb-tied-logs">${berths.map(([x,y]) => woodArt(x,y,-18)).join('')}
+      <g transform="translate(76 215) rotate(-18)" fill="none" stroke="#ffda89" stroke-width="2.4"><path class="rb-lashing" d="M-10 -9v18m3 -18v18M7 -9v18m3 -18v18"/><path d="M10 -6q9 -8 20 -6" stroke="#aa7b44"/></g></g>`;
   }
   function art(t) {
     const { id, x, y } = t;
@@ -235,6 +246,12 @@ const River = (() => {
         );
       case 'raft':
         return raftArt();
+      case 'pair':
+        return berths.map(([bx,by], i) => `<g class="rb-loose-log loose-${i}">${woodArt(bx,by,-18)}</g>`).join('');
+      case 'dock': {
+        const [bx, by] = berths[berthedWood().indexOf(-1)];
+        return `<g class="rb-moor-guide" fill="none" stroke="#fff0b5" stroke-width="2"><rect x="${bx - 17}" y="${by - 4}" width="34" height="8" rx="4" fill="transparent" stroke-dasharray="4 2" transform="rotate(-18 ${bx} ${by})"/><path d="M${x+2} ${y-5} Q${x} ${y+4} ${bx+9} ${by-2} l6 -1 m-6 1 2 -5"/></g>`;
+      }
       case 'ditch':
         return `<path d="M118 325q18-4 29-9t24-9l20-4-17 6q-17 3-26 10t-30 11z" fill="#938767"/><path d="M118 324q21-5 32-11t40-10q-26 8-38 15t-34 10z" fill="#8eaf9a"/>${G.river.bridge ? woodArt(x, y, -83) : ''}${high() ? '<path d="M120 314q22-2 40-11t32-7q-14 12-36 20t-37 15z" fill="#78ab9c" opacity=".77"/><path d="M135 316q12-2 19-6m9-2 13-5" fill="none" stroke="#cce2cf"/>' : ''}`;
       default:
@@ -243,9 +260,11 @@ const River = (() => {
   }
   function targetMarkup(t) {
     const selected = G.river.focus === t.id;
+    const wide = t.id === 'raft' || t.id === 'pair';
+    const top = t.id === 'porter' ? 44 : wide ? 28 : 19;
     return `<g class="rb-target" role="button" tabindex="0" data-r-target="${t.id}" aria-label="${name(t.id)}"><title>${name(t.id)}</title>
       ${selected ? `<ellipse cx="${t.x}" cy="${t.y + 1}" rx="21" ry="8" fill="#ffe6a457" stroke="#fff0b3" stroke-width="1.7"/>` : ''}
-      ${art(t)}<rect x="${t.x - (t.id === 'raft' ? 26 : 18)}" y="${t.y - (t.id === 'porter' ? 44 : 19)}" width="${t.id === 'raft' ? 52 : 36}" height="${t.id === 'porter' ? 55 : 37}" fill="transparent"/></g>`;
+      ${art(t)}<rect x="${t.x - (wide ? 35 : 18)}" y="${t.y - top}" width="${wide ? 70 : 36}" height="${t.id === 'porter' ? 55 : top + 18}" fill="transparent"/></g>`;
   }
   function water() {
     const t = tide();
@@ -324,13 +343,23 @@ const River = (() => {
   function controlsFor(id) {
     const r = state();
     if (heldMenu) return r.hand ? btn('drop', '放下', 'drop') : r.belt ? btn('dropRope', '放绳', 'drop') : '';
-    if (verbsFor(id))
-      return (
-        btn('carry', id === 'herb' ? '采' : id === 'rope' ? '拿' : '搬') +
-        btn('tie', '用绳') +
-        btn('hail', '招呼')
-      );
+    if (id === 'pair') return (r.belt ? btn('tie', '系成排', 'tie') : btn('findRope', '去拿绳', 'tie')) + (!r.hand ? btn('carry', '搬走一根') : '');
+    if (id === 'dock' || (type(id) === 'wood' && type(r.hand) === 'wood' && berthedWood().includes(Number(id.slice(4)))))
+      return btn('moor', berthedWood().some(i => i >= 0) ? '并排放下' : '放到码头', 'drop');
+    if (type(id) === 'wood') {
+      if (r.hand) return btn('drop', '放下手中物', 'drop');
+      const log = r.wood[Number(id.slice(4))];
+      return high() && log.x < 128 && r.belt ? btn('tie', '用绳捞起') : btn('carry', '搬起');
+    }
     switch (id) {
+      case 'rope':
+        return btn('carry', '拿绳');
+      case 'stone':
+        return btn('carry', '搬起') + (r.belt ? btn('tie', '用绳兜起') : '');
+      case 'herb':
+        return high() && r.belt ? btn('tie', '用绳采药') : btn('carry', '采药');
+      case 'porter':
+        return btn('carry', '抬扁担') + btn('tie', '用绳') + btn('hail', '招呼');
       case 'raft':
         return btn('raftHome', '回家 · 5 分') + btn('untie', '收排');
       case 'home':
@@ -386,8 +415,9 @@ const River = (() => {
       ay = anchor.y * scale,
       w = menu.offsetWidth,
       h = menu.offsetHeight;
-    const padding = anchor.id === 'porter' ? 60 : anchor.id === 'held' ? 15 : 23;
-    const side = anchor.id === 'raft' || anchor.id === 'porter' ? 36 : 22;
+    const wide = ['raft', 'pair'].includes(anchor.id);
+    const padding = anchor.id === 'porter' ? 60 : wide ? 28 : anchor.id === 'held' ? 15 : 23;
+    const side = wide || anchor.id === 'porter' ? 36 : 22;
     const x = clamp(ax - w / 2, gap, width - w - gap),
       y = clamp(ay - h / 2, gap, height - h - gap);
     const slots = [
@@ -399,28 +429,37 @@ const River = (() => {
     for (const edgeX of [clamp(ax - 16, gap, width - w - gap), clamp(ax - w + 16, gap, width - w - gap)]) {
       slots.push([edgeX, ay + 19 * scale + gap], [edgeX, ay - padding * scale - h - gap]);
     }
+    for (const edgeX of [gap, width - w - gap]) {
+      slots.push([edgeX, ay + 19 * scale + gap], [edgeX, ay - padding * scale - h - gap]);
+    }
+    // 码头的人和物挨得紧。沿着上下两侧逐步找空处，优先用离目标最近的一排。
+    for (let offset = 16; offset < height; offset += 16) {
+      for (const left of [x, gap, width - w - gap]) {
+        slots.push([left, ay + 19 * scale + gap + offset], [left, ay - padding * scale - h - gap - offset]);
+      }
+    }
     // 不盖到目标；几处都放得下时，保留人物和邻近物件的点按区域。
     const protect = all
       .filter((t) => t.id !== anchor.id)
-      .map((t) => ({ x: t.x * scale, y: (t.y - (t.id === 'porter' ? 20 : 4)) * scale }));
-    protect.push({ x: heroX * scale, y: (r.p.y - 25) * scale });
+      .map((t) => ({ x: t.x * scale, y: (t.y - (t.id === 'porter' ? 17 : 0)) * scale }));
+    if (r.hand || r.belt) protect.push({ x: heroX * scale, y: (r.p.y - 59) * scale });
     let best = null;
+    const bb = bubble?.getBoundingClientRect(), origin = board.getBoundingClientRect();
     for (const [left, top] of slots) {
       if (left < gap - 1 || top < gap - 1 || left + w > width - gap + 1 || top + h > height - gap + 1)
         continue;
       const blocked = protect.filter(
         (p) => p.x > left - 8 && p.x < left + w + 8 && p.y > top - 8 && p.y < top + h + 8,
       ).length;
-      const bb = bubble?.getBoundingClientRect(),
-        origin = board.getBoundingClientRect();
       const hitsSpeech =
         bb &&
         left + origin.left < bb.right &&
         left + w + origin.left > bb.left &&
         top + origin.top < bb.bottom &&
         top + h + origin.top > bb.top;
-      const score = blocked + (hitsSpeech ? 10 : 0);
+      const score = blocked * 10 + (hitsSpeech ? 1 : 0);
       if (!best || score < best.score) best = { left, top, score };
+      if (score === 0) break;
     }
     menu.style.left = (best?.left ?? x) + 'px';
     menu.style.top = (best?.top ?? clamp(ay + 20 * scale, gap, height - h - gap)) + 'px';
@@ -580,6 +619,8 @@ const River = (() => {
     G.time = Math.min(CFG.dusk, G.time + minutes);
   }
   function describe(id) {
+    if (id === 'dock') return '木头可以并排放在码头边。';
+    if (id === 'pair') return '两根木头碰在一起，还差一道绳结。';
     const r = state();
     if (id === 'far') return '远路难提重物。先放下手里的东西，或带它回家。';
     if (type(id) === 'wood') return `这根长木能绑排，搬回家也能劈成 ${LoopCore.FIREWOOD_PER_LOG} 件柴。`;
@@ -681,24 +722,6 @@ const River = (() => {
         nudge = r.raft ? 'raft' : 'rope';
         return r.raft ? '绳子系在木排上。到码头解绳，就能拿回来。' : '先把岸上的麻绳拿在手边。';
       }
-      if (k === 'wood') {
-        const logs = targets().filter((o) => type(o.id) === 'wood' && o.x < 155 && apart(o, here) <= 70);
-        if (logs.length < 2) {
-          notice = { kind: 'hint', text: '浮木 ' + logs.length + ' / 2', until: performance.now() + 3000 };
-          return '岸边需要两根挨近的浮木。';
-        }
-        if (here.x >= 155) {
-          hintOnce('launch', '在码头边绑排。');
-          return '木排得在码头下水。把木头搬回河沿再绑。';
-        }
-        [here, logs.find((o) => o.id !== id)].forEach((o) => put(o.id, 'raft'));
-        r.belt = false;
-        r.rope = 'raft';
-        r.raft = true;
-        r.focus = 'raft';
-        spend(15);
-        return '两根浮木并在一起，麻绳绞紧。木排能载你顺水回家了。';
-      }
       if (k === 'porter') {
         if (r.helped) {
           spend(2);
@@ -709,6 +732,7 @@ const River = (() => {
         return '你把绳头递给周伯，两个人一起拉出了箩筐。「午集来找我！」';
       }
       if (k === 'herb') return harvest();
+      if (k === 'wood') return lift(id);
       if (k === 'stone') {
         if (r.hand) {
           nudge = 'held';
@@ -718,24 +742,23 @@ const River = (() => {
         return '绳套兜住了石头。' + msg;
       }
     }
-    if (v === 'hail') {
+    if (v === 'hail' && k === 'porter') {
       spend(3);
-      if (k === 'porter') {
-        r.helper = true;
-        return '周伯应声过来，答应这趟帮你搬重物。' + clue();
-      }
-      return {
-        wood: '喊声落在水面上，浮木顺着涟漪轻轻碰了碰。',
-        rope: '你喊了声，绳头只在风里晃。',
-        herb: '声音惊动了草叶，花穗抖了两下。',
-        stone: '青纹石安安静静，水声从背后传回来。',
-      }[k];
+      r.helper = true;
+      return '周伯应声过来，答应这趟帮你搬重物。' + clue();
     }
   }
-  function drop() {
+  function drop(atDock = false) {
     const r = state(),
       id = r.hand;
-    // 在码头放下的木头仍漂在边上；陆上的重物留在玩家脚旁。
+    const slot = berthedWood().indexOf(-1);
+    if (type(id) === 'wood' && !r.raft && slot >= 0 && (atDock || (r.p.x < 145 && r.p.y >= 185 && r.p.y <= 212))) {
+      put(id, point(...berths[slot]));
+      r.hand = null;
+      r.focus = berthedWood().every(i => i >= 0) ? 'pair' : id;
+      spend(3);
+      return r.focus === 'pair' ? '木头碰到了一起。' : '浮木靠上了码头。';
+    }
     const pos = point(r.p.x - 9, r.p.y + 8);
     put(id, pos);
     r.hand = null;
@@ -819,7 +842,7 @@ const River = (() => {
     stopDwell();
     notice = null;
     heldMenu = false;
-    const rescuedBefore = r.helped;
+    const rescuedBefore = r.helped, heldBefore = r.hand;
     if (action === 'walkHome' && id === 'home') return goHome('沿高岸', 30);
     if (action === 'raftHome' && id === 'raft' && r.raft) return goHome('坐木排', 5);
     if (action === 'bridgeHome' && id === 'ditch' && r.bridge && !high()) return goHome('走木桥', 12);
@@ -833,14 +856,26 @@ const River = (() => {
     if (action === 'noon' && id === 'market' && r.helped) {
       spend(Math.max(0, 720 - G.time));
       message = '午市开了，熟悉的扁担就在布棚下。';
+    } else if (action === 'moor' && type(r.hand) === 'wood') message = drop(true);
+    else if (id === 'pair' && action === 'findRope') return move('rope');
+    else if (id === 'pair' && action === 'carry' && !r.hand) message = lift('wood' + berthedWood()[1]);
+    else if (id === 'pair' && action === 'tie' && r.belt && berthedWood().every(i => i >= 0)) {
+      for (const i of berthedWood()) r.wood[i] = 'raft';
+      r.belt = false;
+      r.rope = 'raft';
+      r.raft = true;
+      r.focus = 'raft';
+      spend(15);
+      message = '两道绳结收紧了，木排能下水了。';
     } else if (action === 'untie' && id === 'raft' && r.raft) {
+      let slot = 0;
       r.wood.forEach((v, i) => {
-        if (v === 'raft') r.wood[i] = point(...initialWood[i]);
+        if (v === 'raft') r.wood[i] = point(...berths[slot++]);
       });
       r.raft = false;
       r.rope = 'belt';
       r.belt = true;
-      r.focus = null;
+      r.focus = 'pair';
       spend(8);
       message = '解开绳结，两根浮木又分开了。';
     } else if (action === 'drop' && r.hand) message = drop();
@@ -876,6 +911,11 @@ const River = (() => {
     log(verbs[action] ? '搭配' : '动手', (verbs[action] || action) + ' × ' + name(id) + ' → ' + message);
     save();
     render();
+    if (type(heldBefore) === 'wood' && r.focus === 'pair' && !r.hand) {
+      const slot = berthedWood().indexOf(Number(heldBefore.slice(4)));
+      $('rb-map')?.querySelector('.loose-' + slot)?.classList.add('rb-join');
+    }
+    if (id === 'pair' && action === 'tie') $('rb-map')?.querySelector('.rb-lashing')?.classList.add('rb-tighten');
     if (nudge) {
       const mark =
         nudge === 'held'
@@ -1001,6 +1041,7 @@ const River = (() => {
   }
   return {
     firstVisit,
+    pairReady: () => berthedWood().every(i => i >= 0),
     enter,
     render,
     setText,

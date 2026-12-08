@@ -29,6 +29,7 @@ var LoopCore = (() => {
     DOORS: () => DOORS,
     FAMILY: () => FAMILY,
     FIREWOOD_PER_LOG: () => FIREWOOD_PER_LOG,
+    FIRST_NIGHT_PERKS: () => FIRST_NIGHT_PERKS,
     GHOSTS: () => GHOSTS,
     GOODS: () => GOODS,
     HAUNT: () => HAUNT,
@@ -103,9 +104,11 @@ var LoopCore = (() => {
     nightStep: () => nightStep,
     offerFor: () => offerFor,
     ownThread: () => ownThread,
+    pairSweepSpawns: () => pairSweepSpawns,
     paperReward: () => paperReward,
     payHome: () => payHome,
     payPersonal: () => payPersonal,
+    perkHasTarget: () => perkHasTarget,
     planDelivery: () => planDelivery,
     planNightLoot: () => planNightLoot,
     priceTrend: () => priceTrend,
@@ -178,7 +181,7 @@ var LoopCore = (() => {
   };
 
   // src/core/loop/base.ts
-  var RULE_VERSION = 2;
+  var RULE_VERSION = 3;
   var CFG = {
     lifeDays: 5,
     dayStart: 360,
@@ -949,6 +952,22 @@ var LoopCore = (() => {
     soul: { n: "吸魂", d: "每打散一个鬼，门回 3 点血", stack: true },
     coins: { n: "纸钱雨", d: "每打散一个鬼，多掉 3 文纸钱", stack: true }
   };
+  var FIRST_NIGHT_PERKS = ["sweep", "heavy", "rain"];
+  function perkHasTarget(id, day, completedWave, swordOnly) {
+    const target = id === "qi" ? "fly" : ["ear", "eye", "lampstr"].includes(id) ? "shade" : null;
+    if (!target) return true;
+    for (let w = completedWave + 1; w < NIGHT.waves; w++) {
+      if (waveCounts(day, w, swordOnly)[target] > 0) return true;
+    }
+    return false;
+  }
+  function pairSweepSpawns(spawns) {
+    const [first, second] = spawns;
+    if (!first || !second) return;
+    first.lane = -0.43;
+    second.lane = 0.43;
+    second.at = first.at;
+  }
   var NIGHT = {
     waves: 5,
     spread: 3.5,
@@ -1837,6 +1856,7 @@ var LoopCore = (() => {
     const draw2 = eventRng(n.seed, wave, 0);
     orderNightDeck(types, () => draw2.next());
     n.spawns = types.map((type, i) => ({ at: n.t + NIGHT.waveDelay + i * NIGHT.spread / types.length, type, wave }));
+    if (n.ruleVersion >= 3 && swordOnly && n.d === 1 && n.offer.includes("sweep") && n.pk.sweep) pairSweepSpawns(n.spawns);
     n.wave = wave;
     n.spawnedInWave = 0;
     n.offer = [];
@@ -1847,6 +1867,7 @@ var LoopCore = (() => {
     }
   }
   function perkAvailable(n, id) {
+    if (n.ruleVersion >= 3 && !perkHasTarget(id, n.d, n.wave, !n.guardian && !n.advancedItems)) return false;
     if (!n.advancedItems && equipmentPerks.includes(id) || n.pk[id] && !PERKS[id].stack) return false;
     if (id === "bowfast") return n.bows.length > 0;
     if (id === "lampstr") return !n.traps.lamp;
@@ -1856,7 +1877,8 @@ var LoopCore = (() => {
   function offerPerks(n) {
     const pool = perkIds.filter((id) => perkAvailable(n, id));
     const draw2 = eventRng(n.seed, n.wave, 200);
-    n.offer = orderNightDeck(pool, () => draw2.next()).slice(0, NIGHT.offerCount);
+    const opening = n.ruleVersion >= 3 && n.d === 1 && !n.guardian && !n.advancedItems && n.wave === 0;
+    n.offer = opening ? [...FIRST_NIGHT_PERKS] : orderNightDeck(pool, () => draw2.next()).slice(0, NIGHT.offerCount);
     n.picking = true;
     if (n.guests?.length) {
       n.pickers = ["host", ...n.guests.map((g) => g.id)];
@@ -1913,6 +1935,10 @@ var LoopCore = (() => {
     rng.next();
     rng.next();
     g.ph = between2(cfg.phase);
+    if (sp.lane !== void 0) {
+      g.lane = sp.lane;
+      g.y = 110;
+    }
     n.ghosts.push(g);
   }
   function ghostCenter(g) {
