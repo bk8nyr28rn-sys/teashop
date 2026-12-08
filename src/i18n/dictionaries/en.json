@@ -1,0 +1,1213 @@
+{
+  "common": {
+    "tagline": "A quiet place to be yourself.",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "loading": "Loading…",
+    "language": "Language",
+    "comingSoon": "Coming soon",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "It may have been closed or removed, or you don't have access to it.",
+    "backHome": "Back to Home",
+    "modGate": {
+      "title": "Two-step verification first",
+      "setup": "As a moderator you can read application answers and reports. To protect the people who wrote them, turn on two-step verification before you see them.",
+      "verify": "Confirm it's you before you see applications and reports.",
+      "setupCta": "Turn on two-step verification",
+      "verifyCta": "Verify"
+    },
+    "consent": "I agree that Qijian processes the LGBTQ community I choose. It reveals my sexual orientation or gender identity — sensitive personal data — and is used only to let me join and to review my application; only reviewers, moderators, fellow members and admins can see it. I can leave the community or delete my account at any time. See the {policy}.",
+    "privacyPolicy": "privacy policy",
+    "privacyLink": "Privacy policy",
+    "termsLink": "Terms",
+    "guidelinesLink": "Community guidelines",
+    "legal": "Legal"
+  },
+  "nav": {
+    "home": "Home",
+    "responder": "Responder desk",
+    "admin": "Admin",
+    "settings": "Settings",
+    "mfaSetup": "Set up 2FA",
+    "mfaVerify": "Verify 2FA",
+    "circles": "Communities",
+    "ask": "Ask",
+    "me": "Me",
+    "help": "Need help now?"
+  },
+  "landing": {
+    "title": "A quiet place to be yourself.",
+    "body": "Join circles that fit you, share in a safe space, and reach real people when you need someone to talk to.",
+    "cta": "Get started",
+    "privacyTitle": "Privacy first",
+    "privacyPoints": [
+      "Use a nickname — your email is never shown.",
+      "We never ask you to state your orientation or identity.",
+      "No ad trackers. Delete your account and data any time."
+    ],
+    "eyebrow": "A private community for LGBTQ+ people",
+    "ctaInvite": "I have an invite",
+    "footnote": "Joining is by invitation or review.",
+    "features": [
+      {
+        "title": "Circles that fit you",
+        "body": "Join open circles or request access to private ones. You only see what's relevant to you."
+      },
+      {
+        "title": "Real people to talk to",
+        "body": "Ask a trusted responder privately. They never see who you are."
+      },
+      {
+        "title": "Privacy by design",
+        "body": "Nicknames only, no ad trackers, no stored IPs. Delete everything any time."
+      }
+    ]
+  },
+  "signIn": {
+    "title": "Sign in or create an account",
+    "intro": "We'll email you a one-time code. No password needed.",
+    "emailLabel": "Email",
+    "sendCode": "Send code",
+    "codeLabel": "6-digit code",
+    "codeSent": "We sent a code to {email}.",
+    "verify": "Continue",
+    "useAnother": "Use a different email",
+    "errorGeneric": "Something went wrong. Please try again.",
+    "errorCode": "That code is invalid or has expired."
+  },
+  "onboarding": {
+    "title": "Join the community",
+    "intro": "Everyone here is either invited by a member or reviewed by our team. This keeps the space safe.",
+    "handleLabel": "Nickname (shown publicly)",
+    "handleHint": "3–20 characters: lowercase letters, numbers, underscore. Avoid your real name.",
+    "ageConfirm": "I confirm I am {age} or older and agree to the {terms} and the {guidelines}.",
+    "inviteTitle": "I have an invite code",
+    "inviteLabel": "Invite code",
+    "inviteSubmit": "Join with invite",
+    "applyTitle": "Apply to join",
+    "applyIntro": "Answer a few questions. A moderator reads them, then they are deleted — only the decision is kept.",
+    "questions": {
+      "why": "Why would you like to join?",
+      "lookingFor": "What are you hoping to find or share here?",
+      "guidelines": "In your own words: how will you help keep this space safe and respectful?"
+    },
+    "answerHint": "{min}–{max} characters.",
+    "applySubmit": "Submit application",
+    "rejectedNote": "Your previous application was not approved. You are welcome to apply again.",
+    "errors": {
+      "age-not-confirmed": "Please confirm your age and agree to the terms.",
+      "invalid-handle": "That nickname is not valid.",
+      "handle-taken": "That nickname is already taken.",
+      "invalid-invite": "This invite code is invalid, used up or expired.",
+      "invalid-answers": "Please answer every question within the length limits.",
+      "not-allowed": "You can't do that right now.",
+      "invalid-communities": "Choose at least one LGBTQ community: one orientation community and/or the trans community.",
+      "consent-required": "Before joining an LGBTQ community, please tick the box agreeing that we process this sensitive information."
+    },
+    "inviteOnlyNote": "We're in a private beta — joining is by invitation only for now.",
+    "communitiesTitle": "Which LGBTQ community is yours?",
+    "communitiesIntro": "Pick one orientation community; if you're trans or non-binary you can also tick the trans community — or pick only that one. Only the people reviewing your application see your choice. Interest communities can be added freely after you join.",
+    "inviteNote": "The code takes you straight into the community it belongs to.",
+    "identityLegend": "LGBTQ community (choose one)",
+    "orientationLabel": "Orientation (pick one)",
+    "genderLabel": "Gender identity (optional, in addition)",
+    "termsName": "terms of service",
+    "guidelinesName": "community guidelines"
+  },
+  "pending": {
+    "title": "Thanks — your application is in review",
+    "body": "A moderator will read it soon. If someone gives you an invite code meanwhile, you can use it right away.",
+    "useInvite": "I have an invite code",
+    "retention": "If nobody reviews it within 30 days, the application is withdrawn and what you wrote is deleted; you can apply again."
+  },
+  "suspended": {
+    "title": "Your account is suspended",
+    "body": "If you believe this is a mistake, contact the moderation team.",
+    "deleteHint": "You can still delete your account and all your content in Settings."
+  },
+  "home": {
+    "title": "Welcome, {name}",
+    "trust": "Trust level {level}",
+    "circlesTitle": "Circles",
+    "circlesEmpty": "No circles yet.",
+    "visibility": {
+      "open": "Open",
+      "approval": "Request to join",
+      "invite": "Invite only"
+    },
+    "outcome": {
+      "already-member": "Joined",
+      "already-requested": "Requested",
+      "join": "Can join",
+      "request": "Can request",
+      "invite-only": "Invite only",
+      "trust-too-low": "Unlocks at a higher trust level",
+      "banned": "Unavailable",
+      "denied": "Unavailable"
+    },
+    "inviteTitle": "Invite someone",
+    "inviteBody": "Only invite people you know and trust. If they break the rules, it reflects on you.",
+    "inviteCreate": "Create invite code",
+    "inviteCreated": "New code (valid 7 days): {code}",
+    "inviteLocked": "You can invite others once you reach trust level 2.",
+    "feedTitle": "From your circles",
+    "feedEmpty": "Join a circle to see posts here.",
+    "inviteCommunity": "Community",
+    "inviteNeedsCommunity": "Invite codes belong to a community. Join one first."
+  },
+  "responder": {
+    "title": "Responder desk",
+    "body": "Paid questions assigned to you will appear here."
+  },
+  "admin": {
+    "title": "Admin",
+    "queueTitle": "Applications waiting for review",
+    "queueEmpty": "Nothing to review.",
+    "submitted": "Submitted {date}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "decisionNote": "Answers are deleted as soon as you decide.",
+    "reportsTitle": "Open reports (all circles)",
+    "manage": "Moderate",
+    "membersTitle": "Members",
+    "searchLabel": "Find by nickname",
+    "search": "Search",
+    "noResults": "No members found.",
+    "suspend": "Suspend",
+    "unsuspend": "Lift suspension",
+    "suspendReason": "Reason (internal note)",
+    "suspendedTitle": "Suspended accounts",
+    "suspendedEmpty": "No suspended accounts.",
+    "status": {
+      "new": "new",
+      "pending": "pending",
+      "approved": "active",
+      "rejected": "rejected",
+      "suspended": "suspended"
+    },
+    "roles": {
+      "member": "member",
+      "responder": "responder",
+      "admin": "admin"
+    }
+  },
+  "circle": {
+    "join": "Join",
+    "request": "Request to join",
+    "leave": "Leave",
+    "cancelRequest": "Cancel request",
+    "requested": "Your request is waiting for a moderator.",
+    "privateNotice": "This circle is private. Join to see its posts.",
+    "mustJoin": "Join this circle to post and comment.",
+    "postLocked": "You can start posts once you reach trust level 1. Commenting is open now.",
+    "newPost": "New post",
+    "titleLabel": "Title",
+    "bodyLabel": "What's on your mind?",
+    "publish": "Publish",
+    "postsEmpty": "No posts yet. Start the conversation!",
+    "comments": "{n} comments",
+    "by": "@{handle}",
+    "moderate": "Moderate",
+    "privacyReminder": "Don't share anything that could identify you or others — no real names, workplaces or screenshots of chats."
+  },
+  "post": {
+    "back": "Back to {circle}",
+    "commentsTitle": "Comments",
+    "commentsEmpty": "No comments yet.",
+    "commentLabel": "Write a comment",
+    "send": "Send",
+    "delete": "Delete",
+    "remove": "Remove",
+    "removedByAuthor": "Deleted by the author.",
+    "removedByModerator": "Removed by a moderator.",
+    "moderatorView": "Removed — visible to moderators only.",
+    "report": "Report",
+    "reportTitle": "Why are you reporting this?",
+    "reportDetails": "Details (optional)",
+    "reportSubmit": "Send report",
+    "reported": "Thanks — a moderator will review it.",
+    "selfHarmNote": "If someone may be in immediate danger, please also contact local emergency services or a crisis line.",
+    "reasons": {
+      "harassment": "Harassment or bullying",
+      "hate": "Hate or discrimination",
+      "outing": "Outing / sharing someone's private info",
+      "misgendering": "Misgendering or deadnaming on purpose",
+      "sexual": "Unwanted sexual content",
+      "spam": "Spam or scam",
+      "self_harm": "Self-harm or someone in crisis",
+      "other": "Something else"
+    },
+    "edit": "Edit",
+    "editTitle": "Title",
+    "editBody": "Text",
+    "editSave": "Save changes",
+    "editSaved": "Saved.",
+    "edited": "edited",
+    "block": "Block",
+    "blockConfirm": "Block @{handle}",
+    "blockNote": "You'll stop seeing each other's posts and comments, and can't reply to each other. They aren't told. You can undo this in Settings."
+  },
+  "errors": {
+    "not-found": "This content isn't available.",
+    "forbidden": "You don't have permission to do that.",
+    "must-join": "Join this circle first.",
+    "trust-too-low": "This unlocks at a higher trust level.",
+    "rate-limited": "You've reached today's limit. Please try again later.",
+    "invalid-input": "Please check the length of what you wrote.",
+    "already-reported": "You've already reported this.",
+    "own-content": "You can't do that with your own content.",
+    "under-review": "This post is being reviewed, so it can't be edited right now."
+  },
+  "mod": {
+    "title": "Moderate · {circle}",
+    "requestsTitle": "Join requests",
+    "requestsEmpty": "No pending requests.",
+    "approve": "Approve",
+    "decline": "Decline",
+    "trust": "trust {level}",
+    "reportsTitle": "Open reports",
+    "reportsEmpty": "No open reports.",
+    "uphold": "Uphold & remove",
+    "dismiss": "Dismiss",
+    "reportedPost": "Post by @{handle}",
+    "reportedComment": "Comment by @{handle}",
+    "open": "Open thread",
+    "membersTitle": "Members",
+    "makeMod": "Make moderator",
+    "removeMod": "Remove moderator",
+    "moderator": "moderator",
+    "ban": "Ban",
+    "unban": "Unban",
+    "bannedTitle": "Banned from this circle",
+    "bannedEmpty": "No one is banned."
+  },
+  "settings": {
+    "title": "Settings",
+    "accountTitle": "Account",
+    "handle": "Nickname",
+    "email": "Email (only you can see this)",
+    "sessionsTitle": "Devices",
+    "sessionsBody": "Signed in on a device you no longer trust, or someone saw your phone? Sign out everywhere else.",
+    "signOutOthers": "Sign out other devices",
+    "signedOutOthers": "Signed out of {n} other sessions.",
+    "securityLink": "Two-factor authentication",
+    "deleteTitle": "Delete account",
+    "deleteBody": "This permanently deletes your account. Your posts and comments are erased and shown as “deleted by the author”. This cannot be undone.",
+    "deleteConfirmLabel": "Type {word} to confirm",
+    "deleteButton": "Delete my account permanently",
+    "deleteNeedsFresh": "For your safety, please sign in again before deleting your account (sign-ins older than 15 minutes don't count).",
+    "signInAgain": "Sign out and sign in again",
+    "deleteMismatch": "That doesn't match.",
+    "languageTitle": "Language",
+    "languageBody": "Used for menus, buttons and emails. It's saved on your account, so it follows you to other devices.",
+    "translateTip": "Posts in other languages? Your browser can translate them. Chrome: right-click → “Translate to…”. Safari on iPhone or iPad: tap aA → “Translate Website”.",
+    "translatePrivacy": "Browser translation is provided by Google or Apple, and the page text is sent to them.",
+    "blockedTitle": "Blocked people",
+    "blockedIntro": "You don't see each other's posts and comments. They don't know they're blocked.",
+    "blockedEmpty": "You haven't blocked anyone. Use “Block” under a post or comment.",
+    "unblock": "Unblock",
+    "consentTitle": "Consent for sensitive data",
+    "consentGiven": "On {date} you agreed that we process the LGBTQ community you chose (sensitive personal data).",
+    "consentNone": "Not given. We'll ask when you join an LGBTQ community.",
+    "consentWithdraw": "Withdraw consent",
+    "consentWithdrawNote": "You'll leave every LGBTQ community, and pending applications to them are withdrawn. Interest communities and the public square aren't affected.",
+    "consentWithdrawConfirm": "Withdraw and leave LGBTQ communities",
+    "consentWithdrawn": "Consent withdrawn; you've left the LGBTQ communities.",
+    "exportTitle": "Download my data",
+    "exportBody": "A copy of everything we hold about you, as a JSON file: account details, communities, posts and comments, questions, applications, notifications and more. The file name doesn't mention the site.",
+    "exportButton": "Download my data",
+    "exportNeedsFresh": "For safety, please sign in again before downloading."
+  },
+  "security": {
+    "title": "Two-factor authentication",
+    "intro": "Admins, responders and moderators must use an authenticator app. Moderators read applications and reports, so they need the second step too.",
+    "notStaff": "Two-step verification is required only for staff and moderators for now.",
+    "setupTitle": "Set up your authenticator",
+    "setupSteps": "Scan the QR code with an authenticator app (for example 1Password, Google Authenticator or Authy), then enter the 6-digit code it shows.",
+    "manualKey": "Can't scan? Enter this key manually:",
+    "codeLabel": "Code",
+    "confirm": "Turn on 2FA",
+    "backupTitle": "Save your backup codes",
+    "backupBody": "Each code works once if you lose your phone. Store them somewhere safe — they won't be shown again.",
+    "backupDone": "I've saved them — continue",
+    "verifyTitle": "Verify it's you",
+    "verifyBody": "Enter the 6-digit code from your authenticator app, or one of your backup codes.",
+    "verify": "Verify",
+    "enabled": "Two-factor authentication is on and this session is verified.",
+    "backupLeft": "{n} backup codes left.",
+    "lostDevice": "Lost your phone and your backup codes? Ask another admin to reset your 2FA.",
+    "errors": {
+      "invalid-code": "That code didn't work. Check your app's clock and try the newest code.",
+      "locked": "Too many wrong codes. Please wait 15 minutes.",
+      "not-enrolled": "Two-factor authentication isn't set up yet.",
+      "already-enrolled": "Two-factor authentication is already on."
+    }
+  },
+  "goodbye": {
+    "title": "Your account has been deleted",
+    "body": "Your posts and comments have been erased. Thank you for being part of this community — take good care of yourself."
+  },
+  "circlesPage": {
+    "title": "Communities",
+    "intro": "The public square is open to every member. Communities are members-only."
+  },
+  "me": {
+    "myQuestions": "My questions",
+    "settings": "Settings",
+    "security": "Two-factor authentication",
+    "responderDesk": "Responder desk",
+    "responderProfile": "Responder profile",
+    "admin": "Admin",
+    "staffTitle": "Staff",
+    "invite": "Invite someone",
+    "help": "Support resources",
+    "applyResponder": "Become a responder",
+    "communities": "My communities",
+    "announcements": "Announcements"
+  },
+  "help": {
+    "title": "You're not alone",
+    "intro": "If you're in danger or thinking about hurting yourself, please reach out to a crisis line now. They're free and confidential, and they talk with people every day who feel the way you do.",
+    "emergency": "In immediate danger? Call your local emergency number.",
+    "resourcesTitle": "Crisis lines",
+    "note": "Responders on this site are peers sharing lived experience, not crisis counsellors."
+  },
+  "qa": {
+    "title": "Talk to someone",
+    "intro": "Ask a responder privately. You're only charged if they answer within 48 hours — otherwise the hold on your card is released.",
+    "anonymity": "Responders never see your nickname or email.",
+    "disclaimer": "Responders are community members sharing lived experience — not therapists, doctors or lawyers. This isn't crisis care.",
+    "empty": "No responders are available right now. Please check back soon.",
+    "unavailable": "Paid questions aren't available yet.",
+    "choose": "Ask",
+    "price": "{price} per question",
+    "myQuestions": "My questions",
+    "composeTitle": "Ask @{handle}",
+    "titleLabel": "Short title",
+    "bodyLabel": "Your question",
+    "bodyHint": "Share as much as you're comfortable with. Leave out names, places or anything that could identify you.",
+    "pay": "Continue to payment · {price}",
+    "how": [
+      "Your card is only authorised, not charged.",
+      "The responder has 48 hours to answer.",
+      "You're charged only when the answer arrives."
+    ],
+    "crisisTitle": "Before you continue",
+    "crisisBody": "It sounds like you might be going through something really hard. You deserve support right now — a crisis line can talk with you today, for free.",
+    "crisisAck": "I'm safe right now and want to continue with my question",
+    "crisisHelpLink": "See all support options",
+    "status": {
+      "awaiting_payment": "Waiting for payment",
+      "open": "Waiting for answer",
+      "answered": "Answered",
+      "expired": "Expired · not charged",
+      "cancelled": "Cancelled · not charged",
+      "refunded": "Refunded"
+    },
+    "dueBy": "Answer due {date}",
+    "yourQuestion": "Your question",
+    "answer": "Answer",
+    "from": "Answered by @{handle}",
+    "waiting": "Waiting for an answer. You'll only be charged once it arrives.",
+    "checkoutDone": "Payment authorised. Your question has been sent.",
+    "checkoutPending": "Confirming your payment… refresh in a moment.",
+    "checkoutCancelled": "Payment was cancelled. Nothing was charged.",
+    "cancel": "Withdraw question",
+    "rateTitle": "How helpful was this?",
+    "feedbackLabel": "Anything to add? (optional, private)",
+    "rate": "Send rating",
+    "rated": "Thanks for your feedback.",
+    "disputeTitle": "Something wrong with this answer?",
+    "disputeLabel": "Tell us what happened",
+    "dispute": "Request a review",
+    "disputed": "Our team is reviewing this.",
+    "disputeResolved": "Review closed.",
+    "crisisBanner": "Crisis language detected. Lead with care, share crisis resources, and don't give medical advice.",
+    "answerLabel": "Your answer",
+    "answerHint": "{min}–{max} characters. Sending it charges the asker.",
+    "submitAnswer": "Send answer",
+    "anonymousAsker": "Anonymous member",
+    "youEarn": "You receive {amount}",
+    "myQuestionsEmpty": "You haven't asked anything yet.",
+    "queueTitle": "Waiting for you",
+    "queueEmpty": "No open questions right now.",
+    "historyTitle": "Recent",
+    "profileTitle": "Responder profile",
+    "profileIntro": "Set your headline, topics and price. You can accept questions once payouts are set up.",
+    "headline": "Headline",
+    "bio": "About you",
+    "topicsLabel": "Topics",
+    "languagesLabel": "Languages",
+    "priceLabel": "Price per question (USD)",
+    "priceHint": "Between {min} and {max}. The platform keeps {fee}%.",
+    "accepting": "Accept new questions",
+    "save": "Save profile",
+    "saved": "Saved.",
+    "payoutsTitle": "Payouts",
+    "payoutsReady": "Payouts are set up.",
+    "payoutsNotReady": "Set up payouts with Stripe to receive money.",
+    "payoutsButton": "Set up payouts",
+    "devNote": "Development mode: payments are simulated.",
+    "devCheckoutTitle": "Test payment",
+    "devCheckoutBody": "Development only — no real card is used.",
+    "devAuthorize": "Authorise {price}",
+    "disputesTitle": "Q&A reviews",
+    "disputesEmpty": "No open reviews.",
+    "refund": "Refund",
+    "keep": "Keep payment",
+    "makeResponder": "Make responder",
+    "removeResponder": "Remove responder",
+    "topics": {
+      "coming-out": "Coming out",
+      "relationships": "Relationships",
+      "family": "Family",
+      "identity": "Identity",
+      "gender": "Gender",
+      "wellbeing": "Wellbeing",
+      "work-school": "Work & school",
+      "other": "Other"
+    },
+    "languages": {
+      "en": "English",
+      "zh": "中文"
+    },
+    "errors": {
+      "forbidden": "You can't do that.",
+      "not-found": "This question isn't available.",
+      "invalid-input": "Please check the length of what you wrote.",
+      "unavailable": "This responder isn't available right now.",
+      "self": "You can't ask yourself.",
+      "crisis-check": "Please read the support information first.",
+      "too-many-open": "You already have 3 questions in progress.",
+      "payouts-not-ready": "Set up payouts first.",
+      "expired": "This question has expired.",
+      "payment-failed": "The payment couldn't be completed. Nobody was charged.",
+      "already-done": "This question is already closed."
+    },
+    "refundedPartial": "Partly refunded: {p} returned to your card.",
+    "standingWarned": "You've missed {n} deadline(s) in the last 30 days. At {m}, you'll be paused automatically.",
+    "standingPausedOverdue": "You're paused because of missed deadlines. Contact the team to resume.",
+    "standingPausedAdmin": "The team has paused your questions for now.",
+    "applyTitle": "Become a responder",
+    "applyIntro": "Responders share lived experience with members who ask privately. The team reviews every application.",
+    "applyExp": "Your experience",
+    "applyExpHint": "30–1000 characters. No real names, places or anything identifying.",
+    "applyTopics": "Topics you could help with",
+    "applyGuidelines": "I've read the responder guidelines: I'm a peer, not a therapist; I share crisis lines when someone may be at risk; I never ask for personal details; I answer within the time limit.",
+    "applySubmit": "Submit application",
+    "applyPending": "Your responder application is being reviewed.",
+    "applyApproved": "Your application was approved. Set up 2FA and payouts to start.",
+    "applyDeclined": "Your last application wasn't approved.",
+    "applyNotEligible": "You can apply from trust level 1.",
+    "applyErrors": {
+      "invalid-input": "Please write 30–1000 characters and accept the guidelines.",
+      "already-pending": "You already have an application in review.",
+      "not-eligible": "You can apply from trust level 1."
+    }
+  },
+  "console": {
+    "nav": {
+      "overview": "Overview",
+      "questions": "Questions",
+      "responders": "Responders",
+      "reviews": "Reviews",
+      "finance": "Finance",
+      "community": "Members & reports",
+      "settings": "Settings",
+      "audit": "Audit log",
+      "announcements": "Announcements",
+      "communities": "Communities"
+    },
+    "strip": "Admin console · every action here is logged",
+    "overviewTitle": "Paid Q&A · last {n} days",
+    "kpi": {
+      "questions": "Questions",
+      "onTime": "Answered on time",
+      "response": "Median response",
+      "charged": "Charged",
+      "platform": "Platform revenue",
+      "rating": "Average rating"
+    },
+    "ofClosed": "{a} of {b} closed",
+    "hours": "{n} h",
+    "afterRefunds": "after {p} refunded",
+    "chart": "Questions per day",
+    "attention": "Needs attention",
+    "attentionEmpty": "Nothing needs attention right now.",
+    "alertCrisis": "Crisis-flagged question #{id} has waited {n} h for @{r}",
+    "alertSoon": "#{id} expires in {n} h — @{r} hasn't answered",
+    "alertDisputes": "{n} review request(s) waiting",
+    "alertResponderApps": "{n} responder application(s)",
+    "alertMemberApps": "{n} membership application(s)",
+    "alertReports": "{n} open report(s)",
+    "alertWarned": "@{h} was warned about missed deadlines",
+    "alertPaused": "@{h} was paused for missed deadlines",
+    "open": "Open",
+    "privacy": "Titles, text and askers are hidden. You can open a question only for a review or a crisis safety check — each view is logged and lasts 30 minutes.",
+    "filters": {
+      "all": "All",
+      "open": "Waiting",
+      "answered": "Answered",
+      "expired": "Expired",
+      "refunded": "Refunded",
+      "disputed": "Under review",
+      "crisis": "Crisis flag"
+    },
+    "empty": "No questions match.",
+    "hidden": "Content hidden",
+    "locked": "Only disputed or crisis-flagged questions can be opened.",
+    "askedOn": "Asked {d}",
+    "due": "Due {d}",
+    "answeredIn": "Answered in {n} h",
+    "missed": "Missed deadline",
+    "released": "Released early",
+    "refundedAmt": "Refunded {p}",
+    "share": "→ @{h} {p}",
+    "detailTitle": "Question #{id}",
+    "details": "Details",
+    "reasonTitle": "Why do you need to read this?",
+    "reasons": {
+      "review": "Handling a review request",
+      "safety": "Safety check (crisis flag)",
+      "legal": "Legal request"
+    },
+    "unlock": "Open and log",
+    "unlockedNote": "Opened for “{r}” · visible until {t}",
+    "asker": "Asker",
+    "question": "Question",
+    "answer": "Answer",
+    "feedback": "Asker feedback",
+    "disputeReason": "Review request",
+    "responders": {
+      "title": "Responders",
+      "appsTitle": "Applications",
+      "appsEmpty": "No applications waiting.",
+      "memberSince": "Member since {d}",
+      "trust": "Trust {n}",
+      "approve": "Approve",
+      "decline": "Decline",
+      "approveNote": "Approving makes them a responder. They still need 2FA and payouts before they can take questions.",
+      "listTitle": "Responders · last 30 days",
+      "empty": "No responders yet.",
+      "states": {
+        "active": "Taking questions",
+        "away": "Not accepting",
+        "onboarding": "Setting up payouts",
+        "paused": "Paused"
+      },
+      "pausedOverdue": "Paused automatically: missed deadlines",
+      "pausedAdmin": "Paused by the team",
+      "warned": "Warned about missed deadlines",
+      "answered": "{n} answered",
+      "onTime": "{n}% on time",
+      "noRating": "No ratings",
+      "earned": "Earned {p}",
+      "missed": "{n} missed",
+      "pause": "Pause",
+      "resume": "Resume"
+    },
+    "reviews": {
+      "title": "Review requests",
+      "empty": "No open reviews.",
+      "reason": "Asker's reason",
+      "refundLabel": "Refund amount (USD)",
+      "quick": "Quick amounts",
+      "full": "Full",
+      "note": "Internal note (optional)",
+      "refund": "Refund",
+      "keep": "Keep payment",
+      "refundHint": "Up to {p}. A refund reverses the responder's share and the platform fee proportionally.",
+      "view": "Read the question (logged)"
+    },
+    "finance": {
+      "title": "Finance · last {n} days",
+      "charged": "Charged to cards",
+      "refunded": "Refunded",
+      "platform": "Platform revenue",
+      "responders": "Paid to responders",
+      "byResponder": "By responder",
+      "cols": {
+        "responder": "Responder",
+        "answered": "Answered",
+        "charged": "Charged",
+        "refunded": "Refunded",
+        "share": "Their share",
+        "platform": "Platform"
+      },
+      "note": "These totals mirror our own records. Stripe is the source of truth for balances, payouts and processing fees.",
+      "range": "{n} days",
+      "empty": "No charges in this period."
+    },
+    "settings": {
+      "title": "Q&A settings",
+      "fee": "Platform fee (%)",
+      "hours": "Answer window (hours)",
+      "priceMin": "Lowest price responders can set (USD)",
+      "priceMax": "Highest price (USD)",
+      "maxOpen": "Open questions per member",
+      "warnAt": "Warn after this many missed deadlines (30 days)",
+      "pauseAt": "Pause after this many missed deadlines (30 days)",
+      "pauseHint": "Responders are always warned before they can be paused.",
+      "note": "Changes apply to new questions only. Every change is logged.",
+      "save": "Save settings",
+      "saved": "Saved.",
+      "invalid": "Please check the values. The pause threshold can't be lower than the warning threshold.",
+      "lastChange": "Last changed {d}"
+    },
+    "audit": {
+      "title": "Audit log",
+      "empty": "Nothing logged yet.",
+      "system": "system",
+      "retention": "Entries are deleted after 2 years. Content (question text, answers, posts) is never written here — only who did what, and when.",
+      "codeHint": "Internal code",
+      "actions": {
+        "account.deleted": "Deleted their account",
+        "account.exported": "Downloaded their data",
+        "invite.redeemed": "Joined with an invite code",
+        "application.approved": "Approved a sign-up application",
+        "application.rejected": "Declined a sign-up application",
+        "user.suspended": "Suspended a member",
+        "user.unsuspended": "Restored a member",
+        "user.responder.added": "Made a member a responder",
+        "user.responder.removed": "Removed a responder",
+        "admin.granted-via-cli": "Admin granted from the server",
+        "mfa.reset-via-cli": "Two-step sign-in reset from the server",
+        "question.content-viewed": "Opened a question's content",
+        "question.disputed": "Asked for a review of an answer",
+        "question.refunded": "Refunded a question",
+        "question.dispute-rejected": "Kept the charge after review",
+        "responder.warned": "Responder warned (missed questions)",
+        "responder.auto-paused": "Responder paused automatically",
+        "responder.paused": "Paused a responder",
+        "responder.resumed": "Resumed a responder",
+        "responder.application-approved": "Approved a responder application",
+        "responder.application-declined": "Declined a responder application",
+        "qa.settings-updated": "Changed Q&A settings",
+        "circle.request.approved": "Approved a topic join request",
+        "circle.request.declined": "Declined a topic join request",
+        "circle.moderator.added": "Made a topic moderator",
+        "circle.moderator.removed": "Removed a topic moderator",
+        "circle.banned": "Banned someone from a topic",
+        "circle.unbanned": "Lifted a topic ban",
+        "post.removed": "Removed a post",
+        "comment.removed": "Removed a comment",
+        "report.upheld": "Upheld a report",
+        "report.dismissed": "Dismissed a report",
+        "community.invite-redeemed": "Joined a community with a code",
+        "community.application-approved": "Approved a community application",
+        "community.application-rejected": "Declined a community application",
+        "community.moderator-added": "Made a community moderator",
+        "community.moderator-removed": "Removed a community moderator",
+        "community.proposal-approved": "Approved a new interest community",
+        "community.proposal-rejected": "Declined a new interest community",
+        "community.created": "Created a community",
+        "community.updated": "Edited a community",
+        "community.closed": "Closed a community",
+        "community.reopened": "Reopened a community",
+        "announcement.created": "Posted an announcement",
+        "announcement.updated": "Edited an announcement",
+        "announcement.archived": "Archived an announcement",
+        "announcement.restored": "Restored an announcement"
+      },
+      "targets": {
+        "user": "member",
+        "question": "question",
+        "circle": "topic",
+        "post": "post",
+        "comment": "comment",
+        "community": "community",
+        "announcement": "announcement",
+        "settings": "settings",
+        "application": "application",
+        "invite": "invite code"
+      },
+      "meta": {
+        "missed": "missed",
+        "reason": "reason",
+        "note": "note",
+        "userId": "member",
+        "applicationId": "application",
+        "switchFromId": "switching from",
+        "refundCents": "refund",
+        "feePercent": "platform fee %",
+        "answerHours": "answer time (h)",
+        "priceMinCents": "min price (cents)",
+        "priceMaxCents": "max price (cents)",
+        "maxOpenPerAsker": "open questions per person",
+        "overdueWarnAt": "warn after",
+        "overduePauseAt": "pause after"
+      }
+    },
+    "community": {
+      "title": "Members & reports",
+      "communitiesTitle": "Communities",
+      "communityAppsTitle": "Community applications",
+      "communityAppsEmpty": "No applications waiting.",
+      "communityAppsNote": "Members asking to join an LGBTQ community, or to switch to another one. That community's moderators can decide too. Answers are deleted after the decision.",
+      "requested": "Communities: {list}",
+      "members": "{n} members",
+      "pendingApps": "{n} waiting",
+      "noModerators": "No moderators yet",
+      "appointLabel": "Nickname",
+      "appoint": "Make moderator",
+      "removeModerator": "Remove moderator",
+      "moderatorHint": "They must already be a member of the community. Moderators need two-step sign-in before they can review anything.",
+      "appointError": "No member of this community has that nickname.",
+      "moderatorNoMfa": "2FA not on yet",
+      "moderatorNoMfaTitle": "Can read the community but not moderate it until they turn on two-step sign-in."
+    },
+    "errors": {
+      "forbidden": "You don't have permission to do that.",
+      "not-found": "That item no longer exists.",
+      "invalid-input": "Please check the values.",
+      "not-eligible": "This question can't be opened.",
+      "already-pending": "Already pending."
+    },
+    "announcements": {
+      "title": "Announcements",
+      "intro": "Shown on Home and the announcements page — to every member by default, or only to one community. Write in one or both languages — members see theirs, or the other one if that's all there is.",
+      "newTitle": "New announcement",
+      "editTitle": "Edit announcement",
+      "zhLegend": "中文",
+      "enLegend": "English",
+      "titleLabel": "Title",
+      "bodyLabel": "Text",
+      "pinnedLabel": "Pin to the top",
+      "endsLabel": "Hide after (optional)",
+      "publish": "Publish",
+      "update": "Save changes",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "archive": "Take down",
+      "restore": "Put back",
+      "archivedBadge": "Taken down",
+      "expiredBadge": "Ended",
+      "liveBadge": "Live",
+      "pinnedBadge": "Pinned",
+      "listTitle": "All announcements",
+      "empty": "No announcements yet.",
+      "saved": "Saved.",
+      "errors": {
+        "forbidden": "Only admins can do this.",
+        "not-found": "That announcement doesn't exist.",
+        "missing": "Write a title and text in at least one language.",
+        "incomplete": "Each language needs both a title and text.",
+        "too-long": "Titles can be up to 120 characters, text up to 4000.",
+        "bad-date": "The end date must be in the future."
+      },
+      "audienceLabel": "Who sees it",
+      "audienceAll": "Every member",
+      "audienceOnly": "Only {name}",
+      "everyoneBadge": "Everyone"
+    },
+    "communities": {
+      "title": "Communities",
+      "intro": "Review proposals for new interest communities, create and edit communities, appoint moderators. The five LGBTQ communities can be renamed but not closed.",
+      "proposalsTitle": "Proposals for new interest communities",
+      "proposalsEmpty": "No proposals waiting.",
+      "reasonLabel": "Why",
+      "proposalNote": "Adjust the name and description (add the other language if you like). Approving creates the community; the proposer becomes its moderator.",
+      "approve": "Approve and create",
+      "decline": "Decline",
+      "nameZh": "名称（中文）",
+      "nameEn": "Name (English)",
+      "descZh": "简介（中文）",
+      "descEn": "Description (English)",
+      "createTitle": "New interest community",
+      "create": "Create",
+      "allTitle": "All communities",
+      "lgbtqBadge": "LGBTQ",
+      "interestBadge": "Interest",
+      "closedBadge": "Closed",
+      "edit": "Edit name and description",
+      "save": "Save",
+      "close": "Close community",
+      "reopen": "Reopen",
+      "closeNote": "Closing hides an interest community and its posts; nothing is deleted.",
+      "saved": "Saved.",
+      "errors": {
+        "forbidden": "You can't do that.",
+        "not-found": "Not found.",
+        "already-pending": "You already have a proposal waiting for review.",
+        "name-taken": "A community with that name already exists.",
+        "invalid-name": "Names are 2–40 characters.",
+        "invalid-description": "Descriptions are 4–200 characters.",
+        "invalid-reason": "Please explain in 10–1000 characters.",
+        "not-interest": "LGBTQ communities can't be closed."
+      }
+    }
+  },
+  "email": {
+    "subject": "Your code: {code}",
+    "body": "Your one-time code is {code}. It expires in 10 minutes.\n\nIf you did not request it, you can ignore this email."
+  },
+  "communities": {
+    "squareTitle": "Public square",
+    "squareBody": "Every member can read these.",
+    "mineTitle": "My communities",
+    "mineBody": "Only members of the same community can see that you're in it.",
+    "mineEmpty": "You're not in a community yet.",
+    "othersTitle": "Other communities",
+    "othersBody": "You can see what they are, not what's inside.",
+    "member": "Member",
+    "moderator": "Moderator",
+    "pending": "Under review",
+    "oneOnly": "One per person",
+    "apply": "Apply to join",
+    "back": "Communities",
+    "locked": "Only members of {name} can see what's inside.",
+    "membersOnly": "Only {name} members can see this.",
+    "applyTitle": "Apply to join",
+    "switchTitle": "Ask to switch",
+    "applyLabel": "Tell the moderators a little about yourself",
+    "applyHint": "{min}–{max} characters. Only the reviewers see it, and it's deleted after the decision.",
+    "applySubmit": "Send application",
+    "applied": "Application sent — the moderators will review it.",
+    "applyingNote": "Your application is being reviewed.",
+    "codeTitle": "I have an invite code",
+    "codeLabel": "Invite code",
+    "useCode": "Use code",
+    "topicsTitle": "Topics",
+    "latestTitle": "Latest",
+    "noPosts": "No posts yet.",
+    "moderators": "Moderators: {list}",
+    "inviteTitle": "Invite a friend to {name}",
+    "inviteBody": "The code only opens {name}. Single use, valid for 7 days. We record who invited whom.",
+    "inviteCreate": "Create invite code",
+    "inviteCreated": "Code: {code}",
+    "inviteLocked": "You can invite people once you reach trust level 2.",
+    "reviewTitle": "Applications to review",
+    "reviewEmpty": "No applications waiting.",
+    "approve": "Approve",
+    "decline": "Decline",
+    "switchFrom": "Switching from {name}",
+    "errors": {
+      "forbidden": "You can't do that.",
+      "not-found": "Not found.",
+      "already-member": "You're already in this community.",
+      "already-applied": "You've already applied.",
+      "invalid-answer": "Please write between 10 and 1000 characters.",
+      "invalid-invite": "That code isn't valid, has been used up or has expired.",
+      "self-review": "You can't review your own application.",
+      "identity-taken": "You're already in an orientation community — ask to switch from that community's page.",
+      "identity-pending": "Wait for your other LGBTQ community application first.",
+      "not-identity": "Interest communities don't need an application — just join.",
+      "confirm-leave": "Please confirm you understand you'll leave your current community.",
+      "consent-required": "Before joining an LGBTQ community, please tick the box agreeing that we process this sensitive information."
+    },
+    "identityRule": "LGBTQ communities (lesbian, gay, bi, trans, queer) are one per person; interest communities are free to join, as many as you like.",
+    "identityTaken": "You're already in {name}. Orientation communities are one per person; you can ask to switch — if approved you'll move here and leave {name}.",
+    "identityPending": "You've applied to {name}. You can apply to another LGBTQ community once that's decided.",
+    "identityTitle": "LGBTQ communities",
+    "identityBody": "One orientation community each (lesbian, gay, bi, queer); the trans community can be joined in addition.",
+    "interestTitle": "Interest communities",
+    "interestBody": "Join and leave any time, as many as you like.",
+    "join": "Join",
+    "leave": "Leave",
+    "interestLocked": "Join to see what's inside.",
+    "proposeCta": "Want a new interest community? Propose one",
+    "proposeTitle": "Propose an interest community",
+    "proposeIntro": "An admin reviews it. If it's approved, it's created and you become its moderator.",
+    "proposeName": "Name",
+    "proposeDescription": "Short description",
+    "proposeReason": "Why should it exist?",
+    "proposeReasonHint": "Only admins see this, and it's deleted after the decision.",
+    "proposeSubmit": "Send proposal",
+    "proposeSent": "Proposal sent — an admin will review it.",
+    "proposalPending": "Your proposal “{name}” is being reviewed.",
+    "proposalRejected": "Your proposal “{name}” wasn't approved.",
+    "proposalApproved": "“{name}” is live — you're its moderator.",
+    "proposeLocked": "You can propose a community once you reach trust level 1.",
+    "proposeErrors": {
+      "forbidden": "You can't do that.",
+      "not-found": "Not found.",
+      "already-pending": "You already have a proposal waiting for review.",
+      "name-taken": "A community with that name already exists.",
+      "invalid-name": "Names are 2–40 characters.",
+      "invalid-description": "Descriptions are 4–200 characters.",
+      "invalid-reason": "Please explain in 10–1000 characters.",
+      "not-interest": "LGBTQ communities can't be closed."
+    },
+    "confirmLeave": "I understand: if approved I'll leave “{name}” and won't see its topics and posts any more.",
+    "switchSubmit": "Ask to switch (leaves {name})"
+  },
+  "announcements": {
+    "title": "Announcements",
+    "boardTitle": "Announcements",
+    "all": "All announcements",
+    "empty": "No announcements right now.",
+    "pinned": "Pinned",
+    "new": "New"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Short notes that something happened — open one to see the details. Nothing is emailed or shown on your lock screen.",
+    "empty": "No notifications yet.",
+    "markAll": "Mark all as read",
+    "unread": "New",
+    "fallback": "There's an update.",
+    "text": {
+      "application.approved": "Your application was approved — welcome!",
+      "community-application.approved": "Your community application was approved.",
+      "community-application.rejected": "Your community application wasn't approved.",
+      "proposal.approved": "Your proposed interest community was approved — you're its moderator.",
+      "proposal.rejected": "Your proposed interest community wasn't approved.",
+      "responder-application.approved": "Your responder application was approved. Set up two-step verification first, then payouts.",
+      "responder-application.rejected": "Your responder application wasn't approved this time.",
+      "question.answered": "Your question has an answer.",
+      "question.expired": "Your question wasn't answered in time. The hold on your card was released — you weren't charged.",
+      "dispute.refunded": "Your review request is decided: fully refunded.",
+      "dispute.partial": "Your review request is decided: partly refunded.",
+      "dispute.rejected": "Your review request is decided: no refund this time."
+    }
+  },
+  "appearance": {
+    "title": "Appearance",
+    "flags": "Community flags",
+    "neutral": "Neutral",
+    "hint": "Neutral hides flags and community colours — handy in public. Applies to this device only."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "updated": "Last updated: {date}",
+    "beta": "Beta version. It will be reviewed by a legal professional before public launch; changes will be announced on the board.",
+    "intro": "Qijian is an LGBTQ+ community. What you share here can matter for your safety, so we collect as little as we can, keep it as briefly as we can, and say clearly who can see what.",
+    "sections": [
+      {
+        "h": "What we collect",
+        "items": [
+          "**Email address**: only to send sign-in codes. Other members and admins never see it.",
+          "**Nickname**: chosen by you; no real name needed.",
+          "**The LGBTQ community you choose**: it reveals your sexual orientation or gender identity — sensitive personal data. We process it only after you tick the consent box, and we record when you did.",
+          "**Application texts** (joining, communities, proposals): deleted as soon as they're decided, or after 30 days if nobody decides.",
+          "**Your posts, comments and paid questions.**",
+          "**Payments**: handled by Stripe. We keep amounts and status, never card numbers.",
+          "**Preferences on this device**: language and appearance (flags / neutral). These are not tracking cookies."
+        ]
+      },
+      {
+        "h": "What we don't collect",
+        "items": [
+          "No IP addresses or device details are stored with your sign-ins.",
+          "No ads, no third-party analytics, no third-party fonts.",
+          "No access to your location, contacts, camera or microphone.",
+          "Pages ask search engines not to index them."
+        ]
+      },
+      {
+        "h": "Who can see what",
+        "items": [
+          "**Other members**: your nickname and what you post. Which LGBTQ community you're in is visible only to fellow members of that community.",
+          "**Moderators**: applications and reports in their own community. They must use two-step verification and never see who reported something.",
+          "**Admins**: handle applications, reports and reviews. They never see your email; they can read a paid question only for a review or a safety check, and every time is logged.",
+          "**Responders**: see only the questions asked of them, never who asked."
+        ]
+      },
+      {
+        "h": "How long we keep things",
+        "items": [
+          "Application texts: deleted once decided, or after 30 days undecided.",
+          "Notifications: 60 days once read, 120 days if never read.",
+          "Expired sign-ins and codes: cleaned up daily.",
+          "Admin activity log: 2 years.",
+          "Posts and comments: until you delete them or your account.",
+          "Deleting your account erases your posts, comments and question texts at once and removes the account. Payment records stay with Stripe as the law requires.",
+          "Copies in database backups disappear when the backups expire (at most 30 days)."
+        ]
+      },
+      {
+        "h": "Services that process data for us",
+        "items": [
+          "The site and database run on a server we rent, or on hosting platforms such as Vercel and Neon; sign-in emails are sent by Resend and payments handled by Stripe. These providers process data only on our instructions; their servers may be outside your country or region.",
+          "If you use your browser's built-in translation, the page text goes to the browser's translation service (for example Google), not through us."
+        ]
+      },
+      {
+        "h": "Your rights",
+        "items": [
+          "Change your language and appearance, or sign out other devices, in Settings.",
+          "Leave any community or delete your account at any time — this also withdraws your consent to us processing your LGBTQ community choice.",
+          "Download everything we hold about you any time in Settings → Download my data. To correct something, contact us.",
+          "Withdraw your consent for sensitive data in Settings — you'll leave every LGBTQ community.",
+          "Block someone and you stop seeing each other's posts and comments; they aren't told.",
+          "You can also complain to the data protection authority where you live."
+        ]
+      },
+      {
+        "h": "Security",
+        "items": [
+          "Encrypted connections (HTTPS) everywhere, and pages may only talk to this site.",
+          "Admins, responders and moderators must use two-step verification.",
+          "Sensitive actions are logged."
+        ]
+      },
+      {
+        "h": "Other",
+        "items": [
+          "For people aged 18 and over.",
+          "We'll announce changes to this policy on the board.",
+          "Contact: {contact}"
+        ]
+      }
+    ]
+  },
+  "pronouns": {
+    "title": "Pronouns",
+    "intro": "Show others how to refer to you, next to your nickname. Only members see it; nothing is shown unless you choose.",
+    "labels": {
+      "she": "she/her",
+      "he": "he/him",
+      "they": "they/them"
+    },
+    "none": "Don't show",
+    "custom": "Write my own",
+    "customHint": "Up to 20 characters, e.g. xe/xem.",
+    "save": "Save",
+    "saved": "Saved.",
+    "invalid": "Pronouns: up to 20 characters — letters, spaces and / - ' . only."
+  },
+  "quickExit": {
+    "label": "Exit",
+    "title": "Quick exit: switch to a weather site at once (Back won't return here)",
+    "hint": "If someone walks up, tap “Exit” at the top or press Esc twice: the page switches to a weather site at once, and Back won't bring it back."
+  },
+  "consentPage": {
+    "title": "One thing to confirm",
+    "body": "You joined the LGBTQ communities below before we started asking for consent separately. Being in them reveals your sexual orientation or gender identity, so please confirm:",
+    "agree": "I agree — continue",
+    "leave": "I don't — leave these communities",
+    "note": "Leaving doesn't affect interest communities or the public square. We'll ask again if you join an LGBTQ community later."
+  },
+  "terms": {
+    "title": "Terms of service",
+    "updated": "Updated {date}",
+    "beta": "Beta: these terms need a lawyer's review before public launch and may change.",
+    "intro": "By using Qijian you agree to these terms and the community guidelines. We've tried to keep them short and plain.",
+    "sections": [
+      {
+        "h": "Who can use Qijian",
+        "items": [
+          "You must be **18 or older**.",
+          "One account per person, with an email address only you can read.",
+          "If your account is suspended, don't open another one to get around it."
+        ]
+      },
+      {
+        "h": "Your account",
+        "items": [
+          "You sign in with a code sent to your email. Keep your email safe: you're responsible for what happens in your account.",
+          "You can download your data or delete your account at any time in Account & privacy."
+        ]
+      },
+      {
+        "h": "What you post",
+        "items": [
+          "Your posts stay yours. You only let us store and show them so the site can work; that ends when you delete them or your account (backups expire within 30 days).",
+          "Don't post what isn't yours to share, such as someone else's private information, photos or copyrighted work."
+        ]
+      },
+      {
+        "h": "Community rules and moderation",
+        "items": [
+          "Follow the **community guidelines**. Breaking them can get content hidden, you banned from a topic or, in serious cases, your account suspended.",
+          "Moderators and admins handle reports, and every decision is logged. If you think we got it wrong, write to {contact}."
+        ]
+      },
+      {
+        "h": "Paid Q&A (when available)",
+        "items": [
+          "Responders are **peers**, not doctors, therapists or lawyers. Answers are not professional advice.",
+          "Your card is only authorised when you ask and charged when you get an answer; with no answer in 48 hours the hold is released.",
+          "If you're unhappy with an answer you can ask for a review; admins may refund all or part. Prices are shown before you ask."
+        ]
+      },
+      {
+        "h": "Emergencies",
+        "items": [
+          "Qijian is **not an emergency service**. If you or someone else is in danger, call your local emergency number or a crisis line from the Help page."
+        ]
+      },
+      {
+        "h": "Limits of liability",
+        "items": [
+          "During the beta the service may be interrupted, change or stop; we'll give notice where we can.",
+          "As far as the law allows, we aren't responsible for conversations between members, what members post, or what happens off the site."
+        ]
+      },
+      {
+        "h": "Ending things",
+        "items": [
+          "You can delete your account whenever you like.",
+          "We may suspend or close accounts that break these terms or put other members at risk — without notice when safety requires it."
+        ]
+      },
+      {
+        "h": "Changes and contact",
+        "items": [
+          "When the terms change we update the date and say so in an announcement; we'll tell you before major changes.",
+          "Questions? Write to {contact}."
+        ]
+      }
+    ]
+  },
+  "guidelines": {
+    "title": "Community guidelines",
+    "updated": "Updated {date}",
+    "beta": "Beta: we'll adjust these as we hear from members.",
+    "intro": "Qijian is a place where LGBTQ+ people can be themselves safely. These rules exist to protect every member.",
+    "sections": [
+      {
+        "h": "1. Protect each other's privacy (the most important rule)",
+        "items": [
+          "**Never reveal anyone you met here outside the site**, not even \"I saw them in an LGBTQ community\". Outing someone is the most serious violation and gets your account suspended.",
+          "Don't screenshot, forward or copy other people's posts and comments elsewhere.",
+          "Don't dig for or share anything that could identify someone: real name, school, workplace, address, photos, social accounts.",
+          "Protect yourself too: keep your real name and contact details out of your posts."
+        ]
+      },
+      {
+        "h": "2. Respect everyone's identity",
+        "items": [
+          "Use the name and pronouns people choose. **Deliberate misgendering or deadnaming** can be reported.",
+          "Don't judge anyone's identity, how out they are, or whether they're still figuring things out."
+        ]
+      },
+      {
+        "h": "3. No harassment or hate",
+        "items": [
+          "No hate speech, personal attacks, threats or stalking.",
+          "If someone blocks you, don't contact them again from another account or any other way."
+        ]
+      },
+      {
+        "h": "4. Content limits",
+        "items": [
+          "No sexual content and no sex work. **Any sexual content involving minors** gets the account suspended immediately and handled as the law requires.",
+          "No ads, recruiting, scams or illegal content."
+        ]
+      },
+      {
+        "h": "5. When things are hard",
+        "items": [
+          "You're welcome to talk about what's hurting.",
+          "If you or someone else is in danger, contact a crisis line from the Help page first. Don't post content that encourages or explains self-harm.",
+          "If someone seems to be in danger, tap Report — moderators look at those first."
+        ]
+      },
+      {
+        "h": "6. Paid Q&A",
+        "items": [
+          "Responders are peers, not professionals. Neither side should ask for personal details or move payment off the site."
+        ]
+      },
+      {
+        "h": "What happens if the guidelines are broken",
+        "items": [
+          "Usually in this order: content hidden → warning → banned from a topic → account suspended.",
+          "Outing, threats and anything involving minors lead straight to suspension.",
+          "Every decision is logged. If you think we got it wrong, write to {contact}."
+        ]
+      }
+    ]
+  }
+}

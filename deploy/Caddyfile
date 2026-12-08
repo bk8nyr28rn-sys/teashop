@@ -1,0 +1,11 @@
+# HTTPS in front of the app. Caddy gets and renews the certificate itself.
+#
+# There is deliberately no `log` directive: Caddy keeps no access log, so the
+# server never stores visitors' IP addresses or which pages they opened.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		# Pages stream in pieces; pass each piece on immediately.
+		flush_interval -1
+	}
+}

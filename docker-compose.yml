@@ -1,0 +1,107 @@
+# Qijian on one small server: Postgres + the app + Caddy (HTTPS) + a tiny
+# scheduler. Setup and day-to-day commands: docs/SELF-HOST.md.
+#
+#   cp deploy/env.example .env   # then fill it in
+#   docker compose up -d --build
+name: qijian
+
+x-logging: &logging # Container logs stay small and rotate (the app never logs IPs, emails or content).
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-database-url: &database-url postgres://qijian:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/qijian
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # No `ports`: the database is only reachable from the other containers.
+    environment:
+      POSTGRES_USER: qijian
+      POSTGRES_DB: qijian
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qijian -d qijian"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  # Applies database migrations, then exits. The app waits for it.
+  # Also runs admin scripts: docker compose run --rm migrate npm run admin:grant -- you@example.org
+  migrate:
+    build:
+      context: .
+      target: tools
+    image: qijian-tools
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+    logging: *logging
+
+  app:
+    build:
+      context: .
+      target: app
+      args:
+        NEXT_PUBLIC_PRIVACY_CONTACT: ${NEXT_PUBLIC_PRIVACY_CONTACT:?set NEXT_PUBLIC_PRIVACY_CONTACT in .env}
+    image: qijian-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+    logging: *logging
+
+  # Calls the housekeeping job every hour: deletes expired data (the privacy
+  # policy's promises) and releases card holds on unanswered questions.
+  cron:
+    image: qijian-app
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        sleep 120
+        while true; do
+          wget -q -O - --header "Authorization: Bearer $$CRON_SECRET" http://app:3000/api/cron/expire-questions \
+            && echo " housekeeping ok" || echo "housekeeping failed"
+          sleep 3600
+        done
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+    depends_on:
+      - app
+    healthcheck:
+      disable: true
+    logging: *logging
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
